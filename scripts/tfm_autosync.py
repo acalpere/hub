@@ -40,7 +40,8 @@ def log(msg: str) -> None:
 
 
 def git(*args: str, cwd: Path = WORKTREE) -> str:
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    result = subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
+    return result.stdout.strip()
 
 
 def load_state() -> dict:
@@ -93,8 +94,11 @@ def sync(source: Path) -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", type=Path, default=Path(os.environ.get("TFM_SYNC_SOURCE", DEFAULT_SOURCE)))
-    parser.add_argument("--once", action="store_true", help="importa i puja ara mateix, sense esperar")
+    default_source = Path(os.environ.get("TFM_SYNC_SOURCE", DEFAULT_SOURCE))
+    parser.add_argument("--source", type=Path, default=default_source)
+    parser.add_argument(
+        "--once", action="store_true", help="importa i puja ara mateix, sense esperar"
+    )
     args = parser.parse_args()
     source: Path = args.source.expanduser()
 
@@ -103,7 +107,10 @@ def main() -> None:
         return
 
     state = load_state()
-    log(f"Vigilant {source} (espera {IDLE / 60:.0f} min sense desar, com a molt cada {MIN_INTERVAL / 60:.0f} min)")
+    log(
+        f"Vigilant {source} (espera {IDLE / 60:.0f} min sense desar, "
+        f"com a molt cada {MIN_INTERVAL / 60:.0f} min)"
+    )
     seen = None
     changed_at = 0.0
     while True:
@@ -125,7 +132,9 @@ def main() -> None:
                 state["synced_mtime"] = mtime
                 save_state(state)
             except subprocess.CalledProcessError as exc:
-                log(f"Error ({' '.join(map(str, exc.cmd))}): {(exc.stderr or '').strip()} — ho torno a provar d'aquí a una estona.")
+                command = " ".join(map(str, exc.cmd))
+                detail = (exc.stderr or "").strip()
+                log(f"Error ({command}): {detail} — ho torno a provar d'aquí a una estona.")
                 changed_at = now  # reintenta després d'un altre període d'espera
         time.sleep(POLL)
 
