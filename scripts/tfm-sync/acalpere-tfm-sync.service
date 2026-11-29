@@ -1,0 +1,13 @@
+[Unit]
+Description=Manté l'app del TFM al dia amb la memòria
+After=network-online.target
+
+[Service]
+ExecStart=%h/acalpere/.venv/bin/python %h/acalpere/scripts/tfm_autosync.py
+Restart=on-failure
+RestartSec=300
+# ssh-agent del gestor de claus (GNOME); si fas servir un altre agent, canvia-ho
+Environment=SSH_AUTH_SOCK=%t/keyring/ssh
+
+[Install]
+WantedBy=default.target

@@ -94,7 +94,7 @@ export function Layout() {
       <header className="top">
         {/* Només el logo és un enllaç (obre el menú); el vers de la capçalera és text, no porta enlloc */}
         <div className="brand">
-          <img src="/logo.svg" alt="Menú" width={40} height={40} onClick={openMenu} role={user ? "button" : undefined} />
+          <img src="/logocyrano-definitiu.svg" alt="Menú" width={40} height={40} onClick={openMenu} role={user ? "button" : undefined} />
           {showVerse ? <FadingVerse className="brand-verse" text={cached} /> : <span>acalpere<span className="tld">.cat</span></span>}
         </div>
       </header>
@@ -116,7 +116,7 @@ export function Layout() {
         <footer className="foot">
           <div className="foot-in">
             <Link to="/" className="foot-brand">
-              <img src="/logo.svg" alt="" width={32} height={32} onClick={openMenu} />
+              <img src="/logocyrano-definitiu.svg" alt="" width={32} height={32} onClick={openMenu} />
               {showVerse ? <FadingVerse className="brand-verse" text={footCached} /> : <span>acalpere<span className="tld">.cat</span></span>}
             </Link>
           </div>

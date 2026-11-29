@@ -64,14 +64,14 @@ function Knowledge({ value, onChange }: { value: number; onChange: (level: numbe
 }
 
 export function TfmHome() {
-  const updated = new Date(META.source_updated_at).toLocaleDateString("ca-ES");
+  const when = (iso: string) => new Date(iso).toLocaleString("ca-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
     <section className="aws tfm aws-home">
       <div className="tfm-hero">
         <TfmLogo />
         <h1>Arseligendi</h1>
         <p>Estudia la memòria, entén cada decisió i assaja la defensa.</p>
-        <small>Font actual: {META.source} · actualitzada el {updated}</small>
+        <small>Memòria desada el {when(META.source_updated_at)} · publicada a la web el {when(META.imported_at)}</small>
       </div>
       <nav className="aws-tiles" aria-label="Seccions del TFM">
         <HomeTile to="/tfm/capitols" icon="chapters" title="Capítols" text="La memòria completa, apartat per apartat" count={CHAPTERS.length} />
