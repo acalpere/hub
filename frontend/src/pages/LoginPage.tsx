@@ -110,7 +110,7 @@ export function LoginPage() {
   );
 
   const passwordForm = (
-    <form className="stack" noValidate onSubmit={submitPassword}>
+    <form className="stack login-credentials" noValidate onSubmit={submitPassword}>
       <label>
         Usuari
         <input name="usuari" autoComplete="username webauthn" required />
@@ -135,7 +135,13 @@ export function LoginPage() {
   return (
     <div className="login">
       <div className={`card${step === "mfa_required" || step === "mfa_setup" ? " mfa" : ""}`}>
-        <img src="/logo.svg" alt="acalpere" width={56} height={56} />
+        <img
+          className="login-logo"
+          src="/logocyrano-definitiu.svg"
+          alt="Cyrano, logotip d'acalpere"
+          width={92}
+          height={92}
+        />
         <h1>Som-hi</h1>
 
         {step === null && (
