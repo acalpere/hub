@@ -655,8 +655,8 @@ details.aws-group .aws-list { margin-bottom: 0.6rem; }
 /* Assistent d'AWS: botó rodó negre amb interrogant groc a baix a la dreta i pop-up gran al centre */
 .aws-shell { margin: 0; }
 .aws-shell > .aws { margin: 0 auto; padding: 0; }
-.aws-fab-dock { position: sticky; bottom: 1rem; z-index: 50; height: 0; max-width: 46rem; margin: 0 auto; display: flex; justify-content: flex-end; align-items: flex-end; }
-.aws-fab { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 50%; background: #16110f; color: #f5c518; font: 700 1.1rem/1 var(--serif); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.55); cursor: pointer; transition: transform 0.15s; }
+.aws-fab-dock { position: sticky; bottom: 1rem; z-index: 50; height: 2.2rem; max-width: 46rem; margin: 1rem auto 0; display: flex; justify-content: flex-end; align-items: flex-end; pointer-events: none; }
+.aws-fab { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 50%; background: #16110f; color: #f5c518; font: 700 1.1rem/1 var(--serif); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.55); cursor: pointer; pointer-events: auto; transition: transform 0.15s; }
 .aws-fab:hover { transform: scale(1.07); filter: none; }
 .dlg.aws-assist { position: relative; display: flex; flex-direction: column; width: min(46rem, 100%); height: min(88vh, 46rem); padding: 1.4rem 1.5rem 1rem; text-align: left; }
 .aws-assist .concept-head { flex: none; }

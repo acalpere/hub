@@ -7,7 +7,7 @@ export function LogoSpinner({ small = false, big = false, label = "Carregant…"
   const uid = useId().replace(/:/g, "");
   return (
     <span className={`logo-spin${small ? " small" : ""}${big ? " big" : ""}`} role="status">
-      <img src="/logo-spinner.png" alt="" />
+      <img src="/logocyrano-definitiu.svg#spinner" alt="" />
       <span className="lsp-light" aria-hidden="true" />
       <svg className="lsp-moon" viewBox="0 0 120 120" aria-hidden="true">
         <defs>

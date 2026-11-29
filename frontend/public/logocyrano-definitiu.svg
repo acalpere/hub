@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="3.10 3.02 1077 1077" width="1077" height="1077" role="img" aria-label="Cyrano de Bergerac sota la lluna" xmlns:c2pa="http://c2pa.org/manifest">
   <title>Cyrano i la lluna</title>
+  <view id="spinner" viewBox="3.10 3.02 1077 1077"/>
+  <style>#spinner:target ~ g path { display: none; }</style>
   <defs>
     <clipPath id="disc"><circle cx="541.60" cy="541.52" r="538.5"/></clipPath>
     <radialGradient id="or" gradientUnits="userSpaceOnUse" cx="884.6" cy="255.0" r="95"><stop offset="0" stop-color="#fbd587"/><stop offset="1" stop-color="#efbb67"/></radialGradient>
