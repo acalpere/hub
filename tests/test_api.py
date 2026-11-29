@@ -764,3 +764,52 @@ def test_aws_saved_answers_drawer(admin, client):
 
 def test_aws_saved_answers_are_closed_to_non_admins(germa, client):
     assert client.get("/api/v1/aws/saved").status_code == 403
+
+
+def test_tfm_tutor_uses_memory_context_and_is_admin_only(admin, client, container):
+    tutor = FakeTutor()
+    container.tfm_tutor._tutor = tutor
+    body = {
+        "topic": "Athena o Redshift",
+        "concept": "decisió d'arquitectura",
+        "question": "Per què no Redshift?",
+        "history": [],
+    }
+    response = client.post("/api/v1/tfm/tutor", json=body)
+    assert response.status_code == 200 and response.json() == {"answer": "Resposta"}
+    assert tutor.calls[-1][0] == "TFM Arseligendi"
+    assert "Athena" in tutor.calls[-1][1] and "memòria" in tutor.calls[-1][1]
+    assert client.post("/api/v1/tfm/tutor", json={"question": " "}).status_code == 400
+
+
+def test_tfm_study_state_is_separate_from_aws(admin, client):
+    assert client.put("/api/v1/tfm/marks", json={"key": "concept:bm25", "level": 3}).json() == {
+        "concept:bm25": 3
+    }
+    assert client.get("/api/v1/aws/marks").json() == {}
+    saved = client.post(
+        "/api/v1/tfm/saved",
+        json={"question": "Què mesura NDCG?", "answer": "La qualitat del rànquing."},
+    ).json()
+    assert client.get("/api/v1/tfm/saved").json()[0]["id"] == saved["id"]
+    assert client.get("/api/v1/aws/saved").json() == []
+    assert client.delete(f"/api/v1/tfm/saved/{saved['id']}").status_code == 204
+
+
+def test_tfm_quiz_is_grounded_in_the_memory(admin, client, container):
+    tutor = FakeTutor()
+    tutor.reply = '[{"pregunta": "Per què BM25?", "resposta": "És el baseline."}]'
+    container.tfm_tutor._tutor = tutor
+    response = client.post(
+        "/api/v1/tfm/quiz", json={"topic": "P2", "level": "pro", "count": 1}
+    )
+    assert response.status_code == 200
+    assert response.json()["cards"] == [
+        {"question": "Per què BM25?", "answer": "És el baseline."}
+    ]
+    assert "Memòria del TFM" in tutor.calls[-1][1]
+
+
+def test_tfm_is_closed_to_non_admins(germa, client):
+    assert client.get("/api/v1/tfm/marks").status_code == 403
+    assert client.post("/api/v1/tfm/tutor", json={"question": "Què és P1?"}).status_code == 403

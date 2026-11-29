@@ -10,6 +10,7 @@ export interface Turn { role: "user" | "assistant"; text: string }
 const Recognition: any = typeof window === "undefined" ? null : (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 
 interface TutorOptions {
+  mode?: "aws" | "tfm";
   service?: string; // sense «concept», la conversa és lliure (qualsevol pregunta sobre AWS)
   concept?: string;
   level?: string;
@@ -28,7 +29,7 @@ function load(key?: string): Turn[] {
 }
 
 // Estat d'una conversa amb el tutor: les respostes es van afegint a `turns`.
-export function useTutor({ service = "", concept = "", level = "", autoStart = false, storageKey }: TutorOptions = {}) {
+export function useTutor({ mode = "aws", service = "", concept = "", level = "", autoStart = false, storageKey }: TutorOptions = {}) {
   const [turns, setTurns] = useState<Turn[]>(() => load(storageKey));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -38,7 +39,9 @@ export function useTutor({ service = "", concept = "", level = "", autoStart = f
     setBusy(true);
     setError("");
     try {
-      const { answer } = await api.awsTutor({ service, concept, question, history: before, level });
+      const { answer } = mode === "tfm"
+        ? await api.tfmTutor({ topic: service, concept, question, history: before, level })
+        : await api.awsTutor({ service, concept, question, history: before, level });
       setTurns((t) => [...t, { role: "assistant", text: answer }]);
     } catch (e) {
       setError((e as Error).message);

@@ -1,0 +1,464 @@
+{
+  "title": "TFM · Arseligendi",
+  "subtitle": "Extracció de requisits i recomanació semàntica de concursos literaris",
+  "source": "Memòria_TFM.odt",
+  "source_updated_at": "2026-11-25T20:40:48.638832+00:00",
+  "imported_at": "2026-11-29T08:36:36.276718+00:00",
+  "sections": [
+    {
+      "slug": "fitxa-del-treball-final",
+      "title": "Fitxa del Treball Final",
+      "level": 1,
+      "parent": null,
+      "text": "- Nom de l’autor: · Pere Vilarasau Rabinat\n- Nom del tutor de TF: · Francesc Julbé López\n- Nom de la PRA: · Susana Acedo Nadal\n- Data de lliurament: · 03/02/2027\n- Titulació o programa: · Màster Universitari en Ciència de Dades\n- Àrea del Treball Final:\n- Idioma del treball: · Català\n- Paraules clau: · processament del llenguatge natural; recuperació d’informació; concursos literaris\n- Resum del Treball\n- Les condicions per participar en un concurs literari (gènere, idioma, extensió, edat, residència, termini, quota) es publiquen en bases de text lliure, disperses i en diversos idiomes. Aquest TFM planteja arseligendi com un estudi de ciència de dades amb dos problemes encadenats. El primer (P1) és l’extracció automàtica de requisits a partir de les bases, on es comparen una classe majoritària, regles, un model clàssic TF-IDF, representacions vectorials multilingües i un model de llenguatge generatiu. El segon (P2) és la recomanació de convocatòries a partir d’una necessitat en llenguatge natural, comparant BM25, cerca densa i cerca híbrida amb els mateixos filtres d’elegibilitat. Un experiment final mesura com els errors de P1 es propaguen a P2. S’ha construït un corpus real de 510 convocatòries (català, castellà i anglès) amb procedència i hash, del qual, després de netejar duplicats i textos que no són bases, en queden 409 aptes, repartides en entrenament, validació i prova (248/77/84) sense fuites entre particions. Un model de llenguatge (Claude Haiku 4.5 a Amazon Bedrock) ha preanotat tot el corpus amb un esquema d’onze camps i evidència literal; les 84 bases de prova es revisen a mà i formen la referència gold. Un data lake a Amazon S3 amb Parquet, AWS Glue Data Catalog i Amazon Athena, desplegat amb Terraform i GitHub Actions, dona suport a la traçabilitat."
+    },
+    {
+      "slug": "resum",
+      "title": "Resum",
+      "level": 1,
+      "parent": null,
+      "text": "Les condicions per participar en un concurs literari (gènere, idioma, edat, residència, extensió, termini, dotació) es publiquen en bases de text lliure, disperses i en diversos idiomes. Aquest treball estudia dos problemes encadenats. **P1** és l’extracció automàtica d’aquests requisits: es comparen una classe majoritària (B0), regles escrites a mà (B1), un classificador TF-IDF (M1), un classificador sobre embeddings multilingües E5 (M2) i un model de llenguatge generatiu a Amazon Bedrock (M3). **P2** és la recomanació de convocatòries a partir d’una consulta en llenguatge natural: BM25 (S0), cerca densa (S1) i cerca híbrida per fusió de rànquings (S2), tots amb els mateixos filtres d’elegibilitat. S’ha construït un corpus real de 448 bases netes i sense duplicats (278/86/84 per a entrenament, validació i prova). A P1, el model de llenguatge obté el millor F1 macro (0,749) i les regles (0,508) superen el classificador sobre embeddings (0,418); H1 es rebutja (diferència significativa en contra). A P2, la cerca híbrida obté un NDCG@5 de 0,422 contra 0,378 de BM25; H2 no rep suport (no concloent). Amb filtres predits, els resultats incompatibles als cinc primers llocs pugen del 0 % al 33 %. La conclusió principal és que, amb uns tres-cents exemples, la complexitat afegida només paga la pena on el text és ambigu, i que la qualitat de l’extracció condiciona directament la utilitat de la recomanació."
+    },
+    {
+      "slug": "abstract",
+      "title": "Abstract",
+      "level": 1,
+      "parent": null,
+      "text": "Eligibility conditions for literary contests (genre, language, age, residence, length, deadline, prize) are published as free-text rules, scattered and multilingual. This thesis studies two chained problems. **P1** is automatic requirement extraction, comparing a majority baseline, hand-written rules, a TF-IDF classifier, a classifier on multilingual E5 embeddings and a generative language model on Amazon Bedrock. **P2** is contest recommendation from a natural-language query, comparing BM25, dense retrieval and hybrid rank fusion under the same eligibility filters. A real corpus of 448 clean, de-duplicated contest rules in Catalan, Spanish and English was built. In P1, the language model obtains the best macro F1 (0.749); rules (0.508) outperform the embedding classifier (0.418), so H1 is not supported. In P2, hybrid search reaches NDCG@5 0.422 versus 0.378 for BM25, so H2 is not supported. The main conclusion is that, with about three hundred training examples, added complexity only pays off where the text is ambiguous, and that extraction quality directly limits the usefulness of recommendation."
+    },
+    {
+      "slug": "1-introduccio",
+      "title": "1. Introducció",
+      "level": 1,
+      "parent": null,
+      "text": ""
+    },
+    {
+      "slug": "1-1-context-i-justificacio",
+      "title": "1.1 Context i justificació",
+      "level": 2,
+      "parent": "1-introduccio",
+      "text": "Els concursos literaris són una via de visibilitat i de professionalització per a autors novells i consolidats, i per a ajuntaments, editorials i associacions són una eina de dinamització cultural. La informació, però, és dispersa: cada convocatòria es publica al web de l’organitzador o en portals agregadors (escritores.org, escriptors.cat, Poets & Writers, entre d’altres), amb formats heterogenis, en diversos idiomes i amb les condicions redactades en unes bases en text lliure. Per saber si s’hi pot presentar, un autor ha de llegir i interpretar cada document. Cap dels portals existents no estructura automàticament els requisits ni en mesura l’error.\n\nDes de la ciència de dades, el problema té dues cares. La primera és d’**extracció d’informació**: convertir text no estructurat en atributs comparables. La segona és de **recuperació d’informació**: trobar les convocatòries adequades a una necessitat descrita lliurement, quan el vocabulari de l’autor («uns quants versos») i el de les bases («modalitat de poesia») no coincideixen. Els models de representació semàntica multilingües prometen resoldre totes dues coses, però la literatura mostra que mètodes senzills com BM25 o les regles continuen sent referències difícils de superar fora del domini d’entrenament. Aquest treball ho comprova empíricament en un domini real, petit i multilingüe.\n\nFigura 1.1: Disseny experimental del treball: dades, els dos problemes, l’experiment integrat i l’avaluació comuna."
+    },
+    {
+      "slug": "1-2-objectius-i-hipotesis",
+      "title": "1.2 Objectius i hipòtesis",
+      "level": 2,
+      "parent": "1-introduccio",
+      "text": "**Objectiu principal.** Desenvolupar i avaluar un flux de ciència de dades que transformi les bases de concursos literaris en atributs estructurats i que, a partir d’aquests atributs, recomani convocatòries rellevants per a una necessitat expressada en llenguatge natural.\n\n**Hipòtesi general.** La representació semàntica multilingüe del text de les bases millora l’extracció de requisits i la rellevància de les recomanacions respecte a mètodes de regles i lèxics. Es concreta en dues hipòtesis contrastables:\n\n- **H1 (P1).** El F1 macro dels classificadors sobre embeddings (M2)\nsupera el del sistema de regles (B1) en els vuit camps de requisits.\n- **H2 (P2).** La cerca híbrida amb filtres (S2) supera BM25 amb els\nmateixos filtres (S0) en NDCG@5.\n\nUna hipòtesi rep suport si la diferència és positiva i l’interval de confiança del 95 % per remostreig aparellat (*bootstrap*) exclou el zero. Un resultat negatiu és un resultat vàlid.\n\n- O1. Corpus real amb procedència i qualitat documentades · Quina cobertura i qualitat tenen les fonts? · Capítol 3\n- O2. Conjunt de referència anotat · Amb quina fiabilitat es poden anotar els requisits? · Capítol 3\n- O3. Extreure els requisits (P1, H1) · Quin mètode extreu millor cada requisit? · Capítol 5\n- O4. Recomanar convocatòries (P2, H2) · La cerca semàntica o híbrida millora BM25? · Capítol 6\n- O5. Propagació d’errors de P1 a P2 · Quanta rellevància es perd amb filtres predits? · Secció 6.6\n- O6. Plataforma de dades reproduïble · Es pot reconstruir tot des del repositori? · Capítol 4\n\nTaula 1.1: Objectius, preguntes de recerca i on es responen."
+    },
+    {
+      "slug": "1-3-impacte-en-sostenibilitat-etic-social-i-de-diversitat",
+      "title": "1.3 Impacte en sostenibilitat, ètic-social i de diversitat",
+      "level": 2,
+      "parent": "1-introduccio",
+      "text": "**Sostenibilitat.** Els models són petits i s’executen en CPU: els embeddings es calculen una sola vegada i es reutilitzen, i la plataforma fa servir serveis sense servidor que no consumeixen recursos en repòs. El model generatiu només s’utilitza com a preanotador i com a referència de qualitat.\n\n**Ètica i responsabilitat social.** Només es treballa amb text públic de les bases; no hi ha dades personals d’autors. Les recomanacions enllacen sempre la font i no substitueixen la lectura de les bases. Les dades sintètiques s’identifiquen sempre com a tals.\n\n**Diversitat.** El corpus inclou català, castellà i anglès, i totes les mètriques es desglossen per idioma per detectar si els models perjudiquen la llengua menys representada (el català és el 9 % del corpus)."
+    },
+    {
+      "slug": "1-4-enfocament-i-metode",
+      "title": "1.4 Enfocament i mètode",
+      "level": 2,
+      "parent": "1-introduccio",
+      "text": "Seguint Oates et al. (2022), el treball combina l’estratègia de **disseny i creació** (corpus, flux de dades, sistemes) i la d’**experiment** (comparació controlada dels sistemes amb les mateixes dades, els mateixos filtres, particions fixades i mètriques definides abans de mirar la prova). El desenvolupament segueix CRISP-DM en iteracions curtes (Taula 1.2).\n\n- Comprensió del problema · Definir P1, P2, H1, H2 i les mètriques abans de tenir dades de prova\n- Comprensió de les dades · Crawler, hemeroteca de bases, anàlisi exploratòria (secció 3.5)\n- Preparació de les dades · Neteja, deduplicació, particions agrupades, anotació (seccions 3.2–3.5)\n- Modelatge · B0, B1, M1, M2, M3 (P1); S0, S1, S2 (P2)\n- Avaluació · Validació creuada, prova única, bootstrap, McNemar, Wilcoxon\n- Desplegament · Web arseligendi, data lake a AWS, Terraform i CI\n\nTaula 1.2: Fases de CRISP-DM aplicades al treball."
+    },
+    {
+      "slug": "1-5-planificacio",
+      "title": "1.5 Planificació",
+      "level": 2,
+      "parent": "1-introduccio",
+      "text": "El treball va començar el 28/09/2026 i el lliurament és el 03/02/2027. La Taula 1.3 resumeix les fases i l’estat a 25/11/2026.\n\n- A. Proposta i abast · 28/09–04/10 · Fet\n- B. Estat de l’art i guia d’anotació · 05/10–18/10 · Fet\n- C. Ingesta, data lake i corpus · 12/10–08/11 · Fet (corpus v4)\n- D. Neteja i anotació · 26/10–07/12 · Fet\n- E. P1: models i H1 · 23/11–14/12 · Protocol i codi fets; fet\n- F. P2: consultes, sistemes i H2 · 30/11–21/12 · Protocol i codi fets; fet\n- G. O5, costos i EDA · 14/12–03/01 · Fet\n- K. Memòria i defensa · 04/01–27/01 · En curs\n- L. Lliurament · 03/02/2027\n\nTaula 1.3: Planificació i estat."
+    },
+    {
+      "slug": "1-6-productes-obtinguts",
+      "title": "1.6 Productes obtinguts",
+      "level": 2,
+      "parent": "1-introduccio",
+      "text": "1) Un corpus de 448 bases reals netes, amb manifest i particions sense\nfuites. (2) Una guia i un conjunt d’anotació per a l’extracció de requisits. (3) Cinc sistemes d’extracció i quatre de recomanació, avaluats amb el mateix protocol. (4) Un flux reproduïble que, amb una sola ordre, regenera totes les xifres, figures i aquest document. (5) La web arseligendi, que fa servir el mateix codi de domini, i un data lake a AWS desplegat amb Terraform."
+    },
+    {
+      "slug": "1-7-estructura-de-la-memoria",
+      "title": "1.7 Estructura de la memòria",
+      "level": 2,
+      "parent": "1-introduccio",
+      "text": "El capítol 2 resumeix l’estat de l’art. El capítol 3 descriu les dades: obtenció, neteja, anotació i anàlisi exploratòria. El capítol 4 presenta breument la plataforma. Els capítols 5 i 6 són el nucli experimental: P1 amb H1, i P2 amb H2 i O5. El capítol 7 recull les troballes principals i el capítol 8 respon les hipòtesis, avalua els objectius i proposa el treball futur."
+    },
+    {
+      "slug": "2-estat-de-lart",
+      "title": "2. Estat de l’art",
+      "level": 1,
+      "parent": null,
+      "text": ""
+    },
+    {
+      "slug": "2-1-extraccio-dinformacio-p1",
+      "title": "2.1 Extracció d’informació (P1)",
+      "level": 2,
+      "parent": "2-estat-de-lart",
+      "text": "L’extracció d’informació converteix text lliure en registres estructurats (Grishman, 2019). Hi ha quatre famílies de mètodes, que són les que es comparen en aquest treball:\n\n- **Regles i patrons.** Expressions regulars i llistes de paraules clau.\nSón transparents, no necessiten dades anotades i continuen sent habituals a la indústria (Chiticariu et al., 2013), però cobreixen malament les formulacions variades.\n- **Classificació supervisada clàssica.** Bossa de paraules amb\nponderació TF-IDF i un classificador lineal (Salton et al., 1975; Joachims, 1998; Sebastiani, 2002). Són ràpids i interpretables, però depenen del vocabulari i de tenir prou exemples per classe. Els camps amb diversos valors (gènere, idiomes) són problemes multietiqueta (Tsoumakas i Katakis, 2007).\n- **Representacions semàntiques.** Els embeddings de frases (Reimers i\nGurevych, 2019) i els models multilingües com multilingual-E5 (Wang et al., 2024) projecten textos de llengües diferents en un mateix espai, de manera que un classificador entrenat sobre els vectors pot generalitzar entre idiomes i paràfrasis. Per a llengües amb pocs recursos com el català, els models multilingües són competitius però no sempre els millors (Armengol-Estapé et al., 2021).\n- **Models de llenguatge generatius.** Els models grans extreuen camps\nsense entrenament específic (zero-shot o few-shot) amb resultats sovint superiors (Agrawal et al., 2022; Xu et al., 2024), però tenen cost per document i poden inventar valors versemblants (Ji et al., 2023)."
+    },
+    {
+      "slug": "2-2-recomanacio-i-recuperacio-p2",
+      "title": "2.2 Recomanació i recuperació (P2)",
+      "level": 2,
+      "parent": "2-estat-de-lart",
+      "text": "Recomanar convocatòries a partir d’una consulta lliure és un problema de **recomanació basada en contingut amb restriccions** (Lops et al., 2011; Felfernig et al., 2015): primer s’han de complir les condicions d’elegibilitat i després s’ordena per afinitat. Per ordenar hi ha tres opcions:\n\n- **BM25**, el model probabilístic lèxic de referència (Robertson i\nZaragoza, 2009). Al banc de proves BEIR continua sent molt difícil de superar fora del domini (Thakur et al., 2021).\n- **Recuperació densa** amb embeddings (Karpukhin et al., 2020), que\ncaptura paràfrasis i funciona entre idiomes (Zhang et al., 2023).\n- **Cerca híbrida**, que combina tots dos rànquings. La fusió per rang\nrecíproc (RRF) és simple i robusta (Cormack et al., 2009); la combinació convexa de puntuacions pot ser millor si es calibra (Bruch et al., 2023).\n\nL’avaluació es fa amb mètriques de rànquing graduades com NDCG (Järvelin i Kekäläinen, 2002) i proves de significació aparellades per consulta (Smucker et al., 2007)."
+    },
+    {
+      "slug": "2-3-fluxos-encadenats-i-reproductibilitat",
+      "title": "2.3 Fluxos encadenats i reproductibilitat",
+      "level": 2,
+      "parent": "2-estat-de-lart",
+      "text": "Quan la sortida d’un model és l’entrada d’un altre, els errors es propaguen (Finkel et al., 2006). En aquest treball, els filtres d’elegibilitat de P2 depenen de l’extracció de P1, i l’objectiu O5 mesura aquest efecte. La literatura sobre reproductibilitat insisteix a evitar fuites entre entrenament i prova (Kapoor i Narayanan, 2023) i a documentar dades i models (Gebru et al., 2021; Mitchell et al., 2019)."
+    },
+    {
+      "slug": "2-4-contribucio-del-treball",
+      "title": "2.4 Contribució del treball",
+      "level": 2,
+      "parent": "2-estat-de-lart",
+      "text": "No hem trobat cap estudi que extregui requisits de convocatòries literàries ni que en recomani a partir d’una consulta lliure. Els dominis més pròxims són les ofertes de feina (Zhang et al., 2022; de Ruijt i Bhulai, 2021) i les beques de recerca (Kamada et al., 2018). La contribució és un corpus real multilingüe, una comparació controlada de famílies de mètodes de complexitat creixent i una mesura de la propagació d’errors entre els dos problemes."
+    },
+    {
+      "slug": "3-dades",
+      "title": "3. Dades",
+      "level": 1,
+      "parent": null,
+      "text": ""
+    },
+    {
+      "slug": "3-1-obtencio-del-corpus",
+      "title": "3.1 Obtenció del corpus",
+      "level": 2,
+      "parent": "3-dades",
+      "text": "Un crawler propi recull les fitxes públiques de cada convocatòria als agregadors i, quan és possible, descarrega el document de bases original (PDF o imatge, amb OCR si cal). Tot es desa en una hemeroteca amb la data de captura. Els experiments no llegeixen la base de dades viva, sinó una **instantània congelada**, perquè el corpus envelleix ràpid: els terminis caduquen setmana a setmana. La instantània principal és del 05/11/2026 i es va ampliar amb una segona captura el 24/11/2026 (secció 3.2).\n\nDe les 553 convocatòries reals capturades, 448 tenen un text de bases apte després de la neteja. Per a cada convocatòria es tria la millor font disponible: el document de bases (183 fitxes), la pàgina pròpia de la convocatòria (13) o la pàgina de l’agregador que en reprodueix les condicions (252).\n\nFigura 3.1. Pàgina de gestió del crawler d’arseligendi: fonts, convocatòries capturades i cerca de bases."
+    },
+    {
+      "slug": "3-2-neteja-i-particions",
+      "title": "3.2 Neteja i particions",
+      "level": 2,
+      "parent": "3-dades",
+      "text": "La neteja va resoldre dos problemes que haurien invalidat els resultats:\n\n1. **Textos que no són bases** (anuncis de butlletí oficial, formularis\nd’inscripció, cartells): 16 fitxes eliminades amb tres regles explícites de longitud i vocabulari.\n2. **Duplicats.** Un mateix concurs pot arribar per dues fonts amb\ntítols diferents. Una regla sobre el títol i el termini va marcar 85 parells, revisats tots a mà. Se n’han eliminat 63. Abans de la neteja, **17 fitxes de prova (el 17 %) tenien una còpia a entrenament o validació**: aquesta fuita hauria inflat les mètriques de qualsevol model entrenat.\n\nLes fitxes es reparteixen en entrenament, validació i prova agrupant per premi (una sèrie sencera va a una sola partició) i estratificant per idioma (Taula 3.1).\n\n**Ampliació del corpus.** El 24/11/2026 es va tornar a executar el crawler i es va fer una segona captura de producció, que va aportar 43 convocatòries noves. Es van incorporar amb una regla que protegeix l’avaluació: **les 409 fitxes de la primera instantània conserven el text i la partició**, i les noves només poden anar a entrenament o validació, mai a prova. Les fitxes revisades a mà i les de prova no es toquen; les d’entrenament i validació que encara tenien l’esquema d’anotació antic es tornen a preanotar amb l’actual, perquè totes les etiquetes silver siguin homogènies. Les noves passen per la mateixa neteja: 4 se n’han descartat (duplicats d’una convocatòria ja present o sense text de bases) i en queden **39** (30 a entrenament i 9 a validació). El corpus final té 448 fitxes. Com que el conjunt de prova no ha canviat, els resultats de prova són comparables amb els de la primera instantània.\n\n- Entrenament · 278 · 27 · 169 · 82\n- Validació · 86 · 6 · 54 · 26\n- Prova · 84 · 9 · 50 · 25\n- Total · 448 · 42 · 273 · 133\n\nTaula 3.1: Particions del corpus v4, agrupades per premi i estratificades per idioma (llavor fixa).\n\nAmb tan poques dades, per què mantenim tres particions? No seria millor prescindir de la prova o de la validació i tenir més dades per entrenar?\n\nLa pregunta és raonable, i la resposta té dues parts. **La validació, a la pràctica, ja no és una partició a part**: entrenament i validació (364 fitxes) s’ajunten en una validació creuada niada (secció 5.4), on cada fitxa serveix alhora per entrenar i per validar en plecs diferents, i el model final s’entrena amb totes. No es perd cap fitxa. **La prova, en canvi, s’ha de mantenir separada**, per dues raons:\n\n1. **És l’única partició amb etiquetes gold**, revisades camp per camp\nper una persona. Les d’entrenament i validació són silver, és a dir, majoritàriament la sortida de M3. Avaluar-hi seria circular: M3 sortiria perfecte per definició, i els altres sistemes es mesurarien contra M3 i no contra la realitat.\n2. **Cap decisió s’hi ha pres.** Si la prova s’hagués fet servir per\ntriar el model o els hiperparàmetres, el resultat seria optimista. Mantenir-la tancada fins al final és el que permet dir com funcionarà el sistema amb bases noves.\n\nLes 84 fitxes de prova ja són prou per decidir la hipòtesi principal: l’interval de confiança de H1 (\\[−0,128, −0,042\\], secció 5.7) no toca el zero. On sí que falten dades és en els subgrups: amb 9 fitxes de prova en català, els intervals per idioma són molt amples. La solució no és treure la prova, sinó revisar més fitxes a mà."
+    },
+    {
+      "slug": "3-3-esquema-danotacio",
+      "title": "3.3 Esquema d’anotació",
+      "level": 2,
+      "parent": "3-dades",
+      "text": "Cada fitxa s’anota amb onze camps. Els vuit que s’avaluen a H1 són: **gènere** (multietiqueta), **idiomes** admesos (multietiqueta), obra **inèdita** (sí / no / no consta), **edat** (amb límit / sense límit / no consta), **territori** (cap restricció / amb restricció / no consta), **extensió** (mínim, màxim i unitat), **termini** (data) i **premi** (franja de dotació: sense import, menys de 1.000 €, 1.000–5.000 €, més de 5.000 €). La quota s’avalua a part com a binari. «No consta» és una classe més: així no es premia un sistema que s’inventa un valor que les bases no diuen. Cada valor anotat porta el fragment literal de les bases que el justifica."
+    },
+    {
+      "slug": "3-4-preanotacio-i-anotacio-manual",
+      "title": "3.4 Preanotació i anotació manual",
+      "level": 2,
+      "parent": "3-dades",
+      "text": "Amb un sol anotador, no és viable anotar a mà centenars de bases. Per això el model generatiu (M3, Claude Haiku 4.5 a Amazon Bedrock) **preanota** totes les fitxes amb un esquema JSON obligatori i evidència literal per camp, i l’autor revisa les propostes en una pàgina d’anotació local, amb les bases a un costat i els camps a l’altre. Les etiquetes d’entrenament i validació són **silver** (proposta del model, revisada només en part) i les de prova són **gold** (revisades camp per camp).\n\nFigura 3.2. Pàgina de preanotació: M3 proposa les etiquetes de totes les fitxes i marca les dubtoses.\n\nFigura 3.3. Pàgina d’anotació manual: les bases a un costat, la proposta de M3 i la seva evidència a l’altre.\n\nLes 84 fitxes de prova s’han revisat camp per camp contrastant cada valor amb el fragment literal de les bases, i formen el **gold** amb què s’avaluen tots els sistemes. Cap d’aquestes fitxes no s’ha fet servir per entrenar ni per prendre cap decisió de modelatge."
+    },
+    {
+      "slug": "3-5-analisi-exploratoria",
+      "title": "3.5 Anàlisi exploratòria",
+      "level": 2,
+      "parent": "3-dades",
+      "text": "**Longitud dels textos.** La mediana és de 609 paraules (rang interquartílic 217–1032). Hi ha diferències molt marcades per font i per idioma (Figura 3.4): els documents de bases tenen una mediana de 923 paraules i les pàgines d’agregador, de 247. Els textos en anglès són els més curts (mediana 146), perquè gairebé tots són resums d’agregador. Les diferències són estadísticament significatives (Kruskal-Wallis, per idioma H = 262,7, p \\< 0,001; per font H = 130,4, p \\< 0,001).\n\nFigura 3.4: Longitud de les bases (paraules, escala logarítmica) per idioma i per font del text.\n\n**Distribució de classes.** La Figura 3.5 mostra que el problema està molt desequilibrat. El territori és «no consta» en 409 de 448 fitxes (91 %); l’obra inèdita és «sí» en 299 i només «no» en 16; i el gènere té una cua llarga (de 196 relats a una sola beca). Aquest desequilibri explica, més endavant, per què els classificadors fallen les classes minoritàries i per què es fa servir el F1 macro (que dona el mateix pes a cada classe) en lloc de l’exactitud.\n\nFigura 3.5: Distribució de classes per camp (etiquetes silver, 448 fitxes). En gris, «no consta».\n\n**La font del text determina què es pot extreure.** Les pàgines d’agregador ometen condicions que els documents de bases sí que diuen (Figura 3.6). La diferència és significativa per a l’edat (17 % de «no consta» a les bases contra 46 % a l’agregador; χ² = 38,8, V de Cramér = 0,30), la condició d’inèdita (15 % contra 39 %; V = 0,25) i el termini (4 % contra 18 %; V = 0,20). Per tant, part de l’error de qualsevol sistema no és culpa del model sinó de la font: si l’agregador no diu l’edat, cap sistema la pot extreure.\n\nFigura 3.6: Percentatge de fitxes amb «no consta» per camp, segons la font del text. Sobre cada parell de barres, la significació de la prova χ² d’independència (n.s.: no significatiu)."
+    },
+    {
+      "slug": "3-7-dades-sintetiques",
+      "title": "3.7 Dades sintètiques",
+      "level": 2,
+      "parent": "3-dades",
+      "text": "A més del corpus real, un generador amb llavor fixa crea 5.000 usuaris, 500 concursos, 12.000 obres i gairebé mig milió d’esdeveniments, calibrats amb les distribucions reals de llengua, gènere i quota. La web en conté 5.000 concursos sintètics marcats i no publicats. **Aquestes dades només serveixen per provar l’ETL, el particionat, les consultes d’Athena i el quadre de comandament. No s’utilitzen mai per entrenar ni per avaluar cap model**: un model entrenat amb dades sintètiques només aprendria les regles del generador."
+    },
+    {
+      "slug": "3-8-limitacions-de-les-dades",
+      "title": "3.8 Limitacions de les dades",
+      "level": 2,
+      "parent": "3-dades",
+      "text": "- **Mostra de conveniència.** Els portals disponibles condicionen el\ncorpus (escritores.org domina el castellà; els agregadors, l’anglès).\n- **Català poc representat**: 42 fitxes, 9 a prova. Els intervals en\ncatalà seran amples.\n- **Text d’agregador**: el 56 % dels textos són resums que poden ometre\ncondicions.\n- **Un sol anotador** i preanotació amb M3, amb risc d’ancoratge.\n- **Etiquetes silver**: M1 i M2 aprenen d’etiquetes que provenen\nmajoritàriament de M3."
+    },
+    {
+      "slug": "4-plataforma-i-arquitectura",
+      "title": "4. Plataforma i arquitectura",
+      "level": 1,
+      "parent": null,
+      "text": "La plataforma és el mitjà, no l’objecte d’estudi, i es descriu breument. arseligendi és una aplicació Python (FastAPI) amb arquitectura hexagonal: la web i els experiments comparteixen el mateix codi de domini (esquema d’anotació, regles B1, avaluació). La infraestructura es defineix amb Terraform a la regió eu-west-1 (Figura 4.1):\n\n- **Web**: CloudFront i Route 53 davant d’una funció Lambda; base de\ndades operacional PostgreSQL a Neon.\n- **Documents i IA**: les bases es desen a S3; Textract en fa l’OCR;\nBedrock (Claude Haiku 4.5) és M3 i el preanotador.\n- **Data lake**: un bucket S3 amb zones raw, processed i curated en\nParquet, catàleg de Glue i Amazon Athena amb un límit d’1 GB escanejat per consulta.\n- **Desplegament**: GitHub Actions amb OIDC, sense claus estàtiques, i\nalertes de pressupost.\n\nFigura 4.1: Arquitectura d’arseligendi a AWS, derivada del codi Terraform."
+    },
+    {
+      "slug": "4-1-per-que-aquesta-arquitectura-preguntes-i-respostes",
+      "title": "4.1 Per què aquesta arquitectura? Preguntes i respostes",
+      "level": 2,
+      "parent": "4-plataforma-i-arquitectura",
+      "text": "Cada peça de la Figura 4.1 respon a una necessitat concreta. Aquesta secció ho explica en forma de preguntes i respostes.\n\nPer què serverless (Lambda) i no un servidor propi?\n\nLa web té poc trànsit i molt irregular. Lambda només cobra quan arriba una petició i escala sola, sense haver de mantenir ni actualitzar cap servidor. Amb FastAPI i l’adaptador Mangum, el mateix codi funciona en local i a Lambda.\n\nPer què CloudFront davant de la Lambda?\n\nCloudFront és la porta d’entrada única. Serveix la web per HTTPS amb el domini propi, cosa que la Function URL de Lambda no permet per si sola, i desa a la memòria cau els fitxers estàtics (/static/), que així arriben més ràpid i no consumeixen execucions de Lambda.\n\nPer què Route 53 i Certificate Manager?\n\nRoute 53 és el DNS d’arseligendi.com i apunta el domini cap a CloudFront. Certificate Manager emet el certificat TLS de franc i el renova automàticament. El certificat és a la regió us-east-1 perquè CloudFront només accepta certificats d’aquesta regió.\n\nPer què Neon PostgreSQL i no una base de dades d’AWS (RDS)?\n\nRDS cobra per hora encara que ningú no faci servir la web. Neon és PostgreSQL serverless: s’atura quan no hi ha consultes i, amb aquest volum, és pràcticament gratuït. Com que és PostgreSQL estàndard, es podria migrar a RDS sense canviar el codi.\n\nPer què SSM Parameter Store?\n\nPer guardar la cadena de connexió a la base de dades xifrada (SecureString) i fora del codi. La Lambda la llegeix en arrencar, i cap secret no queda al repositori.\n\nPer què un data lake a S3 amb tres zones?\n\nS3 és barat, durable i no té límit d’espai. Les tres zones separen les etapes de les dades: **raw/** guarda els documents originals intactes (traçabilitat), **processed/** les dades netes en Parquet i **curated/** els conjunts congelats del TFM. Si una neteja s’equivoca, es pot refer des de raw/. Unes regles de cicle de vida esborren els resultats d’Athena als 7 dies i els temporals a l’1, i passen raw/ a emmagatzematge d’accés poc freqüent als 90 dies.\n\nPer què Glue Data Catalog i Athena?\n\nPermeten consultar els fitxers del data lake amb SQL sense carregar-los a cap base de dades. Glue guarda l’esquema de les taules i Athena executa les consultes cobrant per dada llegida. Un límit d’1 GB per consulta evita sorpreses a la factura.\n\nPer què Textract?\n\nMoltes bases arriben en PDF escanejat o com a cartell. Textract n’extreu el text (OCR) sense haver d’instal·lar ni mantenir cap motor d’OCR.\n\nPer què Bedrock?\n\nDona accés al model de llenguatge Claude Haiku 4.5 (M3 i preanotador) dins del mateix compte d’AWS, facturat per ús i sense gestionar cap clau d’un altre proveïdor. S’activa amb un interruptor de configuració per controlar-ne el cost.\n\nPer què EventBridge i SES?\n\nEventBridge serveix per programar tasques periòdiques sense servidor, com recollir convocatòries noves o enviar avisos de terminis. SES envia els correus de confirmació i d’avís. Totes dues peces surten al diagrama com a previstes o opcionals: el codi les admet, però encara no estan desplegades.\n\nPer què IAM amb OIDC i GitHub Actions?\n\nCada canvi al repositori passa proves automàtiques i es desplega sol (develop a dev, main a prod). GitHub obté credencials temporals d’AWS per OIDC, de manera que no hi ha claus d’accés guardades enlloc. Els rols segueixen el principi de mínim privilegi: la Lambda, per exemple, només pot llegir i escriure a raw/bases/ i tmp/ i cridar Textract.\n\nPer què Terraform?\n\nTota la infraestructura és codi: es pot revisar, versionar i tornar a crear igual, i els entorns dev i prod són idèntics. L’estat de Terraform es desa en un bucket propi amb versions.\n\nPer què CloudWatch Logs i Budgets?\n\nCloudWatch guarda els registres de la Lambda 14 dies per poder depurar errors. Budgets envia un correu quan la despesa arriba al 50, al 80 i al 100 % del pressupost mensual.\n\nPer què la regió eu-west-1 (Irlanda)?\n\nÉs una regió europea, de manera que les dades es queden a la Unió Europea, i hi ha disponibles tots els serveis que el projecte necessita."
+    },
+    {
+      "slug": "4-2-la-plataforma-en-funcionament",
+      "title": "4.2 La plataforma en funcionament",
+      "level": 2,
+      "parent": "4-plataforma-i-arquitectura",
+      "text": "Tot el que s’estudia a P1 i P2 acaba en dues pantalles públiques. Al **cercador** (Figura 4.2), l’usuari escriu una consulta i filtra per idioma, gènere i quota: els filtres funcionen perquè els camps s’han extret de les bases (P1), i l’ordre dels resultats és el problema de P2. La **fitxa** de cada convocatòria (Figura 4.3) mostra els requisits extrets en un format únic, sigui quina sigui la llengua o el format original de les bases, i enllaça sempre amb les bases oficials.\n\nFigura 4.2: Cercador públic d’arseligendi (arseligendi.com) amb la consulta «poesia» i els filtres català, poesia i sense quota.\n\nFigura 4.3: Fitxa pública d’una convocatòria, amb els requisits en format estructurat i l’enllaç a les bases oficials.\n\n▶ REVISA: aquesta fitxa mostra «Quota: No consta», però la regla d’anotació diu que si les bases no parlen de quota és gratuïta («No»). Si abans de l’entrega publiques a la web les extraccions de P1, torna a fer aquesta captura (arseligendi.com/ca/concurs/beca-michael-jacobs-de-cronica-viajera-2027 o una altra fitxa amb tots els camps plens).\n\n▶ CAPTURA DE PANTALLA PER FER (opcional): pàgina Assistent amb un usuari subscriptor, amb una pregunta en llenguatge natural i la resposta amb concursos. Cal iniciar sessió. Si la poses, substitueix aquest paràgraf per la imatge (amplada 15 cm) amb el peu «Figura 4.4. Assistent conversacional d’arseligendi per a subscriptors.»"
+    },
+    {
+      "slug": "4-3-entorn-dels-experiments",
+      "title": "4.3 Entorn dels experiments",
+      "level": 2,
+      "parent": "4-plataforma-i-arquitectura",
+      "text": "Els experiments d’aquest document s’executen en local (CPU, sense GPU) amb scikit-learn i ONNX Runtime, llegint la instantània congelada del corpus. Una execució completa (les 15 particions de validació creuada niada, la prova, P2 i les figures) triga menys d’una hora en un ordinador de quatre nuclis."
+    },
+    {
+      "slug": "5-p1-extraccio-automatica-de-requisits",
+      "title": "5. P1: extracció automàtica de requisits",
+      "level": 1,
+      "parent": null,
+      "text": ""
+    },
+    {
+      "slug": "5-1-formulacio",
+      "title": "5.1 Formulació",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "L’entrada és el text de les bases i la sortida, els vuit camps de H1 (secció 3.3). Sis camps són **classificació** (gènere i idiomes, multietiqueta; inèdita, edat, territori i premi, una sola classe). Extensió i termini són **extracció de valors**. M1 i M2 són classificadors i no extreuen valors: en aquests dos camps fan servir el valor de B1, i per tant són sistemes híbrids."
+    },
+    {
+      "slug": "5-2-sistemes-comparats",
+      "title": "5.2 Sistemes comparats",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "- B0 · Classe majoritària · Respon sempre el valor més freqüent de cada camp · Freqüències d’entrenament\n- B1 · Regles · Expressions regulars i paraules clau en català, castellà i anglès · Cap\n- M1 · TF-IDF + classificador lineal · Paraules, bigrames i n-grames de caràcters; un classificador per camp o etiqueta · 364 fitxes silver\n- M2 · Embeddings E5 + classificador lineal · Text partit en fragments de 250 paraules, codificat amb multilingual-E5, mitjana per document · 364 fitxes silver\n- M1+M2 · Concatenació · Les dues representacions juntes · 364 fitxes silver\n- M3 · Model de llenguatge · Claude Haiku 4.5 a Bedrock, zero-shot, sortida JSON amb evidència · Cap\n\nTaula 5.1: Sistemes de P1, de més simple a més complex."
+    },
+    {
+      "slug": "5-3-metriques",
+      "title": "5.3 Mètriques",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "Per a cada classe *c* d’un camp, la precisió, la cobertura (*recall*) i el F1 són:\n\nEl **F1 d’un camp** és la mitjana del F1 de les seves classes (F1 macro), de manera que una classe rara com «no» a inèdita pesa igual que «sí». Als camps multietiqueta es fa la mitjana del F1 binari de cada etiqueta. Per a extensió i termini es fa servir el F1 de camp ple: un encert és el valor exacte, i un valor equivocat compta alhora com a fals positiu i com a fals negatiu. La mètrica de H1 és el **F1 macro dels vuit camps**:\n\nA part es reporten l’exactitud del termini i l’error mitjà en dies, l’import exacte del premi i el F1 de la quota."
+    },
+    {
+      "slug": "5-4-protocol-experimental",
+      "title": "5.4 Protocol experimental",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "1. **Selecció de models** amb entrenament i validació (364 fitxes amb\netiqueta silver): validació creuada de 5 plecs agrupada per premi, repetida 3 vegades amb llavors diferents (15 plecs en total). Dins de cada plec, l’hiperparàmetre de regularització (C de la regressió logística o de l’SVM, α del Naive Bayes) es tria amb una segona validació creuada interna de 3 plecs (**validació creuada niada**), de manera que el plec avaluat no influeix mai en la tria.\n2. **Entrenament final** de la millor variant de M1 i de M2 amb totes\nles fitxes d’entrenament i validació.\n3. **Avaluació única a prova** (84 fitxes), que no s’ha fet servir per\na cap decisió.\n4. **Contrastos**: bootstrap aparellat sobre les fitxes de prova (10000\nrèpliques) per al F1 macro (Efron i Tibshirani, 1993), i prova de McNemar per camp (Dietterich, 1998) amb correcció de Holm (1979) per comparacions múltiples."
+    },
+    {
+      "slug": "5-5-seleccio-de-models-per-validacio-creuada",
+      "title": "5.5 Selecció de models per validació creuada",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "La Figura 5.1 compara 11 sistemes a cada plec de la validació creuada. Aquí la referència són les etiquetes silver, i per això **M3 no hi apareix** (les etiquetes silver són, majoritàriament, la seva pròpia sortida).\n\nFigura 5.1: F1 macro a cada plec de validació creuada (punts) i mitjana ± desviació estàndard, per variant.\n\n- B1 · 0,543 ± 0,022\n- M1 RL caràcter · 0,506 ± 0,025\n- M1+M2 RL · 0,503 ± 0,024\n- M1 RL paraula+caràcter · 0,500 ± 0,027\n- M1 SVM paraula+caràcter · 0,499 ± 0,030\n- M1 RL paraula · 0,495 ± 0,022\n- M2 RL E5-base · 0,493 ± 0,020\n- M2 SVM E5-base · 0,491 ± 0,020\n- M2 RL E5-small · 0,482 ± 0,015\n- M1 NB paraula · 0,444 ± 0,033\n- B0 · 0,141 ± 0,011\n\nTaula 5.2: Resultats de la validació creuada (15 plecs).\n\nLes millors variants són **M1 RL caràcter** per a M1 i **M2 RL E5-base** per a M2, que són les que es congelen i s’avaluen a prova. Cap variant entrenada no supera les regles a validació creuada: B1 obté 0,543 i la millor variant entrenada (M1 RL caràcter) 0,506. Les diferències entre les variants de M1 i M2 són petites (totes entre 0,444 i 0,506), més petites que la variació entre plecs. Cal recordar que aquí la referència són etiquetes silver i que extensió i termini són idèntics per a B1, M1 i M2 (M1 i M2 els agafen de B1), de manera que les diferències surten dels sis camps de classificació. La prova *t* aparellada corregida de Nadeau i Bengio (2003) és l’adequada per a validació creuada repetida: com que els plecs comparteixen dades d’entrenament, la *t* clàssica subestima la variància i dona massa falsos positius. La correcció hi afegeix el quocient entre la mida del plec de prova i la del d’entrenament (*n*prova/*n*entr):\n\non d̄ és la diferència mitjana entre plecs, k el nombre de plecs i σ̂² la variància de les diferències. Resultats:\n\n- M1 RL caràcter vs B1 · −0,038 · -4,46 · \\< 0,001\n- M2 RL E5-base vs B1 · −0,050 · -3,96 · 0,001\n- M1+M2 RL vs B1 · −0,040 · -4,16 · \\< 0,001\n- M2 RL E5-base vs M1 RL caràcter · −0,013 · -1,23 · 0,241\n\nTaula 5.3: Contrastos a validació creuada (t corregida de Nadeau i Bengio).\n\nLa Figura 5.2 desglossa la validació creuada per camp. Permet veure on aprenen els models i on no: algun model entrenat supera les regles a idiomes, edat, territori, i les regles guanyen a gènere, inèdita, premi. Extensió i termini són iguals per a B1, M1 i M2 perquè els models els agafen de les regles.\n\nFigura 5.2: F1 mitjà per camp a validació creuada, per variant (etiquetes silver)."
+    },
+    {
+      "slug": "5-6-resultats-a-prova",
+      "title": "5.6 Resultats a prova",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "La Figura 5.3 i la Taula 5.4 recullen el F1 de cada camp i el F1 macro de cada sistema a les 84 fitxes de prova.\n\nFigura 5.3: F1 per camp i sistema a prova. La darrera columna és el F1 macro (mètrica de H1).\n\n- B0 · 0,05 · 0,15 · 0,29 · 0,23 · 0,23 · 0,00 · 0,00 · 0,08 · 0,128\n- B1 · 0,52 · 0,49 · 0,49 · 0,38 · 0,52 · 0,33 · 0,58 · 0,74 · 0,508\n- M1 · 0,40 · 0,52 · 0,41 · 0,54 · 0,29 · 0,33 · 0,58 · 0,43 · 0,436\n- M2 · 0,40 · 0,52 · 0,38 · 0,58 · 0,23 · 0,33 · 0,58 · 0,32 · 0,418\n- M1+M2 · 0,39 · 0,52 · 0,39 · 0,53 · 0,28 · 0,33 · 0,58 · 0,45 · 0,433\n- M3 · 0,66 · 0,87 · 0,53 · 0,77 · 0,65 · 0,80 · 0,88 · 0,84 · 0,749\n\nTaula 5.4: F1 per camp i F1 macro a prova.\n\nFigura 5.4: F1 macro a prova amb l’interval de confiança del 95 % (bootstrap, 10000 rèpliques).\n\nEl millor sistema és M3 (F1 macro 0,749), seguit de B1 (0,508), M1 (0,436), M1+M2 (0,433). La classe majoritària queda en 0,128, cosa que confirma que el problema no és trivial. Entre els sistemes entrenats, el millor és M1. Per camps, M2 supera B1 en idiomes, edat, i B1 supera M2 en gènere, inèdita, territori, premi. Els camps més difícils per a tots els sistemes són inèdita i territori.\n\n**Mètriques fora de H1.** La Taula 5.5 recull les mètriques dels camps de valor, on es veu la diferència entre un sistema que extreu dates i imports (B1, M3) i un que no (B0).\n\n- B0 · 0,06 · – · 0,01 · 0,47 · 0,32 · 0,138\n- B1 · 0,51 · 32,7 · 0,65 · 0,76 · 0,71 · 0,065\n- M3 · 0,85 · 4,2 · 0,80 · 0,71 · 0,88 · 0,026\n\nTaula 5.5: Mètriques complementàries (M1 i M2 hereten el termini, l’import i la quota de B1)."
+    },
+    {
+      "slug": "5-7-contrast-de-la-hipotesi-h1",
+      "title": "5.7 Contrast de la hipòtesi H1",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "H1 afirma que M2 supera B1 en F1 macro. La diferència observada és **−0,090**, amb un interval de confiança del 95 % de **\\[−0,128, −0,042\\]**. L’interval és tot negatiu: **H1 no rep suport**; al contrari, les regles superen M2 de manera significativa.\n\n- B1 − B0 · +0,379 · \\[+0,330, +0,416\\] · Sí\n- M1 − B1 · −0,072 · \\[−0,113, −0,025\\] · No\n- M2 − B1 · −0,090 · \\[−0,128, −0,042\\] · No\n- M2 − M1 · −0,018 · \\[−0,043, +0,010\\] · No\n- M1+M2 − B1 · −0,075 · \\[−0,115, −0,028\\] · No\n- M3 − B1 · +0,241 · \\[+0,201, +0,287\\] · Sí\n- M3 − M2 · +0,331 · \\[+0,285, +0,373\\] · Sí\n\nTaula 5.6: Contrastos per bootstrap aparellat a prova. La fila M2 − B1 és H1.\n\nEl F1 macro amaga diferències per camp. La prova de McNemar compara, per a cada camp, les fitxes en què només encerta un dels dos sistemes (Figura 5.5).\n\nFigura 5.5: Diferència d’exactitud entre M2 i B1 per camp i significació de McNemar (p corregida de Holm).\n\nDesprés de la correcció de Holm, les diferències són significatives en idiomes (M2 millor, p = 0,004), premi (B1 millor, p = \\< 0,001). Als altres camps, els dos sistemes s’equivoquen en fitxes diferents però en quantitats semblants: són complementaris, cosa que suggereix que una combinació de regles i model podria superar tots dos."
+    },
+    {
+      "slug": "5-8-analisi-per-subgrups",
+      "title": "5.8 Anàlisi per subgrups",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "Figura 5.6: F1 macro per idioma de les bases i per font del text.\n\nPer idioma, en català (9 fitxes) el millor sistema sense LLM és B1 (0,584); en anglès (25 fitxes) el millor sistema sense LLM és B1 (0,478); en castellà (50 fitxes) el millor sistema sense LLM és B1 (0,443). Per font, els sistemes funcionen pitjor amb el document de bases que amb la pàgina d’agregador (diferència de B1 −0,108, M2 −0,093, M3 −0,000). Sorprèn, perquè l’anàlisi exploratòria mostrava que l’agregador omet condicions; una explicació possible és que els PDF de bases són llargs i surten amb el text trencat. Amb només 9 fitxes en català, les xifres en aquest idioma tenen molta variància.\n\n**Quantes dades calen?** La corba d’aprenentatge (Figura 5.7) entrena M1 i M2 amb el 10, 25, 50, 75 i 100 % de les fitxes d’entrenament (diverses mostres aleatòries per punt) i n’avalua el F1 macro a prova. Les línies horitzontals són els sistemes que no s’entrenen.\n\nFigura 5.7: Corba d’aprenentatge de M1 i M2 (mitjana ± desviació entre mostres).\n\nM1 passa de 0,350 amb 36 fitxes a 0,436 amb 364, i M2 de 0,343 a 0,418. Les corbes encara pugen a la dreta: amb més dades anotades els models millorarien. Totes dues queden per sota de B1 en tot el rang, i, contra el que s’esperava, M2 no aprèn més de pressa que M1 amb poques dades."
+    },
+    {
+      "slug": "5-9-analisi-derrors",
+      "title": "5.9 Anàlisi d’errors",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "**Matrius de confusió.** La Figura 5.8 mostra on s’equivoquen B1, M2 i M3 en dos camps de classe única: l’edat i la franja del premi.\n\nFigura 5.8: Matrius de confusió (files: gold; columnes: predicció; el color és la proporció per fila).\n\nA l’edat, l’error més freqüent de tots els sistemes és confondre «no consta» amb «sense límit» o «amb límit»: és a dir, decidir si les bases diuen alguna cosa sobre l’edat, més que llegir-ne el valor. Exactitud a l’edat: B1 0,49, M2 0,60, M3 0,79. Al premi, B1 llegeix l’import amb expressions regulars i encerta la franja amb una exactitud de 0,76, mentre que M2 (0,36) ha d’inferir una quantitat a partir d’un vector semàntic, que no representa bé els números: és un exemple clar de camp on una regla supera un model.\n\n**Què aprèn M1?** Els coeficients més alts de la regressió logística sobre paraules són interpretables (Taula 5.7). Mostren que el model aprèn les expressions esperables, però també paraules que només són indicis indirectes.\n\n- inedita · no · published, or, published in, brown, nonfiction, fiction\n- inedita · no_consta · website, for, of, deadline, entry fee, prize\n- inedita · si · unpublished, originales, ni, original, autor, obra\n- edat · amb_limit · mayores, anos, mayores de, 18, 18 anos, abierto mayores\n- edat · no_consta · website, prize, for, deadline, of, entry fee\n- edat · sense_limit · fi, sin restricciones, abierto sin, restricciones entidad, restricciones, constar\n- territori · cap · winners, poetry competition, competition, competition is, unpublished, open\n- territori · no_consta · de, literary, prize 000, not, entries, magazine\n- territori · restriccio · categoria, new york, york, fiction prize, brooklyn, writers\n\nTaula 5.7: Termes amb més pes positiu per classe al model M1 de paraules.\n\n**Comprovació sobre les fitxes d’entrenament revisades.** Les 29 fitxes que l’autor ha revisat a mà són d’entrenament, i per tant no serveixen per avaluar M1 ni M2. Però B1 i M3 no s’entrenen, i sí que s’hi poden avaluar sense fuita (Figura 5.9). Serveix per mesurar la qualitat de les etiquetes silver amb què aprenen M1 i M2.\n\nFigura 5.9: F1 per camp de B1 i M3 contra la revisió humana de 29 fitxes reals.\n\nContra la revisió humana, M3 obté un F1 macro de 0,645 (IC 95 % 0,60–0,72) i B1, de 0,512 (IC 95 % 0,43–0,58). La concordança de classe de M3 amb l’humà va de 62 % (gènere) a 93 % (idiomes).\n\n**Exemples comentats.** Les xifres diuen quant s’equivoca cada sistema, però no per què. Els exemples següents són fitxes revisades a mà on els sistemes no coincideixen amb la revisió humana. La predicció de M2 és fora de plec: el model no havia vist la fitxa en entrenar-se. ✓ vol dir que coincideix amb la revisió humana i ✗ que no.\n\nExemple 1. Edat · 42è Concurso de Poesía Ciudad de Tudela\n\n«Este concurso está dirigido a personas mayores d e 18 años.»\n\nRevisió humana: **amb límit** · B1: no consta ✗ · M2: amb límit ✓ · M3: amb límit ✓\n\nEl text ve d’un PDF i l’extracció ha partit la paraula «de» en «d e». La regla de B1 busca l’expressió exacta i no la troba, de manera que respon «no consta». Els models que treballen amb el significat (M2) o que llegeixen com una persona (M3) no depenen de l’ortografia exacta i l’encerten. **Lliçó**: la qualitat del text d’entrada fa caure primer les regles.\n\nExemple 2. Idiomes · 53è Concurso de Cuentos Ciudad de Tudela\n\n«Los cuentos deberán estar escritos en castellan o, mecanografiados…»\n\nRevisió humana: **castellà** · B1: no consta ✗ · M2: català, castellà ✗ · M3: castellà ✓\n\nMateix problema de PDF: «castellan o». B1 no reconeix la llengua. M2 encerta el castellà però hi afegeix el català, perquè les bases que s’assemblen a aquestes (concursos municipals de l’Estat) sovint admeten totes dues llengües: el model repeteix el patró dels veïns en lloc de llegir la frase. Només M3 respon exactament «castellà».\n\nExemple 3. Premi · 25è Premi de Poesia Sant Cugat\n\n«Es premia una única obra amb la suma total de 10.000 € (9.000 del premi i 1.000 pels drets d’autor de la primera edició).»\n\nRevisió humana: **\\> 5.000 €** · B1: \\> 5.000 € ✓ · M2: sense import ✗ · M3: \\> 5.000 € ✓\n\nB1 llegeix l’import amb una expressió regular i el posa a la franja correcta. M2 diu «sense import»: un vector semàntic sap que el text parla d’un premi, però no distingeix 500 € de 10.000 €. **Lliçó**: per als números, una regla senzilla és millor que un model de significat.\n\nExemple 4. Inèdita · 2027 Colorado Prize for Poetry\n\n«Individual poems may have been published previously, but the manuscript as a whole must be unpublished, including self-published work.»\n\nRevisió humana: **sí** · B1: sí ✓ · M2: no consta ✗ · M3: sí ✓\n\nLa condició d’obra inèdita és en una sola frase, i a més amb un matís (els poemes solts sí que poden estar publicats). B1 i M3 l’encerten. M2 respon «no consta»: en fer la mitjana de tots els fragments del document, una sola frase es dilueix. És l’argument per a la millora «M2 per fragments rellevants» del treball futur.\n\nExemple 5. Idiomes · Beca Michael Jacobs de Crónica Viajera 2027\n\n«…un proyecto de libro o artículo de viajes sobre Hispanoamérica o España, a publicarse en español o inglés.»\n\nRevisió humana: **anglès, castellà** · B1: castellà ✗ · M2: castellà ✗ · M3: anglès, castellà ✓\n\nLes bases estan escrites en castellà, però admeten obres en castellà o en anglès. B1 i M2 només hi veuen el castellà, que és la llengua del document. M3 entén la frase i retorna les dues llengües. Per a un escriptor en anglès, B1 i M2 amagarien una convocatòria a la qual sí que es pot presentar.\n\nExemple 6. Gènere · 7a edició Premi Novel·la Curta Pallars Sobirà\n\n«Género: Novela corta»\n\nRevisió humana: **novel·la** · B1: novel·la ✓ · M2: relat / conte ✗ · M3: relat / conte ✗\n\nAquí s’equivoquen fins i tot els models: M2 i M3 classifiquen la novel·la curta com a relat, mentre que la revisió humana la compta com a novel·la. La guia d’anotació no diu explícitament on va la novel·la curta, i per tant no és un error de lectura sinó de **frontera entre categories**. Els casos així no es resolen amb un model millor, sinó afegint una regla explícita a la guia."
+    },
+    {
+      "slug": "5-10-cost-i-temps",
+      "title": "5.10 Cost i temps",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "- B0 · instantani · instantani · 0\n- B1 · cap · 4,1 ms · 0\n- M1 · 17,0 s · 3,4 ms · 0\n- M2 · 3,8 s (+ embeddings) · 0,1 ms (+ embeddings) · 0\n- M3 · cap · segons (crida remota) · ≈ 0,0065 \\$\n\nTaula 5.8: Temps mesurats en CPU (4 nuclis). El càlcul dels embeddings E5-base de les 448 fitxes triga uns 5 minuts i es fa una sola vegada. El cost de M3 és una estimació (vegeu el text).\n\n**Quant costa M3?** La preanotació no va registrar els tokens consumits, i el cost s’ha estimat amb mides reals: el prompt i l’esquema que envia l’anotador (uns 2576 tokens fixos), el text de cada fitxa i la mida de les respostes desades. De mitjana, cada document són uns 4070 tokens d’entrada i 491 de sortida. Amb el preu de llista de Claude Haiku 4.5 (1 \\$ i 5 \\$ per milió de tokens d’entrada i de sortida) i suposant 3,5 caràcters per token, surt a **6,5 \\$ per cada 1.000 bases** i 2,9 \\$ per tot el corpus. Bedrock pot aplicar-hi un petit recàrrec regional.\n\nFigura 5.10: Qualitat (F1 macro a prova) i cost per 1.000 documents de cada sistema de P1.\n\nLa Figura 5.10 resumeix la decisió d’enginyeria: tots els sistemes locals són gratuïts i molt més ràpids, però el salt de qualitat de M3 és gran. Amb el volum d’arseligendi (uns centenars de convocatòries l’any), el cost de M3 és d’uns pocs dòlars."
+    },
+    {
+      "slug": "5-11-conclusions-de-p1",
+      "title": "5.11 Conclusions de P1",
+      "level": 2,
+      "parent": "5-p1-extraccio-automatica-de-requisits",
+      "text": "A la llum de les mètriques i de les figures d’aquest capítol, P1 deixa sis conclusions:\n\n1. **Qui extreu millor.** L’ordre a prova és M3 (0,749), B1 (0,508), M1\n(0,436), M1+M2 (0,433), M2 (0,418), B0 (0,128) (Taula 5.4). La classe majoritària (B0) queda molt avall: extreure els requisits no és un problema trivial. Cap model entrenat supera les regles.\n2. **H1 no rep suport, i amb força.** M2 queda 0,090 per sota de B1 i\ntot l’interval \\[−0,128, −0,042\\] és negatiu (secció 5.7): amb 364 fitxes d’entrenament, unes regles ben fetes guanyen un model entrenat.\n3. **On falla cada sistema.** Els camps més difícils són inèdita i\nterritori. Les regles guanyen on hi ha números (al premi, B1 encerta la franja en un 76 % de les fitxes i M2 en un 36 %, Figura 5.8), i l’error típic de tots és decidir si les bases diuen alguna cosa (confondre «no consta» amb un valor).\n4. **Tenir les bases completes no garanteix un resultat millor.** Amb\nel document de bases, els sistemes treuen de mitjana 0,067 menys de F1 macro que amb la pàgina d’agregador (Figura 5.6). Una explicació possible, que caldria comprovar, és que els PDF de bases són més llargs i surten amb el text trencat, mentre que l’agregador presenta les condicions curtes i netes.\n5. **Més dades ajudarien poc o molt?** Amb totes les fitxes\nd’entrenament, M1 arriba a 0,436 i M2 a 0,418 (Figura 5.7). Les corbes encara pugen: revisar més fitxes milloraria els models entrenats.\n6. **La decisió per a arseligendi.** M3 és el millor extractor també\ncontra la revisió humana (0,645 contra 0,512 de B1, Figura 5.9) i costa uns 6,5 \\$ per cada 1.000 bases. Per això la plataforma fa servir M3 per extreure els requisits, amb revisió humana dels camps marcats, i les regles com a control dels números i les dates."
+    },
+    {
+      "slug": "6-p2-recomanacio-semantica",
+      "title": "6. P2: recomanació semàntica",
+      "level": 1,
+      "parent": null,
+      "text": ""
+    },
+    {
+      "slug": "6-1-formulacio",
+      "title": "6.1 Formulació",
+      "level": 2,
+      "parent": "6-p2-recomanacio-semantica",
+      "text": "Una **consulta** és una necessitat en llenguatge natural («tinc vint-i-dos anys i un recull de versos; on el puc presentar sense pagar?») més un perfil d’elegibilitat explícit: gènere, idioma de l’obra, edat i si es vol un concurs gratuït. La col·lecció són les 448 convocatòries reals. Tots els sistemes apliquen primer els mateixos filtres d’elegibilitat (les etiquetes de referència de cada convocatòria) i després ordenen."
+    },
+    {
+      "slug": "6-2-consultes-i-judicis-de-rellevancia",
+      "title": "6.2 Consultes i judicis de rellevància",
+      "level": 2,
+      "parent": "6-p2-recomanacio-semantica",
+      "text": "S’han redactat **48 consultes**: 16 famílies d’intenció, cadascuna en català, castellà i anglès (Annex B). La meitat de les famílies són **lèxiques** (comparteixen vocabulari amb les bases: «premi de poesia en català») i l’altra meitat **parafràstiques** (no el comparteixen: «escric històries per a nens»). Es reparteixen per famílies, perquè les traduccions d’una mateixa consulta no quedin a banda i banda: 15 de desenvolupament (5 famílies) i 33 de prova (11 famílies).\n\n**Judicis.** La rellevància es deriva de les etiquetes gold amb una regla fixa:\n\n- **0, no rellevant**: no elegible (l’idioma de l’obra no s’hi admet,\nl’edat queda fora del límit o té quota i es vol gratuït) o gènere aliè.\n- **1, parcialment rellevant**: elegible i compatible, però el gènere o\nl’idioma no consten explícitament.\n- **2, molt rellevant**: elegible, gènere coincident i idioma admès\nexplícitament.\n\nCom a mitjana, cada consulta de prova té 42,8 convocatòries rellevants, de les quals 36,8 molt rellevants. Aquests judicis no depenen del text que llegeixen els sistemes sinó de les etiquetes, i per tant no afavoreixen ni BM25 ni la cerca densa. Tenen, però, una limitació evident: no capturen matisos temàtics que un jutge humà sí que valoraria."
+    },
+    {
+      "slug": "6-3-sistemes",
+      "title": "6.3 Sistemes",
+      "level": 2,
+      "parent": "6-p2-recomanacio-semantica",
+      "text": "- S0 · BM25 · Puntuació lèxica probabilística sobre el text de les bases (referència de H2)\n- S1 · Dens · Cosinus entre l’embedding E5-base de la consulta i el del fragment de les bases més semblant\n- S2 · Híbrid RRF · Fusió per rang recíproc de S0 i S1 amb k = 60 (sistema proposat de H2)\n- S2c · Híbrid convex · α · BM25 + (1 − α) · dens, amb puntuacions normalitzades a \\[0, 1\\]; α = 0,4 triat a desenvolupament\n\nTaula 6.1: Sistemes de P2. Tots apliquen els mateixos filtres d’elegibilitat abans d’ordenar.\n\nLa fusió per rang recíproc no necessita calibrar puntuacions de naturalesa diferent (BM25 no està acotat; el cosinus sí): només fa servir la posició de cada document a cada rànquing.\n\nFigura 6.1: NDCG@5 de la combinació convexa a les consultes de desenvolupament segons α (α = 1: només BM25; α = 0: només dens)."
+    },
+    {
+      "slug": "6-4-metriques",
+      "title": "6.4 Mètriques",
+      "level": 2,
+      "parent": "6-p2-recomanacio-semantica",
+      "text": "La mètrica principal és **NDCG@5**, que premia tenir convocatòries molt rellevants a les primeres posicions:\n\non IDCG@5 és el DCG del rànquing ideal. S’hi afegeixen la precisió als cinc primers (P@5), el rang recíproc mitjà (MRR) i la cobertura als deu primers (Recall@10). H2 es contrasta amb bootstrap aparellat per consulta (10000 rèpliques) i, com a comprovació, amb la prova de rangs amb signe de Wilcoxon (1945)."
+    },
+    {
+      "slug": "6-5-resultats-i-contrast-de-h2",
+      "title": "6.5 Resultats i contrast de H2",
+      "level": 2,
+      "parent": "6-p2-recomanacio-semantica",
+      "text": "Figura 6.2: Qualitat del rànquing de cada sistema a les 33 consultes de prova.\n\n- S0 BM25 · 0,378 · 0,412 · 0,579 · 0,107\n- S1 dens · 0,400 · 0,406 · 0,577 · 0,122\n- S2 híbrid RRF · 0,422 · 0,448 · 0,600 · 0,124\n- S2c convex · 0,441 · 0,461 · 0,628 · 0,133\n\nTaula 6.2: Resultats de P2 a prova.\n\nH2 afirma que S2 supera S0 en NDCG@5. La diferència és **+0,043** (IC 95 % \\[−0,018, +0,101\\]; Wilcoxon p = 0,111). S2 guanya en 18 consultes, en perd 9 i n’empata 6 (Figura 6.3). L’interval inclou el zero: **H2 no rep suport**; la diferència no és concloent. El millor sistema en NDCG@5 és S2c convex (0,441). La cerca densa sola (S1) queda a +0,021 de BM25.\n\nFigura 6.3: NDCG@5 de S0 i S2 per consulta. Per sobre de la diagonal, guanya S2.\n\n- S2 − S0 · +0,043 · \\[−0,018, +0,101\\] · 0,111 · No\n- S1 − S0 · +0,021 · \\[−0,084, +0,128\\] · 0,561 · No\n- S2c − S0 · +0,063 · \\[+0,010, +0,119\\] · 0,047 · Sí\n- S2 − S1 · +0,022 · \\[−0,062, +0,109\\] · 0,830 · No\n\nTaula 6.3: Contrastos de P2 a prova. La fila S2 − S0 és H2.\n\n**Un exemple.** La Taula 6.4 mostra els cinc primers resultats de S0 i de S2 per a la consulta «Tengo veintidós años y un puñado de versos; ¿dónde puedo presentarlos sin pagar nada?» (judici entre parèntesis). És la consulta on S2 guanya més S0 (NDCG@5 1,000 contra 0,616): BM25 depèn de les paraules exactes de la consulta, mentre que la part densa de S2 recupera bases que expressen la mateixa necessitat amb un altre vocabulari o en un altre idioma.\n\n- 1 · XLVIII Edición Juegos Florales 2027 (2) · XIII Concurso Internacional de Poesía de Zahara de los Atunes 2026 (2)\n- 2 · XXII Libro Cuentos Discapacidad (0) · IV Certamen Floridablanca (2)\n- 3 · Concurso Internacional “Tu Historia en Pantalla” (0) · Premios Carmen Soler (2)\n- 4 · Concurso Agustín Acosta (2) · XVI Concurso de Poesía y Relato Granajoven 2027 (2)\n- 5 · Premios Carmen Soler (2) · XII Certamen Literario “Universidad Popular de Almansa” (2)\n\nTaula 6.4: Cinc primers resultats d’una consulta parafràstica de prova (0 = no rellevant, 1 = parcial, 2 = molt rellevant).\n\n**Per idioma i tipus de consulta** (Figura 6.4). El guany de S2 sobre S0 és de +0,016 a les consultes lèxiques i de +0,067 a les parafràstiques: la cerca densa ajuda sobretot quan la consulta no comparteix vocabulari amb les bases, tal com preveu la literatura. Per idioma de la consulta, S2 − S0 és −0,007 en català, +0,065 en anglès, +0,072 en castellà. En català, el millor sistema és S1 dens (0,378). Com que la col·lecció és majoritàriament en castellà i anglès, una consulta en català troba poques bases per coincidència lèxica, i la cerca densa multilingüe compensa aquest desavantatge.\n\nFigura 6.4: NDCG@5 per idioma i per tipus de consulta."
+    },
+    {
+      "slug": "6-6-experiment-integrat-propagacio-derrors-o5",
+      "title": "6.6 Experiment integrat: propagació d’errors (O5)",
+      "level": 2,
+      "parent": "6-p2-recomanacio-semantica",
+      "text": "A la pràctica, els filtres d’elegibilitat no surten d’una anotació humana sinó de l’extracció automàtica de P1. O5 repeteix S0 i S2 amb quatre condicions: sense filtres, amb els filtres de referència, i amb els filtres predits per B1 (regles) i per M2 (predicció fora de plec per a les fitxes que no són de prova, perquè cap fitxa no es predigui amb un model que l’ha vista). M3 no hi entra: fora de prova, les etiquetes de referència són precisament la seva sortida, i el resultat seria circular. La Figura 6.5 mostra l’NDCG@5 i el percentatge de convocatòries incompatibles al top-5 (aquelles a què l’usuari, de fet, no es pot presentar).\n\nFigura 6.5: Propagació d’errors de P1 a P2: NDCG@5 i incompatibles al top-5 segons d’on surten els filtres.\n\nSense filtres, el 49 % dels cinc primers resultats de S2 són convocatòries a què l’usuari no es pot presentar; amb els filtres de referència, el 0 %. Amb els filtres predits per M2, l’NDCG@5 de S2 és 0,354 (−0,067 respecte dels filtres de referència, IC 95 % \\[−0,124, −0,019\\]) i els incompatibles al top-5 pugen al 33 %. Amb els filtres predits per B1, l’NDCG@5 de S2 és 0,348 (−0,074 respecte dels filtres de referència, IC 95 % \\[−0,124, −0,029\\]) i els incompatibles al top-5 pugen al 32 %. És a dir: l’error d’extracció no només fa perdre convocatòries bones (que el filtre exclou per error), sinó que en deixa passar d’incompatibles, que són les que fan perdre la confiança de l’usuari. Un millor P1 es tradueix directament en un millor P2."
+    },
+    {
+      "slug": "7-troballes",
+      "title": "7. Troballes",
+      "level": 1,
+      "parent": null,
+      "text": "Aquest capítol recull, abans de les conclusions, les sis coses més importants que ha ensenyat el treball. Algunes confirmen el que s’esperava i d’altres sorprenen. Cada troballa remet a la figura o la taula on es veu."
+    },
+    {
+      "slug": "7-1-les-regles-guanyen-els-models-entrenats",
+      "title": "7.1 Les regles guanyen els models entrenats",
+      "level": 2,
+      "parent": "7-troballes",
+      "text": "A validació creuada, les regles (B1) obtenen un F1 macro de 0,543 i la millor variant entrenada, 0,506 (Figura 5.1); a prova, B1 treu 0,508 i el millor model entrenat (M1), 0,436. La corba d’aprenentatge (Figura 5.7) explica per què: passar de 182 a 364 fitxes d’entrenament fa guanyar +0,025 a M1 i −0,001 a M2. Els models encara aprenen, però amb 364 exemples no arriben on arriba una persona que ha escrit les regles. **Per què sorprèn**: és el contrari del que s’acostuma a suposar, que un model entrenat sempre supera unes regles."
+    },
+    {
+      "slug": "7-2-comptar-paraules-funciona-tan-be-com-entendre-el-significat",
+      "title": "7.2 Comptar paraules funciona tan bé com «entendre» el significat",
+      "level": 2,
+      "parent": "7-troballes",
+      "text": "M2 (embeddings E5) i M1 (comptar paraules amb TF-IDF) queden pràcticament empatats: la diferència a validació creuada és de −0,013 (p = 0,241, Taula 5.3). A P2 passa una cosa semblant: la cerca híbrida millora BM25 en +0,043 d’NDCG@5, però l’interval \\[−0,018, +0,101\\] inclou el zero (Figura 6.3). **Per què sorprèn**: els models de significat són l’estat de l’art, però en un domini petit i amb un vocabulari molt estable («premi», «poesia», «inèdita») comptar paraules ja captura la major part de la informació."
+    },
+    {
+      "slug": "7-3-els-numeros-per-a-les-regles-les-frases-per-als-models",
+      "title": "7.3 Els números per a les regles, les frases per als models",
+      "level": 2,
+      "parent": "7-troballes",
+      "text": "Al premi, B1 encerta la franja d’import en un 76 % de les fitxes i M2 en un 36 % (Figura 5.8): un vector semàntic no distingeix 500 € de 10.000 €. Al revés, quan el text surt trencat d’un PDF («mayores d e 18 años»), la regla falla i els models no (exemples 1 a 3 de la secció 5.9). **Per què és útil**: diu on posar cada eina. Les regles per als números i les dates; els models per a les frases."
+    },
+    {
+      "slug": "7-4-hi-havia-una-trampa-amagada-a-les-dades",
+      "title": "7.4 Hi havia una trampa amagada a les dades",
+      "level": 2,
+      "parent": "7-troballes",
+      "text": "Abans de la neteja, **17 fitxes de prova (el 17 %) tenien una còpia a entrenament o validació** (secció 3.2): el mateix premi publicat per dues fonts amb títols diferents. Sense detectar-ho, qualsevol model hauria «recordat» la resposta i hauria semblat millor del que és. **Per què és important**: és un error silenciós que no es veu en cap mètrica, i només es troba mirant les dades."
+    },
+    {
+      "slug": "7-5-els-errors-dextraccio-arriben-a-lusuari",
+      "title": "7.5 Els errors d’extracció arriben a l’usuari",
+      "level": 2,
+      "parent": "7-troballes",
+      "text": "Sense filtres, el 49 % dels cinc primers resultats són convocatòries on l’usuari no es pot presentar; amb els filtres de referència, el 0 %; i amb els filtres que extreuen els sistemes automàtics, entre el 32 % i el 33 % (Figura 6.5). **Per què importa**: la qualitat de l’extracció (P1) es tradueix directament en confiança de l’usuari en el cercador (P2). Un cercador que recomana premis impossibles perd l’usuari a la primera."
+    },
+    {
+      "slug": "7-6-el-model-gran-val-el-que-costa",
+      "title": "7.6 El model gran val el que costa",
+      "level": 2,
+      "parent": "7-troballes",
+      "text": "M3 és clarament el millor extractor (0,749 de F1 macro a prova, i 0,645 contra 0,512 de les regles a les 29 fitxes revisades a mà), però és l’únic sistema que es paga: uns 6,5 \\$ per cada 1.000 bases, és a dir, 2,9 \\$ per tot el corpus (Figura 5.10). **Per què és útil**: amb aquest volum, el cost és petit i el model gran surt a compte; el que limita no és el preu sinó la dependència d’un servei extern. La via intermèdia és la del treball futur: destil·lar M3 en un model petit i local."
+    },
+    {
+      "slug": "8-conclusions-i-treball-futur",
+      "title": "8. Conclusions i treball futur",
+      "level": 1,
+      "parent": null,
+      "text": ""
+    },
+    {
+      "slug": "8-1-resposta-a-les-hipotesis",
+      "title": "8.1 Resposta a les hipòtesis",
+      "level": 2,
+      "parent": "8-conclusions-i-treball-futur",
+      "text": "La Figura 8.1 posa les dues hipòtesis en un mateix gràfic amb la mateixa regla de decisió: una hipòtesi rep suport si la diferència és positiva i l’interval no toca el zero.\n\nFigura 8.1: Diferència observada i IC del 95 % de H1, H2 i els contrastos complementaris. Rombe verd: hipòtesi amb suport; taronja: sense suport.\n\n**H1 es rebutja (diferència significativa en contra).** M2 − B1 = −0,090 en F1 macro (IC 95 % \\[−0,128, −0,042\\]). Amb 364 fitxes d’entrenament, uns embeddings multilingües genèrics amb un classificador lineal no aconsegueixen superar unes regles fetes a mà, perquè molts requisits es decideixen per una sola frase o un número (l’edat, l’import, la data) que la mitjana d’un document llarg dilueix.\n\n**H2 no rep suport (no concloent).** S2 − S0 = +0,043 en NDCG@5 (IC 95 % \\[−0,018, +0,101\\]). La comparació de les dues hipòtesis és il·lustrativa: la mateixa representació semàntica que no ajuda a extreure un requisit concret sí que ajuda a ordenar documents per afinitat amb una necessitat, que és la tasca per a la qual va ser entrenada."
+    },
+    {
+      "slug": "8-2-assoliment-dels-objectius",
+      "title": "8.2 Assoliment dels objectius",
+      "level": 2,
+      "parent": "8-conclusions-i-treball-futur",
+      "text": "- O1. Corpus · Assolit: 448 bases netes, sense fuites, amb manifest\n- O2. Conjunt de referència · Assolit: gold de prova de 84 fitxes revisades camp per camp\n- O3. P1 (H1) · Assolit\n- O4. P2 (H2) · Assolit\n- O5. Propagació d’errors · Assolit\n- O6. Plataforma reproduïble · Assolit: una sola ordre regenera tots els resultats\n\nTaula 8.1: Assoliment dels objectius."
+    },
+    {
+      "slug": "8-3-seguiment-de-la-planificacio-i-de-la-metodologia",
+      "title": "8.3 Seguiment de la planificació i de la metodologia",
+      "level": 2,
+      "parent": "8-conclusions-i-treball-futur",
+      "text": "La part d’enginyeria va anar per davant del calendari, però la neteja del corpus va revelar duplicats i fuites que calia resoldre abans d’anotar, i l’anotació manual va ser la fase més llarga. Per no aturar la part experimental, es va separar el **protocol** (codi, particions, mètriques, contrastos) de les **dades de referència**: el protocol es va congelar abans d’avaluar a prova, i una sola ordre regenera totes les xifres, les figures i aquest document a partir del gold."
+    },
+    {
+      "slug": "8-4-impactes",
+      "title": "8.4 Impactes",
+      "level": 2,
+      "parent": "8-conclusions-i-treball-futur",
+      "text": "El treball no fa servir dades personals, executa tots els models en CPU i desglossa totes les mètriques per idioma. El català, amb 42 fitxes, és la llengua amb menys dades; els resultats per idioma (seccions 5.8 i 6.5) permeten detectar si algun sistema la perjudica. A P2, la cerca densa multilingüe (S1, NDCG@5 0,378) serveix millor les consultes en català que BM25 (0,297)."
+    },
+    {
+      "slug": "8-5-limitacions",
+      "title": "8.5 Limitacions",
+      "level": 2,
+      "parent": "8-conclusions-i-treball-futur",
+      "text": "- **Un sol anotador.** El gold no té acord entre anotadors.\n- **Mida.** 84 fitxes de prova i 33 consultes donen intervals amples,\nsobretot en català.\n- **Etiquetes silver.** M1 i M2 aprenen d’etiquetes que surten\nmajoritàriament de M3.\n- **Representació de M2.** La mitjana dels fragments dilueix les frases\non hi ha el requisit (una sola frase diu l’edat en un document de mil paraules)."
+    },
+    {
+      "slug": "8-6-treball-futur",
+      "title": "8.6 Treball futur",
+      "level": 2,
+      "parent": "8-conclusions-i-treball-futur",
+      "text": "1. **Judicis manuals de P2** sobre la unió dels deu primers resultats\nde cada sistema, i acord intraanotador sobre una mostra.\n2. **M2 per fragments rellevants**: classificar només els fragments que\nparlen de cada requisit (recuperació dins del document) en lloc de la mitjana del document.\n3. **Destil·lació**: afinar un model petit amb les etiquetes de M3 per\nobtenir-ne la qualitat sense el cost per document.\n4. **Reordenació** amb un cross-encoder multilingüe (S3) i ampliació\ndel corpus en català."
+    },
+    {
+      "slug": "glossari",
+      "title": "Glossari",
+      "level": 1,
+      "parent": null,
+      "text": "**BM25**: funció de puntuació lèxica probabilística per a cerca de text. **Bootstrap aparellat**: remostreig amb reemplaçament de les mateixes fitxes (o consultes) per a tots els sistemes, per estimar l’interval de confiança d’una diferència. **Embedding**: vector numèric que representa el significat d’un text. **F1 macro**: mitjana del F1 de cada classe, amb el mateix pes per a totes. **Gold / silver**: etiquetes revisades a mà / proposades per un model. **McNemar**: prova per comparar dos classificadors sobre les mateixes mostres a partir dels desacords. **NDCG@5**: guany acumulat descomptat i normalitzat als cinc primers resultats. **RRF**: fusió de rànquings per rang recíproc. **TF-IDF**: ponderació de termes per freqüència al document i raresa al corpus. **Validació creuada niada**: validació creuada amb una segona validació interna per triar hiperparàmetres."
+    },
+    {
+      "slug": "bibliografia",
+      "title": "Bibliografia",
+      "level": 1,
+      "parent": null,
+      "text": "Armengol-Estapé, J., Carrino, C. P., Rodriguez-Penagos, C., de Gibert Bonet, O., Armentano-Oller, C., Gonzalez-Agirre, A., Melero, M., i Villegas, M. (2021). Are multilingual models the best choice for moderately under-resourced languages? A comprehensive assessment for Catalan. A Findings of the Association for Computational Linguistics: ACL-IJCNLP 2021 (pp. 4933–4946).\n\nBruch, S., Gai, S., i Ingber, A. (2023). An analysis of fusion functions for hybrid retrieval. ACM Transactions on Information Systems, 42(1).\n\nChiticariu, L., Li, Y., i Reiss, F. R. (2013). Rule-based information extraction is dead! Long live rule-based information extraction systems! A Proceedings of the 2013 Conference on Empirical Methods in Natural Language Processing (pp. 827–832).\n\nCormack, G. V., Clarke, C. L. A., i Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. A Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval (pp. 758–759).\n\nde Ruijt, C., i Bhulai, S. (2021). Job recommender systems: A review. arXiv:2111.13576.\n\nDietterich, T. G. (1998). Approximate statistical tests for comparing supervised classification learning algorithms. Neural Computation, 10(7), 1895–1923.\n\nEfron, B., i Tibshirani, R. J. (1993). An introduction to the bootstrap. Chapman & Hall.\n\nFelfernig, A., Friedrich, G., Jannach, D., i Zanker, M. (2015). Constraint-based recommender systems. A F. Ricci, L. Rokach i B. Shapira (Eds.), Recommender systems handbook (2a ed.). Springer.\n\nFinkel, J. R., Manning, C. D., i Ng, A. Y. (2006). Solving the problem of cascading errors: Approximate Bayesian inference for linguistic annotation pipelines. A Proceedings of the 2006 Conference on Empirical Methods in Natural Language Processing (pp. 618–626).\n\nGebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé III, H., i Crawford, K. (2021). Datasheets for datasets. Communications of the ACM, 64(12), 86–92.\n\nGrishman, R. (2019). Twenty-five years of information extraction. Natural Language Engineering, 25(6), 677–692.\n\nHolm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics, 6(2), 65–70.\n\nJi, Z., Lee, N., Frieske, R., Yu, T., Su, D., Xu, Y., Ishii, E., Bang, Y. J., Madotto, A., i Fung, P. (2023). Survey of hallucination in natural language generation. ACM Computing Surveys, 55(12), 1–38.\n\nJoachims, T. (1998). Text categorization with support vector machines: Learning with many relevant features. A Machine Learning: ECML-98 (LNCS 1398, pp. 137–142). Springer.\n\nJärvelin, K., i Kekäläinen, J. (2002). Cumulated gain-based evaluation of IR techniques. ACM Transactions on Information Systems, 20(4), 422–446.\n\nKamada, S., Ichimura, T., i Watanabe, T. (2018). A recommendation system of grants to acquire external funds. arXiv:1807.03493.\n\nKapoor, S., i Narayanan, A. (2023). Leakage and the reproducibility crisis in machine-learning-based science. Patterns, 4(9), 100804.\n\nKarpukhin, V., Oguz, B., Min, S., Lewis, P., Wu, L., Edunov, S., Chen, D., i Yih, W. (2020). Dense passage retrieval for open-domain question answering. A Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (pp. 6769–6781).\n\nLops, P., de Gemmis, M., i Semeraro, G. (2011). Content-based recommender systems: State of the art and trends. A F. Ricci, L. Rokach, B. Shapira i P. B. Kantor (Eds.), Recommender systems handbook (pp. 73–105). Springer.\n\nMitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E., Raji, I. D., i Gebru, T. (2019). Model cards for model reporting. A Proceedings of the Conference on Fairness, Accountability, and Transparency (FAT\\*) (pp. 220–229).\n\nNadeau, C., i Bengio, Y. (2003). Inference for the generalization error. Machine Learning, 52(3), 239–281.\n\nOates, B. J., Griffiths, M., i McLean, R. (2022). Researching information systems and computing (2a ed.). SAGE.\n\nReimers, N., i Gurevych, I. (2019). Sentence-BERT: Sentence embeddings using Siamese BERT-networks. A Proceedings of EMNLP-IJCNLP 2019 (pp. 3982–3992).\n\nRobertson, S., i Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. Foundations and Trends in Information Retrieval, 3(4), 333–389.\n\nSalton, G., Wong, A., i Yang, C. S. (1975). A vector space model for automatic indexing. Communications of the ACM, 18(11), 613–620.\n\nSebastiani, F. (2002). Machine learning in automated text categorization. ACM Computing Surveys, 34(1), 1–47.\n\nSmucker, M. D., Allan, J., i Carterette, B. (2007). A comparison of statistical significance tests for information retrieval evaluation. A Proceedings of the 16th ACM Conference on Information and Knowledge Management (CIKM) (pp. 623–632).\n\nThakur, N., Reimers, N., Rücklé, A., Srivastava, A., i Gurevych, I. (2021). BEIR: A heterogeneous benchmark for zero-shot evaluation of information retrieval models. A Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks.\n\nTsoumakas, G., i Katakis, I. (2007). Multi-label classification: An overview. International Journal of Data Warehousing and Mining, 3(3), 1–13.\n\nWang, L., Yang, N., Huang, X., Yang, L., Majumder, R., i Wei, F. (2024). Multilingual E5 text embeddings: A technical report. arXiv:2402.05672.\n\nWilcoxon, F. (1945). Individual comparisons by ranking methods. Biometrics Bulletin, 1(6), 80–83.\n\nXu, D., Chen, W., Peng, W., Zhang, C., Xu, T., Zhao, X., Wu, X., Zheng, Y., Wang, Y., i Chen, E. (2024). Large language models for generative information extraction: A survey. Frontiers of Computer Science, 18(6), 186357.\n\nZhang, M., Jensen, K. N., Sonniks, S. D., i Plank, B. (2022). SkillSpan: Hard and soft skill extraction from English job postings. A Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics (pp. 4962–4984).\n\nZhang, X., Thakur, N., Ogundepo, O., Kamalloo, E., Alfonso-Hermelo, D., Li, X., Liu, Q., Rezagholizadeh, M., i Lin, J. (2023). MIRACL: A multilingual retrieval dataset covering 18 diverse languages. Transactions of the Association for Computational Linguistics, 11, 1114–1131."
+    },
+    {
+      "slug": "annex-a-reproduccio",
+      "title": "Annex A. Reproducció",
+      "level": 1,
+      "parent": null,
+      "text": "Tots els resultats, figures i aquest document es regeneren amb una sola ordre des de la carpeta d’experiments:\n\nAE_ROOT=/home/pere/arseligendi ./executa_tot.sh --gold real\n\n- 1\\. Anàlisi exploratòria · *eda.py* · *out/eda.json*, figures 3.1–3.3\n- 2\\. P1 i H1 · *p1.py --gold …* · *out/p1\\_\\.json*, prediccions per a O5\n- 3\\. P2, H2 i O5 · *p2.py --gold …* · *out/p2\\_\\.json*\n- 4\\. Figures · *figures.py --gold …* · figures 5.1–8.1\n- 5\\. Document · *construeix_document.py --gold …* · aquest fitxer .odt\n\nTaula A.1: Passos del flux reproduïble.\n\nDependències: scikit-learn, scipy, matplotlib, onnxruntime, tokenizers, huggingface_hub, rank_bm25, jinja2 i pandoc. Llavor global: 42.\n\nP1 avalua les fitxes de prova revisades i P2 deriva els judicis de rellevància de les etiquetes gold amb la regla de la secció 6.2."
+    },
+    {
+      "slug": "annex-b-consultes-de-p2",
+      "title": "Annex B. Consultes de P2",
+      "level": 1,
+      "parent": null,
+      "text": "- F01 · lèxica · desenvolupament · Premi de poesia en català sense quota d’inscripció\n- F02 · lèxica · prova · Concurs de novel·la en castellà amb dotació econòmica\n- F03 · lèxica · prova · Certamen de relat curt o conte en castellà, gratuït\n- F04 · lèxica · desenvolupament · Concurs de poesia en anglès per a poemes inèdits\n- F05 · lèxica · desenvolupament · Premi d’assaig en castellà\n- F06 · lèxica · prova · Concurs de textos teatrals i dramatúrgia\n- F07 · lèxica · prova · Concurs de microrelats gratuït\n- F08 · lèxica · prova · Premi de no-ficció o crònica en anglès\n- F09 · parafràstica · prova · Tinc vint-i-dos anys i un recull de versos; on el puc presentar sense pagar res?\n- F10 · parafràstica · prova · He acabat una obra llarga de ficció escrita en català i busco on publicar-la guanyant un reconeixement\n- F11 · parafràstica · prova · Escric històries per a nens i nenes i voldria que algú me les editès\n- F12 · parafràstica · desenvolupament · Sóc un estudiant de disset anys que escriu narracions breus en català\n- F13 · parafràstica · prova · Busco una convocatòria internacional per a ficció breu escrita en anglès, sense tarifa\n- F14 · parafràstica · prova · Sóc jubilat i escric versos en la meva llengua, el català; on em puc presentar?\n- F15 · parafràstica · prova · Tinc un text de reflexió i pensament sobre la societat actual escrit en castellà\n- F16 · parafràstica · desenvolupament · Vull enviar el manuscrit del meu primer llibre llarg en anglès a un premi que no cobri\n\nTaula B.1: Famílies de consultes (cada una també en castellà i anglès)."
+    }
+  ]
+}

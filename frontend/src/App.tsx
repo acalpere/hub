@@ -8,6 +8,10 @@ import { AwsLayout } from "./components/AwsAskBar";
 import { AwsArchitecture, AwsArchitectures, AwsHome, AwsNeed, AwsNeeds, AwsService, AwsServices } from "./pages/AwsPage";
 import { AwsDrawer } from "./pages/AwsDrawerPage";
 import { AwsStudy } from "./pages/AwsStudyPage";
+import { TfmLayout } from "./components/TfmAskBar";
+import { TfmArchitecture, TfmArchitectures, TfmChapter, TfmChapters, TfmConcept, TfmConcepts, TfmHome } from "./pages/TfmPage";
+import { TfmDrawer } from "./pages/TfmDrawerPage";
+import { TfmStudy } from "./pages/TfmStudyPage";
 import { CyranoPage } from "./pages/CyranoPage";
 import { GestioLayout } from "./pages/GestioPage";
 import { GeneralPage } from "./pages/GeneralPage";
@@ -51,6 +55,17 @@ export function App() {
             <Route path="serveis/:slug" element={<AwsService />} />
             <Route path="arquitectures" element={<AwsArchitectures />} />
             <Route path="arquitectures/:slug" element={<AwsArchitecture />} />
+          </Route>
+          <Route path="tfm" element={<TfmLayout />}>
+            <Route index element={<TfmHome />} />
+            <Route path="capitols" element={<TfmChapters />} />
+            <Route path="capitols/:slug" element={<TfmChapter />} />
+            <Route path="conceptes" element={<TfmConcepts />} />
+            <Route path="conceptes/:slug" element={<TfmConcept />} />
+            <Route path="arquitectura" element={<TfmArchitectures />} />
+            <Route path="arquitectura/:slug" element={<TfmArchitecture />} />
+            <Route path="quiz" element={<TfmStudy />} />
+            <Route path="calaix" element={<TfmDrawer />} />
           </Route>
           <Route path="seguretat" element={<Navigate to="/gestio/seguretat" replace />} />
           <Route path="gestio" element={<GestioLayout />}>

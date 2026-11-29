@@ -37,7 +37,7 @@ where = ["src", "poemes/src"]
 include = ["acalpere*", "motfinal*"]
 
 [tool.setuptools.package-data]
-acalpere = ["adapters/web/legacy/**/*", "migrations/**/*"]
+acalpere = ["adapters/web/legacy/**/*", "migrations/**/*", "tfm/*.json"]
 "motfinal.adapters.web" = ["ui/*"]
 "motfinal.adapters.synonyms" = ["*.txt", "*.md"]
 

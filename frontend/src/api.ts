@@ -93,6 +93,17 @@ export const api = {
   awsSaved: () => request<SavedAnswer[]>("GET", "/aws/saved"),
   saveAwsAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/aws/saved", { question, answer }),
   deleteAwsSaved: (id: number) => request<void>("DELETE", `/aws/saved/${id}`),
+  tfmTutor: (q: { topic?: string; concept?: string; question: string; history: { role: "user" | "assistant"; text: string }[]; level?: string }) =>
+    request<{ answer: string }>("POST", "/tfm/tutor", q),
+  tfmExplain: (topic: string, level: string) =>
+    request<{ answer: string }>("POST", "/tfm/explain", { topic, level }),
+  tfmQuiz: (topic: string, level: string, count: number) =>
+    request<{ cards: { question: string; answer: string }[] }>("POST", "/tfm/quiz", { topic, level, count }),
+  tfmMarks: () => request<Record<string, number>>("GET", "/tfm/marks"),
+  setTfmMark: (key: string, level: number) => request<Record<string, number>>("PUT", "/tfm/marks", { key, level }),
+  tfmSaved: () => request<SavedAnswer[]>("GET", "/tfm/saved"),
+  saveTfmAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/tfm/saved", { question, answer }),
+  deleteTfmSaved: (id: number) => request<void>("DELETE", `/tfm/saved/${id}`),
   mfaKey: (code: string) => request<{ secret: string; uri: string }>("POST", "/auth/mfa/key", { code }),
   randomVerse: (exclude?: number) =>
     request<Verse | null>("GET", `/verses/random${exclude ? `?exclude=${exclude}` : ""}`),

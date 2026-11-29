@@ -24,6 +24,8 @@ from .adapters.persistence.repos import (
     SqlPasskeyRepository,
     SqlSavedRepository,
     SqlSiteRepository,
+    SqlTfmMarkRepository,
+    SqlTfmSavedRepository,
     SqlUserRepository,
     SqlVerseRepository,
 )
@@ -36,6 +38,8 @@ from .application.hub import HubService
 from .application.inheritance import InheritanceService
 from .application.menu import MenuService
 from .application.mfa import MfaService
+from .application.tfm_notes import TfmNotesService
+from .application.tfm_tutor import TfmTutorService
 from .application.tutor import TutorService
 from .application.verses import VerseService
 from .config import Settings
@@ -56,6 +60,8 @@ class Container:
     verses: VerseService
     tutor: TutorService
     aws_notes: AwsNotesService
+    tfm_tutor: TfmTutorService
+    tfm_notes: TfmNotesService
     session_factory: sessionmaker
 
 
@@ -128,5 +134,7 @@ def build_container(settings: Settings) -> Container:
         aws_notes=AwsNotesService(
             SqlNeedRepository(sf), SqlMarkRepository(sf), tutor, SqlSavedRepository(sf)
         ),
+        tfm_tutor=TfmTutorService(tutor),
+        tfm_notes=TfmNotesService(SqlTfmMarkRepository(sf), SqlTfmSavedRepository(sf)),
         session_factory=sf,
     )
