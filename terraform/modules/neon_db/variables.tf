@@ -10,3 +10,7 @@ variable "create_branch" {
   type        = bool
   default     = false
 }
+
+# Base de dades i rol per defecte del projecte (consola de Neon → Connect). No són secrets.
+variable "database_name" { type = string }
+variable "database_user" { type = string }

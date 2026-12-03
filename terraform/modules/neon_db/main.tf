@@ -12,20 +12,52 @@ terraform {
   }
 }
 
-data "neon_project" "db" {
-  id = var.neon_project_id
+# No es llegeix `data "neon_project"`: kislerdm/neon ja no es manté i falla («unknown value: build»)
+# amb els plans nous de Neon. Les dades de la branca, l'endpoint i la contrasenya no en depenen.
+data "neon_branches" "all" {
+  project_id = var.neon_project_id
+}
+
+locals {
+  # La branca per defecte (`production`); si l'API ja no marca `primary`, la branca arrel.
+  primary_ids       = [for b in data.neon_branches.all.branches : b.id if b.primary]
+  root_ids          = [for b in data.neon_branches.all.branches : b.id if b.parent_id == ""]
+  default_branch_id = length(local.primary_ids) == 1 ? local.primary_ids[0] : one(local.root_ids)
+}
+
+data "neon_branch_endpoints" "default" {
+  project_id = var.neon_project_id
+  branch_id  = local.default_branch_id
+}
+
+data "neon_branch_roles" "default" {
+  project_id = var.neon_project_id
+  branch_id  = local.default_branch_id
+}
+
+data "neon_branch_role_password" "owner" {
+  project_id = var.neon_project_id
+  branch_id  = local.default_branch_id
+  role_name  = var.database_user
+
+  lifecycle {
+    precondition {
+      condition     = contains([for r in data.neon_branch_roles.default.roles : r.name], var.database_user)
+      error_message = "El rol ${var.database_user} no existeix a la branca per defecte de Neon."
+    }
+  }
 }
 
 resource "neon_branch" "env" {
   count      = var.create_branch ? 1 : 0
-  project_id = data.neon_project.db.id
-  parent_id  = data.neon_project.db.default_branch_id
+  project_id = var.neon_project_id
+  parent_id  = local.default_branch_id
   name       = var.env
 }
 
 resource "neon_endpoint" "env" {
   count                    = var.create_branch ? 1 : 0
-  project_id               = data.neon_project.db.id
+  project_id               = var.neon_project_id
   branch_id                = neon_branch.env[0].id
   type                     = "read_write"
   autoscaling_limit_min_cu = 0.25
@@ -33,13 +65,15 @@ resource "neon_endpoint" "env" {
 }
 
 locals {
-  host_direct = var.create_branch ? neon_endpoint.env[0].host : data.neon_project.db.database_host
+  host_direct = var.create_branch ? neon_endpoint.env[0].host : one([
+    for e in data.neon_branch_endpoints.default.endpoints : e.host if e.type == "read_write"
+  ])
   # Neon: el mateix endpoint amb "-pooler" al primer component és la connexió amb pooler.
   host_pooled = replace(local.host_direct, "/^([^.]+)/", "$1-pooler")
 
   url_template = "postgresql+psycopg://%s:%s@%%s/%s?sslmode=require"
-  url_prefix = format(local.url_template, data.neon_project.db.database_user,
-  urlencode(data.neon_project.db.database_password), data.neon_project.db.database_name)
+  url_prefix = format(local.url_template, var.database_user,
+  urlencode(data.neon_branch_role_password.owner.password), var.database_name)
   database_url          = format(local.url_prefix, local.host_pooled)
   database_url_unpooled = format(local.url_prefix, local.host_direct)
 }

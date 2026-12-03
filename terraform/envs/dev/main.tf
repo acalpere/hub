@@ -33,6 +33,8 @@ module "database" {
   source          = "../../modules/neon_db"
   env             = "dev"
   neon_project_id = var.neon_project_id
+  database_name   = "neondb"
+  database_user   = "neondb_owner"
   create_branch   = true
 }
 
