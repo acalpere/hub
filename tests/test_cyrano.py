@@ -250,6 +250,18 @@ def test_cyrano_edit_stamp(client, container, admin):
     assert admin.get("/api/v1/cyrano/scenes/1/2").json()[0]["stamp"] == "00:12:05"
 
 
+def test_cyrano_stamp_with_hundredths(client, container, admin):
+    container.cyrano.import_transcript(PARAGRAPHS)
+    line = admin.get("/api/v1/cyrano/scenes/1/2").json()[0]
+    url = f"/api/v1/cyrano/lines/{line['id']}"
+    body = {"speaker": "LE BRET", "kind": "speech", "text": line["text"], "stamp": "0:05:58.47"}
+    assert admin.put(url, json=body).json()["stamp"] == "00:05:58.47"
+    assert admin.get("/api/v1/cyrano/scenes/1/2").json()[0]["stamp"] == "00:05:58.47"
+    assert admin.put(url, json={**body, "stamp": "00:05:58,4"}).json()["stamp"] == "00:05:58.40"
+    assert admin.put(url, json={**body, "stamp": "00:05:58.473"}).status_code == 400
+    assert admin.put(url, json={**body, "stamp": "00:05:58."}).status_code == 400
+
+
 def test_cyrano_insert_line_between_replies(client, container, admin):
     container.cyrano.import_transcript(PARAGRAPHS)
     first = admin.get("/api/v1/cyrano/scenes/1/1").json()[0]

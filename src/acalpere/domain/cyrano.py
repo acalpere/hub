@@ -13,7 +13,7 @@ EDITABLE_KINDS = ("speech", "stage", "text")  # el que l'editor pot assignar a u
 _ROMAN = {"I": 1, "V": 5, "X": 10}
 _ACT = re.compile(r"^ACTE\s+([IVX]+)$")
 _SCENE = re.compile(r"^ESCENA\s+([IVX]+)$")
-_STAMP = re.compile(r"\s*\[(\d{1,2}:\d{2}:\d{2})\]\s*")
+_STAMP = re.compile(r"\s*\[(\d{1,2}:\d{2}:\d{2}(?:\.\d{1,2})?)\]\s*")
 _SPEECH = re.compile(r"^\s*([^—\n]{1,60}?)\s*—\s*(.*)$", re.S)
 _QUOTED = re.compile(r"^[«<].*[»>]\s*$", re.S)
 _TERM = re.compile(r'"([^"]+)"|(\S+)')
@@ -27,7 +27,7 @@ class Line:
     position: int  # ordre global dins l'obra
     kind: str
     speaker: str | None
-    stamp: str | None  # marca temporal de l'enregistrament, "00:03:01"
+    stamp: str | None  # marca temporal de l'enregistrament, "00:03:01" o "00:03:01.47"
     text: str
     reviewed: bool = False  # revisada: text i sincronització del vídeo donats per bons
 
@@ -161,14 +161,20 @@ def to_transcript(lines: list[Line]) -> list[str]:
 
 
 def normalize_stamp(value: str | None) -> str | None:
-    """«0:3:1» no val; «0:03:01» o «00:03:01» sí. Buit vol dir sense marca de temps."""
+    """«0:3:1» no val; «0:03:01», «00:03:01» o «00:03:01.47» (centèsimes, també amb coma) sí.
+
+    Buit vol dir sense marca de temps. Les fraccions es desen sempre amb dues xifres («.5» → «.50»).
+    """
     value = (value or "").strip()
     if not value:
         return None
-    match = re.fullmatch(r"(\d{1,2}):([0-5]\d):([0-5]\d)", value)
+    match = re.fullmatch(r"(\d{1,2}):([0-5]\d):([0-5]\d)(?:[.,](\d{1,2}))?", value)
     if not match:
-        raise ValueError("La marca de temps ha de ser hh:mm:ss (per exemple 00:03:01)")
-    return f"{int(match.group(1)):02d}:{match.group(2)}:{match.group(3)}"
+        raise ValueError(
+            "La marca de temps ha de ser hh:mm:ss o hh:mm:ss.cc (per exemple 00:03:01.47)"
+        )
+    stamp = f"{int(match.group(1)):02d}:{match.group(2)}:{match.group(3)}"
+    return f"{stamp}.{match.group(4).ljust(2, '0')}" if match.group(4) else stamp
 
 
 def edited(line: Line, speaker: str | None, kind: str, text: str) -> Line:

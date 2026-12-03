@@ -273,7 +273,7 @@ function Line({ line, terms, focus, canEdit, speakers, onSaved, onInserted, onDe
         <div className="cy-stamp-row">
           <label>
             Hora del vídeo
-            <input ref={stampInput} name="stamp" defaultValue={mode === "add" ? "" : line.stamp ?? ""} placeholder="00:03:01" inputMode="numeric" pattern="\d{1,2}:\d{2}:\d{2}" maxLength={8} />
+            <input ref={stampInput} name="stamp" defaultValue={mode === "add" ? "" : line.stamp ?? ""} placeholder="00:03:01.47" inputMode="decimal" pattern="\d{1,2}:\d{2}:\d{2}([.,]\d{1,2})?" maxLength={11} />
           </label>
           {videoTime && (
             <button
@@ -966,7 +966,7 @@ export function CyranoPage() {
       )}
       {video && playerOpen && capture && (
         <div className="cy-cap-pad">
-          <button type="button" className="cy-cap-go" onPointerDown={(e) => { e.preventDefault(); void captureNow(); }}>Marca</button>
+          <button type="button" className="cy-cap-go cy-cap-go-mobile" onPointerDown={(e) => { e.preventDefault(); void captureNow(); }}>Marca</button>
           <span className="cy-cap-side">
             <button type="button" className="cy-cap-skip" aria-label="Torna a la rèplica anterior" onClick={() => capMove(-1)}>Enrere</button>
             <button type="button" className="cy-cap-skip cy-cap-check" aria-label="Dona la rèplica per revisada i passa a la següent" onClick={() => void toggleReviewedNow()}>✓</button>
@@ -975,6 +975,12 @@ export function CyranoPage() {
         </div>
       )}
       {video && playerOpen && (
+        <div className="cy-dock">
+        {capture && (
+          <div className="cy-dock-mark">
+            <button type="button" className="cy-cap-go" onPointerDown={(e) => { e.preventDefault(); void captureNow(); }}>Marca</button>
+          </div>
+        )}
         <div className="cy-player">
           <button type="button" className="cy-player-close" aria-label="Tanca el vídeo" onClick={() => setPlayerOpen(false)}>×</button>
           {capture && (
@@ -993,9 +999,10 @@ export function CyranoPage() {
             controls
             preload="metadata"
             onLoadedMetadata={playerReady}
-            onTimeUpdate={(e) => setTime(Math.floor(e.currentTarget.currentTime))}
+            onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
             onError={() => void renew()}
           />
+        </div>
         </div>
       )}
     </section>

@@ -23,7 +23,7 @@ class ReviewedIn(BaseModel):
 class LineIn(BaseModel):
     speaker: str | None = Field(default=None, max_length=80)
     kind: str = Field(max_length=10)
-    stamp: str | None = Field(default=None, max_length=10)
+    stamp: str | None = Field(default=None, max_length=12)
     text: str = Field(max_length=4000)
 
 

@@ -324,7 +324,9 @@ button.cy-pdf[aria-pressed="true"] { color: var(--wine); border-color: var(--win
 .cy-stamp { display: block; margin: 0.15rem 0 0 auto; padding: 0; border: 0; background: none; color: var(--muted); font-family: var(--sans); font-size: 0.7rem; font-weight: 400; letter-spacing: 0.04em; text-transform: none; cursor: pointer; }
 .cy-stamp:hover, .cy-stamp:focus-visible { color: var(--wine); filter: none; text-decoration: underline; }
 .cy-line.is-playing { background: color-mix(in srgb, var(--btn) 28%, transparent); box-shadow: inset 3px 0 0 var(--wine); }
-.cy-player { position: fixed; right: 1rem; bottom: 1rem; z-index: 30; width: min(24rem, calc(100% - 2rem)); border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.45); }
+.cy-dock { position: fixed; right: 1rem; bottom: 1rem; z-index: 30; width: min(24rem, calc(100% - 2rem)); }
+.cy-dock-mark { display: none; }
+.cy-player { position: relative; border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.45); }
 .cy-player video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
 .cy-player-close { position: absolute; top: 0.3rem; right: 0.4rem; z-index: 1; width: 1.7rem; height: 1.7rem; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 1.1rem; line-height: 1; }
 .cy-stamp-row { display: flex; align-items: end; gap: 0.7rem; flex-wrap: wrap; }
@@ -1290,8 +1292,14 @@ body::before, body::after { inset: 0 0 auto 0; height: 100lvh; }
 .cy-cap-skip { padding: 0.42rem 0.7rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent); background: color-mix(in srgb, var(--bg) 90%, transparent); color: var(--fg); font: 500 0.78rem var(--sans); touch-action: manipulation; }
 .cy-cap-check { color: #1e8e3e; border-color: #1e8e3e; font-weight: 700; }
 .cy-line { scroll-margin-top: 7.2rem; }
-@media (max-width: 26rem) { .cy-player { bottom: 0.6rem; } .cy-cap-pad { bottom: calc((100vw - 2rem) * 0.5625 + 2.7rem); } }
-@media (min-width: 48.01rem) { .cy-cap-pad { left: 2rem; right: 26rem; bottom: 2rem; } }
+@media (max-width: 26rem) { .cy-dock { bottom: 0.6rem; } .cy-cap-pad { bottom: calc((100vw - 2rem) * 0.5625 + 2.7rem); } }
+/* A l'ordinador, «Marca» va a la dreta, just a sobre del vídeo; al mòbil es queda a baix a l'esquerra */
+@media (min-width: 48.01rem) {
+  .cy-cap-pad { left: 2rem; right: 26rem; bottom: 2rem; }
+  .cy-cap-go-mobile { display: none; }
+  .cy-dock-mark { display: flex; justify-content: flex-end; margin-bottom: 0.6rem; pointer-events: none; }
+  .cy-dock-mark > * { pointer-events: auto; }
+}
 .cy-step { display: flex; gap: 0.2rem; padding: 0.15rem 2.5rem 0.15rem 0.4rem; background: #1b120a; }
 .cy-step button { flex: 1; padding: 0.15rem 0.1rem; border: 1px solid rgba(246, 228, 200, 0.25); border-radius: 5px; background: transparent; color: #f6e4c8; font: 600 0.68rem var(--sans); }
 .cy-step button.on { background: #f6e4c8; color: #1b120a; }

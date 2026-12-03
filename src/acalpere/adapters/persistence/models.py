@@ -415,7 +415,7 @@ class CyranoLineRow(Base):
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     kind: Mapped[str] = mapped_column(String(10), nullable=False)
     speaker: Mapped[str | None] = mapped_column(String(80))
-    stamp: Mapped[str | None] = mapped_column(String(10))
+    stamp: Mapped[str | None] = mapped_column(String(12))
     text: Mapped[str] = mapped_column(Text, nullable=False)
     norm: Mapped[str] = mapped_column(Text, nullable=False)  # text sense accents, per cercar
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -437,6 +437,6 @@ class CyranoRevisionRow(Base):
     speaker: Mapped[str | None] = mapped_column(String(80))
     kind: Mapped[str] = mapped_column(String(10), nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
-    stamp: Mapped[str | None] = mapped_column(String(10))
+    stamp: Mapped[str | None] = mapped_column(String(12))
     edited_by: Mapped[str | None] = mapped_column(String(80))
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
