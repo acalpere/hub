@@ -4,6 +4,7 @@ import { Navigate, useSearchParams } from "react-router";
 import { api, type LoginStep } from "../api";
 import { PasswordInput } from "../components/PasswordInput";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { LogoSpinner } from "../components/LoadingSpinner";
 import { validate } from "../forms";
 import { useAuth } from "../auth";
 import { getPasskey, isTouchDevice, passkeysSupported, rememberPasskey } from "../passkeys";
@@ -99,16 +100,6 @@ export function LoginPage() {
     });
   }
 
-  const passkeyButton = (
-    <button type="button" className="touch" disabled={busy} onClick={() => passkeyLogin()}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 11v3a6 6 0 0 1-1 3.300M8.500 14.500c0-2 .5-3.500 1.500-5M5.500 16c-.7-1.500-1-3-1-4.500a7.500 7.500 0 0 1 15 0c0 1-.1 2-.3 3M16 15c0 2-.5 3.500-1.300 5" />
-        <path d="M12 7a4.500 4.500 0 0 0-4.500 4.500c0 .8-.1 1.500-.3 2.200M12 11v.01" />
-      </svg>
-      Entrar amb la petjada
-    </button>
-  );
-
   const passwordForm = (
     <form className="stack login-credentials" noValidate onSubmit={submitPassword}>
       <label>
@@ -132,30 +123,28 @@ export function LoginPage() {
     </form>
   );
 
+  // Al mòbil, el dibuix és el botó: tocar-lo torna a demanar la petjada.
+  const touchLogo = step === null && mobile && passkeys;
+  // El logo animat: la lluna fa fases i la llum li il·lumina la cara.
+  const logo = <LogoSpinner big label="Cyrano, logotip d'acalpere" />;
+
   return (
     <div className="login">
+      <span className="login-scene login-balc" aria-hidden="true"><img src="/balcony-bg.svg" alt="" /></span>
+      <span className="login-scene login-counter" aria-hidden="true"><img src="/counter-bg.svg" alt="" /></span>
+      <span className="login-stars" aria-hidden="true" />
       <div className={`card${step === "mfa_required" || step === "mfa_setup" ? " mfa" : ""}`}>
-        <img
-          className="login-logo"
-          src="/logocyrano-definitiu.svg"
-          alt="Cyrano, logotip d'acalpere"
-          width={92}
-          height={92}
-        />
-        <h1>Som-hi</h1>
+        {touchLogo ? (
+          <button type="button" className="login-logo-btn" disabled={busy} onClick={() => passkeyLogin()}
+            aria-label="Entrar amb la petjada" title="Entrar amb la petjada">
+            {logo}
+          </button>
+        ) : logo}
 
         {step === null && (
-          mobile && passkeys && !manual ? (
-            <>
-              {passkeyButton}
-              <button type="button" className="alt" onClick={() => setManual(true)}>Usar usuari i clau</button>
-            </>
-          ) : (
-            <>
-              {passwordForm}
-              {mobile && passkeys && passkeyButton}
-            </>
-          )
+          mobile && passkeys && !manual
+            ? <button type="button" className="link alt" onClick={() => setManual(true)}>Usar usuari i clau</button>
+            : passwordForm
         )}
 
         {step === "mfa_setup" && (

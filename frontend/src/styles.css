@@ -264,6 +264,87 @@ mark { background: color-mix(in srgb, var(--btn) 70%, transparent); color: inher
 /* Error de l'entrada: només text en vi amb la icona, sense quadre */
 .login .alert, .verify .alert { padding: 0; border: 0; border-left: 0; border-radius: 0; background: none; color: #c8281e; justify-content: center; align-items: center; font-size: 0.85rem; text-align: center; }
 .login .alert svg, .verify .alert svg { width: 1rem; height: 1rem; stroke: #c8281e; }
+
+/* Entrada (redisseny): sempre fosca, logo gran, camps amb només la línia de sota, botons fins.
+   A pantalla gran, el balcó a l'esquerra i el mostrador a la dreta, molt apagats. */
+.login {
+  --bg: #0a0705; --fg: #f3e6d0; --muted: #8f8170; --accent: #e0aa60; --wine: #c27a45; --rule: #3a2a1b;
+  position: relative; overflow: hidden; color: var(--fg);
+  background: radial-gradient(38rem 26rem at 50% 38%, rgba(224, 170, 96, 0.07), transparent 70%), radial-gradient(120rem 40rem at 50% 120%, rgba(0, 0, 0, 0.6), transparent), var(--bg);
+}
+.login .card { position: relative; z-index: 1; width: min(19rem, 100%); gap: 1.9rem; }
+.login .card .logo-spin { align-self: center; width: clamp(10rem, 44vw, 12.5rem); height: clamp(10rem, 44vw, 12.5rem); margin-bottom: 0.4rem; }
+.login .card .logo-spin img { align-self: auto; box-shadow: 0 0 0 1px rgba(224, 170, 96, 0.22), 0 0 70px -6px rgba(224, 170, 96, 0.2), 0 24px 40px -18px rgba(0, 0, 0, 0.9); }
+.login .card .login-logo-btn { align-self: center; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.login .card .login-logo-btn:hover { filter: none; }
+.login .card .login-logo-btn .logo-spin { margin-bottom: 0; display: block; }
+.login .card .login-logo-btn:active .logo-spin { transform: scale(0.97); }
+.login .card label { gap: 0.2rem; font-size: 0.66rem; letter-spacing: 0.22em; color: var(--muted); }
+.login .card label:focus-within { color: var(--accent); }
+.login .card input, :root[data-theme="dark"] .login .card input { background: transparent; color: var(--fg); border: 0; border-bottom: 1px solid rgba(194, 122, 69, 0.38); border-radius: 0; box-shadow: none; padding: 0.35rem 0.1rem 0.5rem; font-family: var(--serif); font-size: 1.12rem; letter-spacing: 0.02em; transition: border-color 0.2s; }
+.login .card input:focus, :root[data-theme="dark"] .login .card input:focus { border-bottom: 1px solid var(--accent); padding-bottom: 0.5rem; box-shadow: none; }
+.login .card .pw input { padding-right: 2.4rem; }
+.login .pw-eye { top: auto; bottom: 0.25rem; transform: none; width: 1.8rem; height: 1.8rem; color: var(--muted); }
+.login .pw-eye svg { width: 1.05rem; height: 1.05rem; stroke-width: 1.5; }
+.login .card .login-credentials { gap: 1.9rem; }
+/* Entrar: només la paraula espaiada i un filet daurat a sota, que s'eixampla en passar-hi */
+.login .card button[type="submit"], .login .card button[type="submit"]:hover { position: relative; margin-top: 0.4rem; min-width: 0; width: auto; padding: 0.5rem 0.2rem 0.75rem 0.5rem; border: 0; border-radius: 0; background: none; color: var(--accent); font-family: var(--sans); font-size: 0.78rem; font-weight: 500; letter-spacing: 0.42em; text-transform: uppercase; filter: none; }
+.login .card button[type="submit"]::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 1.6rem; height: 1px; background: var(--accent); opacity: 0.7; transform: translateX(-50%); transition: width 0.25s ease, opacity 0.25s; }
+.login .card button[type="submit"]:hover::after, .login .card button[type="submit"]:focus-visible::after { width: 100%; opacity: 1; }
+.login .card button[type="submit"]:focus-visible { outline: none; }
+.login .card button[type="submit"]:disabled { opacity: 0.5; }
+.login .card button.forgot, .login .card button.alt { margin-top: -0.8rem; font-family: var(--serif); font-style: italic; font-size: 0.85rem; color: var(--muted); text-decoration: none; }
+.login .card button.alt { margin-top: 0; }
+.login .card button.forgot:hover, .login .card button.alt:hover { color: var(--wine); text-decoration: none; }
+.login .card .hint { background: rgba(224, 170, 96, 0.05); color: var(--muted); }
+/* Estrelles grogues pàl·lides, poques i repartides, fora del logo i dels camps */
+.login { --login-star: #f1d58f; }
+.login-stars { position: absolute; inset: 0; pointer-events: none; opacity: 0.8; background-repeat: no-repeat; background-image:
+    radial-gradient(2.4px 2.4px at 6% 4%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 18% 9%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 31% 3%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 47% 6%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 62% 2%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 74% 8%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 88% 4%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 95% 11%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 10% 90%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 24% 95%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 42% 92%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 57% 97%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 70% 91%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 86% 95%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 93% 88%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 4% 97%, var(--login-star), transparent); }
+@media (min-width: 40rem) {
+  .login-stars { background-image:
+    radial-gradient(2.4px 2.4px at 4% 8%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 13% 22%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 9% 38%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 21% 6%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 30% 14%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 36% 4%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 46% 9%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 58% 5%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 64% 13%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 71% 4%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 79% 10%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 88% 20%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 95% 7%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 92% 36%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 84% 48%, var(--login-star), transparent),
+    radial-gradient(2.4px 2.4px at 27% 44%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 97% 58%, var(--login-star), transparent),
+    radial-gradient(1.7px 1.7px at 3% 66%, var(--login-star), transparent); }
+}
+.login-scene { display: none; }
+@media (min-width: 64rem) {
+  .login-scene { display: block; position: absolute; pointer-events: none; opacity: 0.34; }
+  .login-scene img { display: block; width: 100%; height: 100%; filter: sepia(0.6) saturate(1.05) brightness(0.7) hue-rotate(-6deg); -webkit-mask-image: linear-gradient(180deg, #000 35%, rgba(0, 0, 0, 0.35)); mask-image: linear-gradient(180deg, #000 35%, rgba(0, 0, 0, 0.35)); }
+  .login-balc { left: clamp(2rem, 8vw, 9rem); height: min(56vh, 30rem); aspect-ratio: 120 / 190; bottom: calc(7vh - min(56vh, 30rem) * 0.079); }
+  .login-counter { right: clamp(1.5rem, 7vw, 8rem); width: min(24vw, 21rem); aspect-ratio: 120 / 70; bottom: calc(7vh - min(24vw, 21rem) * 0.0333); }
+  .login::after { content: ""; position: absolute; left: 0; right: 0; bottom: 7vh; height: 1px; background: linear-gradient(90deg, transparent, rgba(194, 122, 69, 0.18) 15%, rgba(194, 122, 69, 0.18) 85%, transparent); }
+}
 .blurred { display: inline-block; filter: blur(5px); user-select: none; pointer-events: none; }
 /* Espai reservat per a l'error: en aparèixer, res no es mou (el text llarg creix cap avall) */
 .err-slot { position: relative; height: 3.4rem; }
