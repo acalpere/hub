@@ -342,8 +342,9 @@ mark { background: color-mix(in srgb, var(--btn) 70%, transparent); color: inher
   .login-scene img { display: block; width: 100%; height: 100%; filter: sepia(0.6) saturate(1.05) brightness(0.7) hue-rotate(-6deg); -webkit-mask-image: linear-gradient(180deg, #000 35%, rgba(0, 0, 0, 0.35)); mask-image: linear-gradient(180deg, #000 35%, rgba(0, 0, 0, 0.35)); }
   .login-balc { left: clamp(2rem, 8vw, 9rem); height: min(56vh, 30rem); aspect-ratio: 120 / 190; bottom: calc(7vh - min(56vh, 30rem) * 0.079); }
   /* El floret recolzat a la pota esquerra del balcó, i el barret a terra, a l'esquerra del formulari */
-  .login-foil { --fh: calc(min(56vh, 30rem) * 0.52); height: var(--fh); aspect-ratio: 60 / 330; bottom: 7vh; transform-origin: 50% 100%; transform: rotate(13deg);
-    left: calc(clamp(2rem, 8vw, 9rem) + min(56vh, 30rem) * 120 / 190 * 0.158 - var(--fh) * 0.2 - var(--fh) * 60 / 660); opacity: 0.42; }
+  .login-foil { --fh: calc(min(56vh, 30rem) * 0.52); height: var(--fh); aspect-ratio: 60 / 330; bottom: 7vh; transform-origin: 50% 100%; transform: rotate(9deg);
+    left: calc(clamp(2rem, 8vw, 9rem) + min(56vh, 30rem) * 0.0094); opacity: 0.5; }
+  .login-foil::after { content: ""; position: absolute; left: -40%; right: -40%; bottom: -0.25rem; height: 0.5rem; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.7), transparent 70%); }
   .login-foil img { -webkit-mask-image: none; mask-image: none; filter: sepia(0.5) brightness(0.75); transform: scaleY(-1); }
   .login-hat { height: min(11vh, 6rem); aspect-ratio: 200 / 150; bottom: calc(7vh - min(11vh, 6rem) * 0.1); right: calc(50% + 10rem); opacity: 0.4; }
   .login-hat img { -webkit-mask-image: none; mask-image: none; filter: sepia(0.4) brightness(0.85); }
