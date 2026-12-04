@@ -636,18 +636,32 @@ export function CyranoPage() {
     }
   }, [capture, capList, capId]);
 
+  // Quina rèplica va a dalt de tot (sota la capçalera). A l'ordinador, en mode captura, la marcada: així es veu què ve a
+  // sota. Al mòbil el vídeo tapa la meitat de baix, així que hi va la que sona ara: en mode captura, la que s'acaba de
+  // marcar (la de just abans de la marcada), amb la marcada a sota; sense captura, la que toca segons les marques de temps.
+  const mobile = () => window.matchMedia("(max-width: 48rem)").matches;
+  const toTopLine = (id: number) =>
+    document.querySelector(`.cy-line[data-line="${id}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+
   useEffect(() => {
     if (!capture || !capId) return;
-    // La rèplica marcada es queda a dalt de tot (sota la capçalera): així es veu què ve a sota mentre es marca
-    document.querySelector(`.cy-line[data-line="${capId}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (!mobile()) return void toTopLine(capId);
+    const i = capList.findIndex((l) => l.id === capId);
+    toTopLine((i > 0 ? capList[i - 1] : capList[i])?.id ?? capId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capture, capId]);
 
-  // Al mòbil, la rèplica que sona al vídeo puja a dalt de tot perquè el reproductor (a baix) no la tapi.
-  // En mode captura ja hi va la rèplica marcada; a l'ordinador hi ha prou espai i no cal moure res.
   useEffect(() => {
-    if (capture || !playerOpen || !playingId || !window.matchMedia("(max-width: 48rem)").matches) return;
-    document.querySelector(`.cy-line[data-line="${playingId}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [capture, playerOpen, playingId]);
+    if (!playerOpen || !playingId || !mobile()) return;
+    // En mode captura, si el vídeo ja és més avall que la rèplica marcada, no s'hi torna enrere
+    if (capture) {
+      const i = capList.findIndex((l) => l.id === capId);
+      const p = capList.findIndex((l) => l.id === playingId);
+      if (i >= 0 && p >= i) return;
+    }
+    toTopLine(playingId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playerOpen, playingId]);
 
   function capMove(by: number) {
     const { capList: list, capId: id } = capRef.current;
