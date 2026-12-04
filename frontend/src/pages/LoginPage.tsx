@@ -132,6 +132,8 @@ export function LoginPage() {
     <div className="login">
       <span className="login-scene login-balc" aria-hidden="true"><img src="/balcony-bg.svg" alt="" /></span>
       <span className="login-scene login-counter" aria-hidden="true"><img src="/counter-bg.svg" alt="" /></span>
+      <span className="login-scene login-foil" aria-hidden="true"><img src="/foil-bg.svg" alt="" /></span>
+      <span className="login-scene login-hat" aria-hidden="true"><img src="/hat-plume-bg.svg" alt="" /></span>
       <span className="login-stars" aria-hidden="true" />
       <div className={`card${step === "mfa_required" || step === "mfa_setup" ? " mfa" : ""}`}>
         {touchLogo ? (
