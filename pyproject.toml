@@ -11,6 +11,8 @@ requires-python = ">=3.11"
 authors = [{ name = "Pere Vilarasau Rabinat" }]
 dependencies = [
   "fastapi>=0.115",
+  # FastAPI ≥0.165 crida opentelemetry._logs.get_logger amb la signatura d'abans de la 1.46: amb la 1.46 peta cada petició.
+  "opentelemetry-api<1.46",
   "python-multipart>=0.0.9",
   "itsdangerous>=2.2",
   "sqlalchemy>=2.0",
