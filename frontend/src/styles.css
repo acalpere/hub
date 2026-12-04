@@ -345,7 +345,7 @@ mark { background: color-mix(in srgb, var(--btn) 70%, transparent); color: inher
   .login-foil { --fh: calc(min(56vh, 30rem) * 0.52); height: var(--fh); aspect-ratio: 60 / 330; bottom: 7vh; transform-origin: 50% 100%; transform: rotate(9deg);
     left: calc(clamp(2rem, 8vw, 9rem) + min(56vh, 30rem) * 0.0094); opacity: 0.5; }
   .login-foil::after { content: ""; position: absolute; left: -40%; right: -40%; bottom: -0.25rem; height: 0.5rem; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.7), transparent 70%); }
-  .login-foil img { -webkit-mask-image: none; mask-image: none; filter: sepia(0.5) brightness(0.75); transform: scaleY(-1); }
+  .login-foil img { -webkit-mask-image: none; mask-image: none; filter: sepia(0.5) brightness(0.75) drop-shadow(0.8rem -0.2rem 3px rgba(0, 0, 0, 1)) drop-shadow(0.8rem -0.2rem 3px rgba(0, 0, 0, 0.8)); transform: scaleY(-1); }
   .login-hat { height: min(11vh, 6rem); aspect-ratio: 200 / 150; bottom: calc(7vh - min(11vh, 6rem) * 0.1); right: calc(50% + 10rem); opacity: 0.4; }
   .login-hat img { -webkit-mask-image: none; mask-image: none; filter: sepia(0.4) brightness(0.85); }
   .login-counter { right: clamp(1.5rem, 7vw, 8rem); width: min(24vw, 21rem); aspect-ratio: 120 / 70; bottom: calc(7vh - min(24vw, 21rem) * 0.0333); }
