@@ -636,23 +636,21 @@ export function CyranoPage() {
     }
   }, [capture, capList, capId]);
 
-  // Quina rèplica va a dalt de tot (sota la capçalera). A l'ordinador, en mode captura, la marcada: així es veu què ve a
-  // sota. Al mòbil el vídeo tapa la meitat de baix, així que hi va la que sona ara: en mode captura, la que s'acaba de
-  // marcar (la de just abans de la marcada), amb la marcada a sota; sense captura, la que toca segons les marques de temps.
-  const mobile = () => window.matchMedia("(max-width: 48rem)").matches;
+  // Mentre sona el vídeo, la rèplica que es diu va a dalt de tot (just sota la capçalera) i el guió va pujant a mesura
+  // que avança: així el reproductor flotant (a baix a la dreta) no la tapa mai, ni al mòbil ni a l'ordinador.
+  // En mode captura és la que s'acaba de marcar (la de just abans de la marcada), amb la marcada a sota.
   const toTopLine = (id: number) =>
     document.querySelector(`.cy-line[data-line="${id}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
 
   useEffect(() => {
     if (!capture || !capId) return;
-    if (!mobile()) return void toTopLine(capId);
     const i = capList.findIndex((l) => l.id === capId);
     toTopLine((i > 0 ? capList[i - 1] : capList[i])?.id ?? capId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capture, capId]);
 
   useEffect(() => {
-    if (!playerOpen || !playingId || !mobile()) return;
+    if (!playerOpen || !playingId) return;
     // En mode captura, si el vídeo ja és més avall que la rèplica marcada, no s'hi torna enrere
     if (capture) {
       const i = capList.findIndex((l) => l.id === capId);
