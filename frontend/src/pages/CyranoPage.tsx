@@ -642,6 +642,13 @@ export function CyranoPage() {
     document.querySelector(`.cy-line[data-line="${capId}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [capture, capId]);
 
+  // Al mòbil, la rèplica que sona al vídeo puja a dalt de tot perquè el reproductor (a baix) no la tapi.
+  // En mode captura ja hi va la rèplica marcada; a l'ordinador hi ha prou espai i no cal moure res.
+  useEffect(() => {
+    if (capture || !playerOpen || !playingId || !window.matchMedia("(max-width: 48rem)").matches) return;
+    document.querySelector(`.cy-line[data-line="${playingId}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [capture, playerOpen, playingId]);
+
   function capMove(by: number) {
     const { capList: list, capId: id } = capRef.current;
     const i = list.findIndex((l) => l.id === id);
@@ -966,7 +973,6 @@ export function CyranoPage() {
       )}
       {video && playerOpen && capture && (
         <div className="cy-cap-pad">
-          <button type="button" className="cy-cap-go cy-cap-go-mobile" onPointerDown={(e) => { e.preventDefault(); void captureNow(); }}>Marca</button>
           <span className="cy-cap-side">
             <button type="button" className="cy-cap-skip" aria-label="Torna a la rèplica anterior" onClick={() => capMove(-1)}>Enrere</button>
             <button type="button" className="cy-cap-skip cy-cap-check" aria-label="Dona la rèplica per revisada i passa a la següent" onClick={() => void toggleReviewedNow()}>✓</button>
@@ -974,6 +980,7 @@ export function CyranoPage() {
           </span>
         </div>
       )}
+      {video && playerOpen && <div className="cy-dock-room" aria-hidden="true" />}
       {video && playerOpen && (
         <div className="cy-dock">
         {capture && (
