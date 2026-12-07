@@ -120,7 +120,10 @@ class GciTutorService:
                 f"recuperat; si cal, esmenta'l només de passada): {topic or '(sense títol)'}"
             )
             if current:
-                focus += f"\nÉs el Tema {current['number']} del Bloc {current['block_number']}: {current['title']}."
+                focus += (
+                    f"\nÉs el Tema {current['number']} del Bloc {current['block_number']}: "
+                    f"{current['title']}."
+                )
             if concept:
                 focus += f"\nCONTEXT DEL TEMA O DE LA PREGUNTA:\n{concept}"
         instruction = (
