@@ -134,14 +134,17 @@ export function LoginPage() {
       <span className="login-scene login-counter" aria-hidden="true"><img src="/counter-bg.svg" alt="" /></span>
       <span className="login-scene login-foil" aria-hidden="true"><img src="/foil-bg.svg" alt="" /></span>
       <span className="login-scene login-hat" aria-hidden="true"><img src="/hat-plume-bg.svg" alt="" /></span>
+      <LoginStage />
       <span className="login-stars" aria-hidden="true" />
       <div className={`card${step === "mfa_required" || step === "mfa_setup" ? " mfa" : ""}`}>
-        {touchLogo ? (
-          <button type="button" className="login-logo-btn" disabled={busy} onClick={() => passkeyLogin()}
-            aria-label="Entrar amb la petjada" title="Entrar amb la petjada">
-            {logo}
-          </button>
-        ) : logo}
+        <div className="login-brand">
+          {touchLogo ? (
+            <button type="button" className="login-logo-btn" disabled={busy} onClick={() => passkeyLogin()}
+              aria-label="Entrar amb la petjada" title="Entrar amb la petjada">
+              {logo}
+            </button>
+          ) : logo}
+        </div>
 
         {step === null && (
           mobile && passkeys && !manual
@@ -178,6 +181,41 @@ export function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// La mateixa tarima de taulons del menú, més discreta perquè es fongui amb el fons de l'entrada.
+function LoginStage() {
+  return (
+    <svg className="login-stage" viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="login-floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1b120a" />
+          <stop offset="0.5" stopColor="#6e4a28" />
+          <stop offset="1" stopColor="#b98550" />
+        </linearGradient>
+        <radialGradient id="login-floor-light" cx="0.5" cy="0.55" r="0.62">
+          <stop offset="0" stopColor="#f6d6a0" stopOpacity="0.22" />
+          <stop offset="1" stopColor="#f6d6a0" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="login-floor-clip"><polygon points="28,0 172,0 212,48 -12,48" /></clipPath>
+      </defs>
+      <polygon points="28,0 172,0 212,48 -12,48" fill="url(#login-floor)" />
+      <g clipPath="url(#login-floor-clip)">
+        {Array.from({ length: 14 }, (_, k) => {
+          const y0 = 48 * Math.pow(k / 14, 1.8);
+          const y1 = 48 * Math.pow((k + 1) / 14, 1.8);
+          return <rect key={k} x="-20" y={y0} width="240" height={y1 - y0} fill={k % 2 ? "#ffffff" : "#000000"} fillOpacity={k % 2 ? 0.035 : 0.05} />;
+        })}
+      </g>
+      <g clipPath="url(#login-floor-clip)" stroke="#24150a" strokeOpacity="0.72" strokeWidth="0.3" fill="none">
+        {Array.from({ length: 13 }, (_, k) => {
+          const y = 48 * Math.pow((k + 1) / 14, 1.8);
+          return <line key={k} x1="-20" y1={y} x2="220" y2={y} />;
+        })}
+      </g>
+      <polygon points="28,0 172,0 212,48 -12,48" fill="url(#login-floor-light)" />
+    </svg>
   );
 }
 
