@@ -16,6 +16,8 @@ import { GciLayout } from "./components/GciAskBar";
 import { GciExams, GciHome, GciSources, GciTopic, GciTopics } from "./pages/GciPage";
 import { GciDrawer } from "./pages/GciDrawerPage";
 import { GciStudy } from "./pages/GciStudyPage";
+import { GciOfficialQuestions } from "./pages/GciOfficialQuestionsPage";
+import { GciDocuments } from "./pages/GciDocumentsPage";
 import { CyranoPage } from "./pages/CyranoPage";
 import { GestioLayout } from "./pages/GestioPage";
 import { GeneralPage } from "./pages/GeneralPage";
@@ -77,6 +79,8 @@ export function App() {
             <Route path="temari/:slug" element={<GciTopic />} />
             <Route path="fonts" element={<GciSources />} />
             <Route path="examens" element={<GciExams />} />
+            <Route path="preguntes" element={<GciOfficialQuestions />} />
+            <Route path="documentacio" element={<GciDocuments />} />
             <Route path="quiz" element={<GciStudy />} />
             <Route path="calaix" element={<GciDrawer />} />
           </Route>

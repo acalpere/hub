@@ -1,0 +1,2627 @@
+[
+  {
+    "id": "main-1",
+    "number": 1,
+    "reserve": false,
+    "question": "¿Cuál de las siguientes funciones NO corresponde al Rey, según el artículo 62 de la Constitución Española de 1978?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Expedir los decretos acordados en el Consejo de Ministros."
+      },
+      {
+        "id": "b",
+        "text": "Convocar a referéndum en los casos previstos en la Constitución."
+      },
+      {
+        "id": "c",
+        "text": "Nombrar y separar a los miembros del Gobierno, a propuesta de su Presidente."
+      },
+      {
+        "id": "d",
+        "text": "Autorizar la celebración de tratados internacionales que impliquen obligaciones financieras para la Hacienda Pública."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-2",
+    "number": 2,
+    "reserve": false,
+    "question": "¿Cuál de los siguientes derechos o libertades está sujeto al \"procedimiento preferente y sumario\" ante los Tribunales ordinarios y al recurso de amparo ante el Tribunal Constitucional, según el artículo 53.2 de la Constitución Española de 1978?",
+    "options": [
+      {
+        "id": "a",
+        "text": "El derecho a la protección de la salud."
+      },
+      {
+        "id": "b",
+        "text": "El derecho a una vivienda digna y adecuada."
+      },
+      {
+        "id": "c",
+        "text": "El derecho a la libertad sindical."
+      },
+      {
+        "id": "d",
+        "text": "El derecho a la propiedad privada y a la herencia."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-3",
+    "number": 3,
+    "reserve": false,
+    "question": "Según el artículo 68 de la Constitución Española de 1978, ¿por cuánto tiempo es elegido el Congreso de los Diputados?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Por cinco años, a contar desde la fecha de su elección."
+      },
+      {
+        "id": "b",
+        "text": "Por cuatro años y su mandato termina el día de las siguientes elecciones."
+      },
+      {
+        "id": "c",
+        "text": "Por tiempo indefinido hasta que el Presidente del Gobierno decida disolver las Cámaras."
+      },
+      {
+        "id": "d",
+        "text": "Por cuatro años y su mandato termina cuatro años después de su elección o el día de la disolución de la Cámara."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-4",
+    "number": 4,
+    "reserve": false,
+    "question": "¿A qué Cámara corresponde la competencia exclusiva de autorizar al Gobierno para adoptar las medidas necesarias a fin de obligar a una Comunidad Autónoma al cumplimiento forzoso de sus obligaciones, según el artículo 155 de la Constitución Española de 1978?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Al Congreso de los Diputados, mediante votación por mayoría absoluta."
+      },
+      {
+        "id": "b",
+        "text": "A las Cortes Generales, en sesión conjunta de ambas Cámaras."
+      },
+      {
+        "id": "c",
+        "text": "Al Senado, mediante la aprobación por mayoría absoluta."
+      },
+      {
+        "id": "d",
+        "text": "Al Tribunal Constitucional, a propuesta del Senado."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-5",
+    "number": 5,
+    "reserve": false,
+    "question": "Según el artículo 97 de la Constitución Española de 1978, el Gobierno ejerce la función ejecutiva y la potestad reglamentaria de acuerdo con:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Las directrices marcadas por el Presidente del Gobierno."
+      },
+      {
+        "id": "b",
+        "text": "La Constitución y las leyes."
+      },
+      {
+        "id": "c",
+        "text": "El programa político presentado en el debate de investidura."
+      },
+      {
+        "id": "d",
+        "text": "Los tratados internacionales y las resoluciones de las Cortes Generales."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-6",
+    "number": 6,
+    "reserve": false,
+    "question": "Según lo establecido en el Título V de la Constitución Española de 1978, cuando se presenta una interpelación ante una de las Cámaras, ¿qué consecuencia parlamentaria específica puede derivarse de ella?",
+    "options": [
+      {
+        "id": "a",
+        "text": "La convocatoria automática de una comisión de investigación sobre la materia interpelada."
+      },
+      {
+        "id": "b",
+        "text": "La obligación del Gobierno de solicitar una cuestión de confianza en el plazo de 48 horas."
+      },
+      {
+        "id": "c",
+        "text": "El cese inmediato del Ministro interpelado si la respuesta no es aprobada por mayoría absoluta."
+      },
+      {
+        "id": "d",
+        "text": "La posibilidad de que la interpelación dé lugar a una moción en la que la Cámara manifieste su posición."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-7",
+    "number": 7,
+    "reserve": false,
+    "question": "Según el artículo 20.4 de la Ley 19/2013, de 9 de diciembre, de transparencia, acceso a la información pública y buen gobierno, si la Administración no dicta y notifica una resolución expresa sobre una solicitud de información en el plazo máximo establecido, ¿qué efecto se produce?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Se entenderá estimada la solicitud por silencio administrativo positivo."
+      },
+      {
+        "id": "b",
+        "text": "Se entenderá desestimada la solicitud por silencio administrativo negativo."
+      },
+      {
+        "id": "c",
+        "text": "El plazo se prorroga automáticamente por otros 30 días hábiles."
+      },
+      {
+        "id": "d",
+        "text": "La Administración incurre, de forma automática, en una infracción muy grave de buen gobierno."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-8",
+    "number": 8,
+    "reserve": false,
+    "question": "De acuerdo con la Ley 19/2013, de 9 de diciembre, de transparencia, acceso a la información pública y buen gobierno, ¿qué requisito es necesario cumplir para que un ciudadano pueda ejercer su derecho de acceso a la información pública?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Debe acreditar un interés directo, personal y legítimo en la información que solicita."
+      },
+      {
+        "id": "b",
+        "text": "Debe exponer de forma detallada los motivos por los cuales solicita dicha información."
+      },
+      {
+        "id": "c",
+        "text": "No es necesario que el solicitante motive su solicitud de acceso a la información."
+      },
+      {
+        "id": "d",
+        "text": "El solicitante debe ser necesariamente ciudadano español o residente en la Unión Europea."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-9",
+    "number": 9,
+    "reserve": false,
+    "question": "Según la Ley Orgánica 3/2007, de 22 de marzo, para la igualdad efectiva de mujeres y hombres, en su redacción vigente, ¿a partir de qué número de personas trabajadoras es obligatoria la elaboración y aplicación de un Plan de Igualdad en las empresas?",
+    "options": [
+      {
+        "id": "a",
+        "text": "25 personas trabajadoras."
+      },
+      {
+        "id": "b",
+        "text": "50 personas trabajadoras."
+      },
+      {
+        "id": "c",
+        "text": "100 personas trabajadoras."
+      },
+      {
+        "id": "d",
+        "text": "200 personas trabajadoras."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-10",
+    "number": 10,
+    "reserve": false,
+    "question": "¿Cuál es el modelo que establece la Ley 4/2023, de 28 de febrero, para la igualdad real y efectiva de las personas trans y para la garantía de los derechos de las personas LGTBI, para la rectificación registral de la mención relativa al sexo de las personas mayores de 16 años?",
+    "options": [
+      {
+        "id": "a",
+        "text": "La obligatoriedad de aportar un diagnóstico médico de disforia de género."
+      },
+      {
+        "id": "b",
+        "text": "La exigencia de haber acreditado un tratamiento hormonal previo durante al menos dos años."
+      },
+      {
+        "id": "c",
+        "text": "La necesidad de obtener una autorización judicial previa tras un examen psicológico."
+      },
+      {
+        "id": "d",
+        "text": "La libre autodeterminación de la identidad de género basada en la voluntad de la persona, sin necesidad de informes médicos ni tratamientos."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-11",
+    "number": 11,
+    "reserve": false,
+    "question": "De acuerdo con el artículo 25.2 del Reglamento (UE) Nº 910/2014 del Parlamento Europeo y del Consejo, de 23 de julio de 2014, relativo a la identificación electrónica y los servicios de confianza para las transacciones electrónicas en el mercado interior y por la que se deroga la Directiva 1999/93/CE, una firma electrónica cualificada tendrá un efecto jurídico equivalente al de:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Un sello electrónico avanzado."
+      },
+      {
+        "id": "b",
+        "text": "Un documento electrónico certificado."
+      },
+      {
+        "id": "c",
+        "text": "Una firma manuscrita."
+      },
+      {
+        "id": "d",
+        "text": "Una firma electrónica avanzada."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-12",
+    "number": 12,
+    "reserve": false,
+    "question": "De acuerdo con la Carta de Derechos Digitales, el diseño de la pseudonimidad:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Garantizará el anonimato absoluto de la persona en todo momento, sin posibilidad de reidentificación en ningún supuesto."
+      },
+      {
+        "id": "b",
+        "text": "Solo permitirá la reidentificación de la persona mediante resolución de la Agencia Española de Protección de Datos, previa solicitud motivada de la autoridad competente."
+      },
+      {
+        "id": "c",
+        "text": "Permitirá la reidentificación automática de la persona cuando el prestador de servicios tenga conocimiento efectivo de que el acceso se usa para actividades ilícitas, sin necesidad de resolución judicial."
+      },
+      {
+        "id": "d",
+        "text": "Asegurará la posibilidad de reidentificar a las personas previa resolución judicial en los casos y con las garantías previstas por el ordenamiento jurídico."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-13",
+    "number": 13,
+    "reserve": false,
+    "question": "De acuerdo con el artículo 33.1 del Reglamento (UE) 2016/679 del Parlamento Europeo y del Consejo, de 27 de abril de 2016, relativo a la protección de las personas físicas en lo que respecta al tratamiento de datos personales y a la libre circulación de estos datos y por el que se deroga la Directiva 95/46/CE, en caso de violación de la seguridad de los datos personales, el responsable del tratamiento la notificará a la autoridad de control competente, de ser posible, a más tardar:",
+    "options": [
+      {
+        "id": "a",
+        "text": "48 horas después de que haya tenido constancia de ella."
+      },
+      {
+        "id": "b",
+        "text": "72 horas después de que haya tenido constancia de ella."
+      },
+      {
+        "id": "c",
+        "text": "24 horas después de que haya tenido constancia de ella."
+      },
+      {
+        "id": "d",
+        "text": "96 horas después de que haya tenido constancia de ella."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-14",
+    "number": 14,
+    "reserve": false,
+    "question": "De acuerdo con el artículo 21.3 de la Ley 39/2015, de 1 de octubre, del Procedimiento Administrativo Común de las Administraciones Públicas, cuando las normas reguladoras de los procedimientos no fijen el plazo máximo de resolución, este será de:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Un mes desde la fecha del acuerdo de iniciación, para los procedimientos iniciados de oficio."
+      },
+      {
+        "id": "b",
+        "text": "Dos meses desde la fecha en que la solicitud haya tenido entrada en el registro electrónico de la Administración u Organismo competente para su tramitación."
+      },
+      {
+        "id": "c",
+        "text": "Tres meses, sin que pueda exceder de seis meses salvo que una norma con rango de Ley establezca uno mayor o así venga previsto en el Derecho de la Unión Europea."
+      },
+      {
+        "id": "d",
+        "text": "Seis meses desde la fecha del acuerdo de iniciación del procedimiento."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-15",
+    "number": 15,
+    "reserve": false,
+    "question": "Según el artículo 85.3 de la Ley 39/2015, de 1 de octubre, del Procedimiento Administrativo Común de las Administraciones Públicas, en los procedimientos sancionadores en los que la sanción tenga únicamente carácter pecuniario, el órgano competente para resolver aplicará reducciones de al menos:",
+    "options": [
+      {
+        "id": "a",
+        "text": "El 20 % sobre el importe de la sanción propuesta por reconocimiento de responsabilidad y pago voluntario, siendo acumulables entre sí."
+      },
+      {
+        "id": "b",
+        "text": "El 10 % sobre el importe de la sanción propuesta por reconocimiento de responsabilidad y pago voluntario, siendo acumulables entre sí."
+      },
+      {
+        "id": "c",
+        "text": "El 25 % sobre el importe de la sanción propuesta por reconocimiento de responsabilidad y pago voluntario, sin que sean acumulables entre sí."
+      },
+      {
+        "id": "d",
+        "text": "El 30 % sobre el importe de la sanción propuesta por reconocimiento de responsabilidad y pago voluntario, siendo acumulables entre sí."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-16",
+    "number": 16,
+    "reserve": false,
+    "question": "Según la Guía CCN-STIC 804 (ENS. Guía de implantación), el conjunto de procedimientos operativos de seguridad [ORG.3] debe cubrir un determinado porcentaje de las actividades rutinarias, así como aquellas tareas que se realizan con poca frecuencia, pero exigen seguir unos pasos determinados muy precisos. Dicho porcentaje será de, al menos:",
+    "options": [
+      {
+        "id": "a",
+        "text": "El 60 % de las actividades rutinarias."
+      },
+      {
+        "id": "b",
+        "text": "El 90 % de las actividades rutinarias."
+      },
+      {
+        "id": "c",
+        "text": "El 80 % de las actividades rutinarias."
+      },
+      {
+        "id": "d",
+        "text": "El 70 % de las actividades rutinarias."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-17",
+    "number": 17,
+    "reserve": false,
+    "question": "Según la Guía CCN-STIC 807 (Criptología de empleo en el Esquema Nacional de Seguridad), los esquemas de cifrado con autenticación (AE/AEAD) autorizados para uso recomendado basados en el cifrador de bloque AES son:",
+    "options": [
+      {
+        "id": "a",
+        "text": "EAX, GCM y CBC."
+      },
+      {
+        "id": "b",
+        "text": "EAX, GCM y CCM."
+      },
+      {
+        "id": "c",
+        "text": "GCM, CCM y CTR."
+      },
+      {
+        "id": "d",
+        "text": "CBC, CFB y OFB."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-18",
+    "number": 18,
+    "reserve": false,
+    "question": "De acuerdo con el artículo 9.2 del Real Decreto 1125/2024, de 5 de noviembre, por el que se regulan la organización y los instrumentos operativos para la Administración Digital de la Administración del Estado, la utilización de los medios y servicios declarados transversales será:",
+    "options": [
+      {
+        "id": "a",
+        "text": "De carácter voluntario y complementario respecto a los medios y servicios particulares empleados por las distintas unidades."
+      },
+      {
+        "id": "b",
+        "text": "De carácter obligatorio y sustitutivo respecto a los medios y servicios particulares empleados por las distintas unidades."
+      },
+      {
+        "id": "c",
+        "text": "De carácter potestativo, salvo que la CETIC determine lo contrario en cada caso."
+      },
+      {
+        "id": "d",
+        "text": "De carácter obligatorio, pero compatible con los medios y servicios particulares de cada unidad."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-19",
+    "number": 19,
+    "reserve": false,
+    "question": "Según el Catálogo de Servicios de Administración Digital, la solución FIRe está compuesta por dos componentes. ¿Cuál de los siguientes es uno de ellos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "La plataforma de @firma y la adaptación a Autofirma."
+      },
+      {
+        "id": "b",
+        "text": "El cliente ligero SCSPv3 para consultas de datos."
+      },
+      {
+        "id": "c",
+        "text": "El motor de traducción Moses basado en estadísticas."
+      },
+      {
+        "id": "d",
+        "text": "El API FIRe, que son librerías integrables en las aplicaciones."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-20",
+    "number": 20,
+    "reserve": false,
+    "question": "En un disco magnético, la densidad de grabación no afecta por igual a todas las pistas. Indique cuál de las siguientes respuestas es correcta:",
+    "options": [
+      {
+        "id": "a",
+        "text": "La técnica Zoned Bit Recording (ZBR) consiste en agrupar las pistas en zonas, donde las pistas externas tienen más sectores y las pistas internas tienen menos sectores. De esta forma, se aprovecha mejor la superficie."
+      },
+      {
+        "id": "b",
+        "text": "Las pistas externas pueden ofrecer menor velocidad, como tienen más datos por vuelta, a idénticas revoluciones (RPM), se lee más información por unidad de tiempo y por eso la parte externa del disco es más lenta."
+      },
+      {
+        "id": "c",
+        "text": "La densidad de grabación en un disco no indica cuánta información puede almacenarse en una determinada área de la superficie del disco."
+      },
+      {
+        "id": "d",
+        "text": "La evolución tecnológica no afecta a la capacidad total del disco y a la velocidad potencial de lectura/escritura."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-21",
+    "number": 21,
+    "reserve": false,
+    "question": "¿Cuál de los siguientes elementos tecnológicos representa un reto creciente en seguridad y gestión dentro de las organizaciones?",
+    "options": [
+      {
+        "id": "a",
+        "text": "El uso de dispositivos móviles y estrategias BYOD."
+      },
+      {
+        "id": "b",
+        "text": "El uso de miniordenadores clásicos maquetados por el departamento de tecnologías."
+      },
+      {
+        "id": "c",
+        "text": "La impresión centralizada en impresoras comunes o locales."
+      },
+      {
+        "id": "d",
+        "text": "El uso de aplicaciones o paquetes ofimáticos estándar."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-22",
+    "number": 22,
+    "reserve": false,
+    "question": "Indique cuál de las siguientes NO es una función principal de un sistema operativo:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Facilitar la comunicación humano-máquina."
+      },
+      {
+        "id": "b",
+        "text": "Control sobre los recursos utilizados por los usuarios."
+      },
+      {
+        "id": "c",
+        "text": "Ejecución de programas."
+      },
+      {
+        "id": "d",
+        "text": "Gestión y mantenimiento de las bases de datos."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-23",
+    "number": 23,
+    "reserve": false,
+    "question": "¿Qué característica distingue a la estructura de un sistema operativo tipo microkernel?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Todo reside en un único programa monolítico."
+      },
+      {
+        "id": "b",
+        "text": "Los servicios principales se ejecutan fuera del núcleo como procesos cliente y servidor."
+      },
+      {
+        "id": "c",
+        "text": "Es exclusivo de sistemas de tiempo real."
+      },
+      {
+        "id": "d",
+        "text": "No permite comunicación entre procesos."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-24",
+    "number": 24,
+    "reserve": false,
+    "question": "En los lenguajes de programación, ¿qué se entiende por tipado dinámico?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Se requiere declaración explícita de tipos."
+      },
+      {
+        "id": "b",
+        "text": "Solo se permiten tipos numéricos o alfanuméricos."
+      },
+      {
+        "id": "c",
+        "text": "El tipo de una variable puede cambiar durante la ejecución."
+      },
+      {
+        "id": "d",
+        "text": "El tipo de una variable se determina en tiempo de compilación."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-25",
+    "number": 25,
+    "reserve": false,
+    "question": "¿Cuál de las siguientes es una ventaja técnica aportada por los tipos algebraicos en lenguajes como Haskell, Rust o Swift?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Permiten modelar estados posibles de manera exhaustiva y segura."
+      },
+      {
+        "id": "b",
+        "text": "Permiten representar datos heterogéneos sin coste de memoria."
+      },
+      {
+        "id": "c",
+        "text": "Eliminan la necesidad de interfaces."
+      },
+      {
+        "id": "d",
+        "text": "Permiten herencia múltiple sin ambigüedad."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-26",
+    "number": 26,
+    "reserve": false,
+    "question": "¿Cuál de las siguientes NO es una característica de un Data Warehouse?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Es una colección de datos orientada a negocio."
+      },
+      {
+        "id": "b",
+        "text": "Los datos son actualizados, modificados y borrados constantemente."
+      },
+      {
+        "id": "c",
+        "text": "Los datos se integran en una única estructura centralizada."
+      },
+      {
+        "id": "d",
+        "text": "Los datos se usan como soporte a la toma de decisiones."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-27",
+    "number": 27,
+    "reserve": false,
+    "question": "Indique cuál de las siguientes asociaciones es correcta:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Create - DDL"
+      },
+      {
+        "id": "b",
+        "text": "Select - DDL"
+      },
+      {
+        "id": "c",
+        "text": "Drop - DML"
+      },
+      {
+        "id": "d",
+        "text": "Insert - DDL"
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-28",
+    "number": 28,
+    "reserve": false,
+    "question": "¿Cuál de los siguientes SGBD NO es de tipo relacional?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Cassandra."
+      },
+      {
+        "id": "b",
+        "text": "MySQL."
+      },
+      {
+        "id": "c",
+        "text": "Oracle."
+      },
+      {
+        "id": "d",
+        "text": "MariaDB."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-29",
+    "number": 29,
+    "reserve": false,
+    "question": "¿Qué misión cumple el middleware en sistemas distribuidos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Eliminar por completo la necesidad de protocolos de comunicación."
+      },
+      {
+        "id": "b",
+        "text": "Unificar la interfaz y abstraer las diferencias entre nodos del sistema."
+      },
+      {
+        "id": "c",
+        "text": "Sustituir la capa de datos en las aplicaciones."
+      },
+      {
+        "id": "d",
+        "text": "Almacenar la información del sistema de manera centralizada."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-30",
+    "number": 30,
+    "reserve": false,
+    "question": "¿Cuál es una ventaja de las arquitecturas multicapa?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Evitan completamente la necesidad de una interfaz entre capas."
+      },
+      {
+        "id": "b",
+        "text": "Obligan a que todas las capas residan en el mismo equipo."
+      },
+      {
+        "id": "c",
+        "text": "Impiden que se creen diferentes interfaces de usuario sobre la misma lógica."
+      },
+      {
+        "id": "d",
+        "text": "Reducen el acoplamiento y facilitan el mantenimiento del sistema."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-31",
+    "number": 31,
+    "reserve": false,
+    "question": "En un clúster de Kubernetes, se detecta que un contenedor comprometido puede listar y analizar procesos pertenecientes al nodo anfitrión mediante /proc y herramientas como ps. ¿Cuál de las siguientes configuraciones del Pod es la causa de esta pérdida de aislamiento?",
+    "options": [
+      {
+        "id": "a",
+        "text": "El contenedor se ejecuta con securityContext.privileged: true"
+      },
+      {
+        "id": "b",
+        "text": "El contenedor define allowPrivilegeEscalation: true"
+      },
+      {
+        "id": "c",
+        "text": "El Pod tiene configurado hostPID: true"
+      },
+      {
+        "id": "d",
+        "text": "El Pod monta un volumen hostPath en modo lectura."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-32",
+    "number": 32,
+    "reserve": false,
+    "question": "¿Cuál es la diferencia arquitectónica clave entre FluxCD y ArgoCD en el modelo de despliegue GitOps?",
+    "options": [
+      {
+        "id": "a",
+        "text": "ArgoCD es el único que soporta el modelo pull-based nativo de Kubernetes."
+      },
+      {
+        "id": "b",
+        "text": "FluxCD es un conjunto de controladores modulares sin interfaz nativa, mientras que ArgoCD es un motor GitOps monolítico con panel visual integrado."
+      },
+      {
+        "id": "c",
+        "text": "FluxCD requiere un agente externo fuera del clúster, mientras que ArgoCD reside íntegramente dentro de Kubernetes."
+      },
+      {
+        "id": "d",
+        "text": "FluxCD utiliza RBAC propio de la aplicación, mientras que ArgoCD utiliza exclusivamente el RBAC de Kubernetes para la multitenencia."
+      }
+    ],
+    "correct": null
+  },
+  {
+    "id": "main-33",
+    "number": 33,
+    "reserve": false,
+    "question": "¿Cuál de los siguientes es un protocolo de la capa de sesión, según el modelo OSI?",
+    "options": [
+      {
+        "id": "a",
+        "text": "SSH"
+      },
+      {
+        "id": "b",
+        "text": "SSL"
+      },
+      {
+        "id": "c",
+        "text": "UDP"
+      },
+      {
+        "id": "d",
+        "text": "ARP"
+      }
+    ],
+    "correct": null
+  },
+  {
+    "id": "main-34",
+    "number": 34,
+    "reserve": false,
+    "question": "Señale la respuesta correcta. Si un host tiene una dirección IP 171.25.63.87/17:",
+    "options": [
+      {
+        "id": "a",
+        "text": "El valor de la máscara de red es 255.255.126.0 y el de la wildcard es 0.0.129.255, perteneciendo a una red clase B."
+      },
+      {
+        "id": "b",
+        "text": "El valor de la máscara de red es 255.255.128.0 y el de la wildcard es 0.0.127.255, perteneciendo a una red clase C."
+      },
+      {
+        "id": "c",
+        "text": "El valor de la máscara de red es 255.255.126.0 y el de la wildcard es 0.0.129.255, perteneciendo a una red clase C."
+      },
+      {
+        "id": "d",
+        "text": "El valor de la máscara de red es 255.255.128.0 y el de la wildcard es 0.0.127.255, perteneciendo a una red clase B."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-35",
+    "number": 35,
+    "reserve": false,
+    "question": "¿Cuál de las siguientes afirmaciones describe correctamente una característica obligatoria de un documento XML bien formado?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Puede tener múltiples elementos raíz siempre que estén correctamente anidados."
+      },
+      {
+        "id": "b",
+        "text": "Puede omitir las etiquetas de cierre si el contexto permite deducirlas."
+      },
+      {
+        "id": "c",
+        "text": "Debe tener exactamente un elemento raíz que contenga a todos los demás elementos."
+      },
+      {
+        "id": "d",
+        "text": "Los atributos pueden declararse sin comillas si no contienen espacios."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-36",
+    "number": 36,
+    "reserve": false,
+    "question": "Estás escribiendo un script en Python 3.4 o superior que necesita cargar dinámicamente funciones definidas en un archivo externo cuyo nombre solo se conoce en tiempo de ejecución. ¿Cuál de las siguientes opciones describe la forma más adecuada de hacerlo?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Utilizar compile() sobre el contenido del archivo para convertirlo en bytecode y cargar las funciones."
+      },
+      {
+        "id": "b",
+        "text": "Utilizar importlib.import_module() o importlib.machinery.SourceFileLoader para cargar el módulo dinámicamente."
+      },
+      {
+        "id": "c",
+        "text": "Leer el archivo con open() y ejecutar su contenido con os.system()."
+      },
+      {
+        "id": "d",
+        "text": "Utilizar pickle.load() para cargar el archivo .py directamente como si fuera un objeto serializado."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-37",
+    "number": 37,
+    "reserve": false,
+    "question": "En el contexto de la gestión de riesgos basada en el marco NIST SP 800-30 y el uso de herramientas GRC (Governance, Risk and Compliance), ¿qué función cumple específicamente un Mapa de Calor (Heat Map) en el análisis cualitativo de riesgos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Determinar la temperatura física de los CPDs para predecir fallos en el hardware mediante protocolos SNMP."
+      },
+      {
+        "id": "b",
+        "text": "Visualizar la priorización de los riesgos mediante una matriz que cruza los valores de probabilidad de ocurrencia e impacto potencial."
+      },
+      {
+        "id": "c",
+        "text": "Calcular el tiempo medio entre fallos (MTBF) de los activos críticos basándose en un histórico de incidentes."
+      },
+      {
+        "id": "d",
+        "text": "Generar un inventario automático de activos (Discovery) mediante el escaneo de puertos y servicios activos en la red."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-38",
+    "number": 38,
+    "reserve": false,
+    "question": "Indique cuál de las siguientes NO es una metodología o normativa de gestión de riesgos de seguridad de la información:",
+    "options": [
+      {
+        "id": "a",
+        "text": "MAGERIT"
+      },
+      {
+        "id": "b",
+        "text": "UNE-EN 12464-1:2022"
+      },
+      {
+        "id": "c",
+        "text": "ISO / IEC 27005:2022"
+      },
+      {
+        "id": "d",
+        "text": "NIST SP 800-30"
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-39",
+    "number": 39,
+    "reserve": false,
+    "question": "Según la guía CCN-STIC 817 (Esquema Nacional de Seguridad. Gestión de ciberincidentes), ¿cuál de las siguientes es una fase del ciclo de vida de la gestión de ciberincidentes?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Auditoría y certificación."
+      },
+      {
+        "id": "b",
+        "text": "Preparación."
+      },
+      {
+        "id": "c",
+        "text": "Evaluación de la conformidad."
+      },
+      {
+        "id": "d",
+        "text": "Revisión contractual."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-40",
+    "number": 40,
+    "reserve": false,
+    "question": "En el contexto de la detección de ciberincidentes, ¿qué es un precursor?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Un indicio de que un incidente ya se ha producido."
+      },
+      {
+        "id": "b",
+        "text": "Un registro obligatorio tras cerrar un incidente."
+      },
+      {
+        "id": "c",
+        "text": "Un indicio de que un incidente podría ocurrir en el futuro."
+      },
+      {
+        "id": "d",
+        "text": "Un nivel de peligrosidad asignado por el CCN-CERT."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-41",
+    "number": 41,
+    "reserve": false,
+    "question": "La licencia EUPL permite:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Utilizar la obra en cualquier circunstancia y para cualquier uso, pero no distribuirla, modificarla o prestar y alquilar la obra o copias de la misma."
+      },
+      {
+        "id": "b",
+        "text": "Utilizar la obra en cualquier circunstancia y para cualquier uso, así como distribuirla pero no modificarla o prestar y alquilar la obra o copias de la misma."
+      },
+      {
+        "id": "c",
+        "text": "Utilizar la obra en cualquier circunstancia y para cualquier uso, así como distribuirla y modificarla pero no prestar y alquilar la obra o copias de la misma."
+      },
+      {
+        "id": "d",
+        "text": "Utilizar la obra en cualquier circunstancia y para cualquier uso, distribuirla, modificarla, así como prestar y alquilar la obra o copias de la misma."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-42",
+    "number": 42,
+    "reserve": false,
+    "question": "El nivel de madurez 3 según el CMMI se alcanza cuando:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Los estándares aplicables a toda la organización brindan orientación a través de proyectos, programas y portafolios."
+      },
+      {
+        "id": "b",
+        "text": "El trabajo se completa pero a menudo se retrasa y supera el presupuesto."
+      },
+      {
+        "id": "c",
+        "text": "La organización está impulsada por datos (data-driven) con objetivos cuantitativos de mejora del desempeño que son predecibles y se alinean para satisfacer las necesidades de las partes interesadas internas y externas."
+      },
+      {
+        "id": "d",
+        "text": "Los proyectos se planifican, se ejecutan, se miden y se controlan."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-43",
+    "number": 43,
+    "reserve": false,
+    "question": "¿Cuál de las siguientes es una técnica de gestión de proyectos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "PERT"
+      },
+      {
+        "id": "b",
+        "text": "SADT"
+      },
+      {
+        "id": "c",
+        "text": "JAD"
+      },
+      {
+        "id": "d",
+        "text": "JRP"
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-44",
+    "number": 44,
+    "reserve": false,
+    "question": "En la propuesta técnica para el formato RSS 3.0, ¿cuál es la función específica de la etiqueta <dc:format> integrada mediante la extensión Dublin Core?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Definir la criptomoneda asociada para el sistema de retribución del autor."
+      },
+      {
+        "id": "b",
+        "text": "Especificar el tipo de medio (ej. text/html) del contenido del ítem para mejorar la exhaustividad descriptiva."
+      },
+      {
+        "id": "c",
+        "text": "Registrar el número de bloque dentro de la cadena de bloques para garantizar la inmutabilidad."
+      },
+      {
+        "id": "d",
+        "text": "Establecer la relación lógica entre noticias del mismo clúster temático."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-45",
+    "number": 45,
+    "reserve": false,
+    "question": "En Microsoft Teams (Microsoft 365), cuando un usuario pulsa Cargar en la pestaña Archivos de un canal estándar (no privado ni compartido) y crea un archivo nuevo o sube uno desde su dispositivo, ¿en qué servicio queda almacenado ese archivo?",
+    "options": [
+      {
+        "id": "a",
+        "text": "SharePoint Online."
+      },
+      {
+        "id": "b",
+        "text": "Microsoft Foundry."
+      },
+      {
+        "id": "c",
+        "text": "Microsoft Fabric."
+      },
+      {
+        "id": "d",
+        "text": "Exchange Online."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-46",
+    "number": 46,
+    "reserve": false,
+    "question": "En el modelo de ciclo de vida ágil, indique cuál de las siguientes respuestas es la correcta:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Cada equipo trabajará de forma colaborativa permitiendo unas relaciones flexibles y participativas."
+      },
+      {
+        "id": "b",
+        "text": "No es iterativo."
+      },
+      {
+        "id": "c",
+        "text": "Se establece una arquitectura cerrada en la etapa inicial para minimizar el impacto de los cambios de requisitos."
+      },
+      {
+        "id": "d",
+        "text": "La fase de mantenimiento se independiza del desarrollo para asegurar un control de versiones unificado."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-47",
+    "number": 47,
+    "reserve": false,
+    "question": "Señale la respuesta correcta de acuerdo con RUP (Rational Unified Process):",
+    "options": [
+      {
+        "id": "a",
+        "text": "Se establece un flujo de trabajo lineal donde cada fase debe completarse antes de iniciar la siguiente."
+      },
+      {
+        "id": "b",
+        "text": "Se define como una metodología ágil diseñada para equipos pequeños y requisitos volátiles."
+      },
+      {
+        "id": "c",
+        "text": "Se basa en un ciclo iterativo e incremental."
+      },
+      {
+        "id": "d",
+        "text": "Es un modelo centrado exclusivamente en la gestión de requisitos y la documentación técnica."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-48",
+    "number": 48,
+    "reserve": false,
+    "question": "En el marco de trabajo Scrum, si durante la ejecución de un Sprint el equipo de desarrollo identifica que no podrá completar el Sprint Goal debido a una dependencia técnica no detectada en el Planning, ¿cuál es el procedimiento correcto a seguir?",
+    "options": [
+      {
+        "id": "a",
+        "text": "El equipo de desarrollo debe negociar con el Product Owner para eliminar o ajustar el alcance de los ítems del Sprint Backlog, manteniendo el Sprint Goal."
+      },
+      {
+        "id": "b",
+        "text": "El Scrum Master debe cancelar el Sprint inmediatamente para renegociar el Backlog con el cliente."
+      },
+      {
+        "id": "c",
+        "text": "Se deben añadir los ítems no finalizados al siguiente Sprint automáticamente, extendiendo la duración del Sprint actual si es necesario para mantener el ritmo."
+      },
+      {
+        "id": "d",
+        "text": "El Product Owner tiene la autoridad exclusiva para modificar el Sprint Goal a mitad del ciclo si el valor de negocio ha cambiado."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-49",
+    "number": 49,
+    "reserve": false,
+    "question": "Un error clásico en la elaboración de un Gantt es confundir \"Duración\" con \"Esfuerzo\". Si una tarea de \"Pruebas de Seguridad\" requiere 10 horas de trabajo de un técnico, pero debido a la poca disponibilidad de los servidores solo puede realizarse a lo largo de 5 días del calendario, ¿qué longitud tendrá la barra en el diagrama de Gantt?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Una longitud equivalente a los 5 días del calendario de las tareas."
+      },
+      {
+        "id": "b",
+        "text": "Una longitud equivalente a las 10 horas de trabajo efectivo."
+      },
+      {
+        "id": "c",
+        "text": "Se debe representar una barra de 1.25 días, asumiendo una jornada estándar de 8 horas."
+      },
+      {
+        "id": "d",
+        "text": "La barra se omitirá y se representará como un hito de duración cero."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-50",
+    "number": 50,
+    "reserve": false,
+    "question": "Un analista redacta el siguiente requisito para un sistema de gestión escolar: \"El sistema deberá generar informes de notas de forma rápida y con una interfaz amigable para el usuario\". Según el estándar ISO/IEC/IEEE 29148 (o el antiguo IEEE 830), ¿cuál es el principal defecto de calidad de este requisito?",
+    "options": [
+      {
+        "id": "a",
+        "text": "No es un requisito funcional, por lo que no debería estar en la ERS."
+      },
+      {
+        "id": "b",
+        "text": "Carece de verificabilidad, ya que términos como \"rápido\" y \"amigable\" son subjetivos y no se pueden medir objetivamente."
+      },
+      {
+        "id": "c",
+        "text": "Es un requisito redundante, porque la generación de informes siempre va implícita en cualquier sistema de gestión."
+      },
+      {
+        "id": "d",
+        "text": "Está mal clasificado, ya que los informes son requisitos de dominio y no de software."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-51",
+    "number": 51,
+    "reserve": false,
+    "question": "Sobre la definición técnica de una clave primaria (Primary Key), ¿cuál de las siguientes afirmaciones describe una diferencia fundamental e ineludible respecto a una clave única (Unique Key)?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Una clave primaria puede estar compuesta por varios atributos, mientras que una clave única solo puede aplicarse a una sola columna."
+      },
+      {
+        "id": "b",
+        "text": "La clave primaria prohíbe estrictamente valores nulos (NOT NULL), mientras que una clave única podría permitir valores NULL dependiendo del gestor."
+      },
+      {
+        "id": "c",
+        "text": "Las claves primarias no crean índices en la base de datos, mientras que las claves únicas siempre generan un índice B-Tree."
+      },
+      {
+        "id": "d",
+        "text": "Una tabla puede tener múltiples claves primarias, pero solo una clave única definida por el administrador."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-52",
+    "number": 52,
+    "reserve": false,
+    "question": "En el contexto de la integridad referencial, ¿qué ocurre si se intenta eliminar una fila de una tabla \"Padre\" cuya clave primaria es referenciada por una clave foránea en una tabla \"Hijo\" configurada con la restricción \"ON DELETE RESTRICT\"?",
+    "options": [
+      {
+        "id": "a",
+        "text": "La fila se elimina de la tabla \"Padre\" y los valores de la clave foránea en la tabla \"Hijo\" se establecen automáticamente como NULL."
+      },
+      {
+        "id": "b",
+        "text": "La eliminación se realiza en la tabla \"Padre\" y se propaga automáticamente eliminando todas las filas relacionadas en la tabla \"Hijo\"."
+      },
+      {
+        "id": "c",
+        "text": "El sistema gestor de base de datos impide la eliminación y devuelve un error, protegiendo la consistencia de los datos."
+      },
+      {
+        "id": "d",
+        "text": "El sistema permite la eliminación en la tabla \"Padre\" pero marca los registros de la tabla \"Hijo\" como \"inválidos\" en el diccionario de datos."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-53",
+    "number": 53,
+    "reserve": false,
+    "question": "¿Qué fenómeno de lectura ocurre cuando se permite a una transacción leer un registro que ha sido puesto al día por otra transacción, pero que todavía no ha realizado un COMMIT?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Lectura serializada."
+      },
+      {
+        "id": "b",
+        "text": "Lectura fantasma (Phantom read)."
+      },
+      {
+        "id": "c",
+        "text": "Lectura sucia (Dirty read)."
+      },
+      {
+        "id": "d",
+        "text": "Lectura no repetible (Non-repeatable read)."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-54",
+    "number": 54,
+    "reserve": false,
+    "question": "¿Cuál de estos lenguajes y frameworks destaca por su escasa relación con la inteligencia artificial y la Ciencia de Datos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Python: PyTorch / TensorFlow"
+      },
+      {
+        "id": "b",
+        "text": "PHP: Symfony / Composer"
+      },
+      {
+        "id": "c",
+        "text": "R: Tidyverse / Caret"
+      },
+      {
+        "id": "d",
+        "text": "C++: Eigen / Caffe"
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-55",
+    "number": 55,
+    "reserve": false,
+    "question": "¿Cuál es la principal característica del recorrido en Preorden en un árbol?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Se visita el nodo raíz antes que sus subárboles izquierdo y derecho."
+      },
+      {
+        "id": "b",
+        "text": "Se salta el nodo padre y solo se visitan los hijos."
+      },
+      {
+        "id": "c",
+        "text": "Se visita el nodo padre después de sus hijos."
+      },
+      {
+        "id": "d",
+        "text": "Se visitan todos los nodos hoja primero."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-56",
+    "number": 56,
+    "reserve": false,
+    "question": "Una organización despliega modelos de machine learning mediante un pipeline automatizado que entrena y publica diariamente el modelo con mejor métrica offline. Tras meses, se detecta degradación progresiva en producción. ¿Cuál es la causa estructural más probable desde la perspectiva de MLOps?",
+    "options": [
+      {
+        "id": "a",
+        "text": "El sistema optimiza únicamente métricas offline y no monitoriza data drift ni rendimiento en producción."
+      },
+      {
+        "id": "b",
+        "text": "La validación cruzada introduce sesgo estadístico acumulativo que degrada inevitablemente el rendimiento en producción."
+      },
+      {
+        "id": "c",
+        "text": "Reentrenar diariamente genera inestabilidad estadística inevitable incluso con monitorización adecuada."
+      },
+      {
+        "id": "d",
+        "text": "La automatización del despliegue impide la revisión manual experta antes de publicar modelos."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-57",
+    "number": 57,
+    "reserve": false,
+    "question": "Un equipo DevOps quiere garantizar que la documentación técnica se mantenga alineada con el código y siga buenas prácticas de colaboración. Según los principios de Docs as Code, ¿cuál de las siguientes estrategias es la más correcta?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Mantener la documentación en archivos separados del repositorio de código y actualizarla solo antes de cada release, para asegurar consistencia con la versión final."
+      },
+      {
+        "id": "b",
+        "text": "Delegar la creación de documentación a un equipo especializado externo, para que no interfiera con los desarrolladores y se mantenga un estilo uniforme."
+      },
+      {
+        "id": "c",
+        "text": "Versionar la documentación junto al código, utilizar revisión por pares mediante pull requests y automatizar su generación dentro del pipeline de CI/CD."
+      },
+      {
+        "id": "d",
+        "text": "Utilizar un editor de texto WYSIWYG independiente para la documentación, con control de versiones manual mediante copias de seguridad periódicas."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-58",
+    "number": 58,
+    "reserve": false,
+    "question": "¿Qué permite realizar la herramienta Microsoft Presidio?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Crear copias de seguridad de máquinas virtuales completas."
+      },
+      {
+        "id": "b",
+        "text": "Detectar y anonimizar datos sensibles (PII)."
+      },
+      {
+        "id": "c",
+        "text": "Activar automáticamente las trazas de nivel debug de un sistema al detectar una intrusión."
+      },
+      {
+        "id": "d",
+        "text": "Poner en cuarentena sistemas que han podido ser vulnerados."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-59",
+    "number": 59,
+    "reserve": false,
+    "question": "Según la tabla oficial de ciclo de vida de Microsoft publicada en Microsoft Learn, ¿cuál es la fecha de fin de soporte de .NET 8 (LTS)?",
+    "options": [
+      {
+        "id": "a",
+        "text": "10 de noviembre de 2026."
+      },
+      {
+        "id": "b",
+        "text": "10 de noviembre de 2027."
+      },
+      {
+        "id": "c",
+        "text": "10 de noviembre de 2028."
+      },
+      {
+        "id": "d",
+        "text": "10 de noviembre de 2029."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-60",
+    "number": 60,
+    "reserve": false,
+    "question": "¿Qué es una clase en Java?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Una instancia de un objeto."
+      },
+      {
+        "id": "b",
+        "text": "Un modelo que define los atributos (datos) y comportamientos (métodos) de los objetos que se crearán a partir de ella."
+      },
+      {
+        "id": "c",
+        "text": "Un mensaje enviado entre objetos."
+      },
+      {
+        "id": "d",
+        "text": "Un espacio de memoria reservado para almacenar objetos en ejecución."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-61",
+    "number": 61,
+    "reserve": false,
+    "question": "¿Qué describe correctamente el concepto del polimorfismo en Programación Orientada a Objetos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Que un objeto cambie su clase base durante la ejecución."
+      },
+      {
+        "id": "b",
+        "text": "Que un objeto tenga múltiples padres directos en la jerarquía de herencia."
+      },
+      {
+        "id": "c",
+        "text": "Que la misma operación pueda presentar diferentes comportamientos según el tipo del objeto que la ejecuta."
+      },
+      {
+        "id": "d",
+        "text": "Acceder directamente a los atributos privados de cualquier objeto."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-62",
+    "number": 62,
+    "reserve": false,
+    "question": "¿Qué herramienta se utiliza para compilar código fuente Java desde la línea de comandos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "java"
+      },
+      {
+        "id": "b",
+        "text": "javac"
+      },
+      {
+        "id": "c",
+        "text": "javadoc"
+      },
+      {
+        "id": "d",
+        "text": "jar"
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-63",
+    "number": 63,
+    "reserve": false,
+    "question": "¿Qué cinco métodos abstractos especifica la interfaz javax.security.auth.spi.LoginModule en JAAS en Java SE 17?",
+    "options": [
+      {
+        "id": "a",
+        "text": "initialize, login, commit, abort y logout."
+      },
+      {
+        "id": "b",
+        "text": "init, login, start, do y logout."
+      },
+      {
+        "id": "c",
+        "text": "init, login, prepare, do y finish."
+      },
+      {
+        "id": "d",
+        "text": "initialize, login, start, do y logout."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-64",
+    "number": 64,
+    "reserve": false,
+    "question": "¿Cuál es la función principal de NuGet en el ecosistema .NET?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Compilar el código fuente de una aplicación .NET"
+      },
+      {
+        "id": "b",
+        "text": "Ejecutar aplicaciones .NET en diferentes sistemas operativos."
+      },
+      {
+        "id": "c",
+        "text": "Administrar e instalar bibliotecas y dependencias externas mediante un sistema de gestión de paquetes en proyectos .NET"
+      },
+      {
+        "id": "d",
+        "text": "Crear automáticamente la estructura inicial de carpetas y archivos de un proyecto .NET"
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-65",
+    "number": 65,
+    "reserve": false,
+    "question": "¿A qué hace referencia el término \"LINQ to Entities\" en un desarrollo .NET?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Es una herramienta que permite usar el modelo de programación LINQ directamente sobre el esquema de base de datos existente."
+      },
+      {
+        "id": "b",
+        "text": "Es una tecnología que permite a los desarrolladores escribir consultas en el modelo conceptual de Entity Framework mediante Visual Basic o Visual C#."
+      },
+      {
+        "id": "c",
+        "text": "Es un modelo que facilita y acelera la consulta sobre los datos almacenados en caché en un DataSet objeto."
+      },
+      {
+        "id": "d",
+        "text": "Es una estructura de datos de .NET que solo contiene propiedades o campos públicos."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-66",
+    "number": 66,
+    "reserve": false,
+    "question": "¿Cuál de las siguientes siglas se corresponde con un lenguaje de descripción de servicios web?",
+    "options": [
+      {
+        "id": "a",
+        "text": "SOAP"
+      },
+      {
+        "id": "b",
+        "text": "WSDL"
+      },
+      {
+        "id": "c",
+        "text": "CSRF"
+      },
+      {
+        "id": "d",
+        "text": "GraphQL"
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-67",
+    "number": 67,
+    "reserve": false,
+    "question": "¿Cuál de las siguientes opciones describe correctamente la función del back-end en una aplicación web?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Es el código que se ejecuta en el navegador del usuario y define la interfaz visual."
+      },
+      {
+        "id": "b",
+        "text": "Es el intermediario que traduce las peticiones del navegador al lenguaje de la red, gestionando el enrutamiento del tráfico entre cliente y servidor."
+      },
+      {
+        "id": "c",
+        "text": "Es la parte del sistema que se ejecuta en el servidor, gestiona la lógica de negocio y accede a los datos."
+      },
+      {
+        "id": "d",
+        "text": "Es el protocolo que regula la comunicación entre el navegador y el servidor."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-68",
+    "number": 68,
+    "reserve": false,
+    "question": "¿Qué tipo de prueba verifica el comportamiento del software sin conocer su estructura interna?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Prueba de regresión."
+      },
+      {
+        "id": "b",
+        "text": "Prueba de caja negra."
+      },
+      {
+        "id": "c",
+        "text": "Prueba unitaria."
+      },
+      {
+        "id": "d",
+        "text": "Prueba de caja blanca."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-69",
+    "number": 69,
+    "reserve": false,
+    "question": "En el modelo de calidad ISO/IEC 25010, ¿a qué característica pertenece la tolerancia a fallos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Mantenibilidad."
+      },
+      {
+        "id": "b",
+        "text": "Seguridad."
+      },
+      {
+        "id": "c",
+        "text": "Fiabilidad."
+      },
+      {
+        "id": "d",
+        "text": "Usabilidad."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-70",
+    "number": 70,
+    "reserve": false,
+    "question": "¿Qué es la declaración de accesibilidad que deben publicar los organismos del sector público según el Real Decreto 1112/2018, de 7 de septiembre, sobre accesibilidad de los sitios web y aplicaciones para dispositivos móviles del sector público?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Un certificado emitido por una entidad de certificación acreditada que garantiza el cumplimiento total de las WCAG 2.1"
+      },
+      {
+        "id": "b",
+        "text": "Un documento público en el que el organismo informa del grado de cumplimiento de los requisitos de accesibilidad, las partes no accesibles y los mecanismos de contacto y reclamación."
+      },
+      {
+        "id": "c",
+        "text": "Un informe interno de auditoría que no necesita publicarse, sino conservarse para posibles inspecciones."
+      },
+      {
+        "id": "d",
+        "text": "Una declaración voluntaria sin efectos jurídicos que los organismos pueden incluir opcionalmente en sus páginas web."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-71",
+    "number": 71,
+    "reserve": false,
+    "question": "¿Cuál de las siguientes tecnologías de asistencia está principalmente orientada a personas con discapacidad visual para acceder a contenido digital?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Audífonos con cancelación de ruido."
+      },
+      {
+        "id": "b",
+        "text": "Lector de pantalla (screen reader)."
+      },
+      {
+        "id": "c",
+        "text": "Teclado en pantalla (on-screen keyboard)."
+      },
+      {
+        "id": "d",
+        "text": "Sistemas de símbolos y pictogramas."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-72",
+    "number": 72,
+    "reserve": false,
+    "question": "¿Qué significa que un sitio web sea \"accesible\"?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Que el sitio web carga rápidamente y está optimizado para motores de búsqueda."
+      },
+      {
+        "id": "b",
+        "text": "Que el sitio web tiene un diseño atractivo y moderno adaptado a las últimas tendencias visuales."
+      },
+      {
+        "id": "c",
+        "text": "Que cualquier persona puede percibir, entender, navegar e interactuar con el sitio web."
+      },
+      {
+        "id": "d",
+        "text": "Que el sitio web es gratuito y no requiere registro para acceder a sus contenidos."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-73",
+    "number": 73,
+    "reserve": false,
+    "question": "¿Cual de las siguientes bases de datos NoSQL es del tipo bases de datos en grafo?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Neo4j."
+      },
+      {
+        "id": "b",
+        "text": "HBase."
+      },
+      {
+        "id": "c",
+        "text": "BigTable."
+      },
+      {
+        "id": "d",
+        "text": "Cassandra."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-74",
+    "number": 74,
+    "reserve": false,
+    "question": "En un sistema de gestión de memoria virtual por paginación, ¿cuál es la función específica del \"dirty bit\" (bit sucio) en la tabla de páginas?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Indicar si la página contiene errores de paridad o datos corruptos que deben ser saneados por el sistema operativo."
+      },
+      {
+        "id": "b",
+        "text": "Es un indicador de que la página ha sido modificada permitiendo determinar al sistema operativo que su contenido es diferente respecto a la información que existe en el disco."
+      },
+      {
+        "id": "c",
+        "text": "Identificar las páginas que no han sido utilizadas recientemente para que el algoritmo LRU las elimine primero."
+      },
+      {
+        "id": "d",
+        "text": "Determinar si una página tiene permisos de escritura o es de solo lectura para el proceso actual."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-75",
+    "number": 75,
+    "reserve": false,
+    "question": "En el contexto del sistema operativo Linux, ¿qué es un kernel panic?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Un proceso de optimización que acelera el rendimiento del procesador mediante el cierre de tareas secundarias."
+      },
+      {
+        "id": "b",
+        "text": "Una aplicación que se cierra inesperadamente mientras el resto del sistema sigue funcionando con normalidad."
+      },
+      {
+        "id": "c",
+        "text": "Es una función específica del núcleo que obliga al sistema a detenerse y que se invoca cuando se detecta un error crítico de software o hardware."
+      },
+      {
+        "id": "d",
+        "text": "Un mensaje de advertencia que indica que el disco duro está casi lleno y requiere mantenimiento."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-76",
+    "number": 76,
+    "reserve": false,
+    "question": "En el ámbito de las bases de datos multimedia, ¿en qué consiste la técnica denominada CBIR?",
+    "options": [
+      {
+        "id": "a",
+        "text": "En un sistema de recuperación que analiza las características visuales reales de la imagen (colores, texturas o formas) en lugar de depender de metadatos de texto."
+      },
+      {
+        "id": "b",
+        "text": "En un método de compresión que elimina los datos redundantes de un archivo de vídeo para reducir el espacio en disco sin perder resolución."
+      },
+      {
+        "id": "c",
+        "text": "En un protocolo de seguridad que cifra el contenido multimedia para evitar que sea indexado por motores de búsqueda externos."
+      },
+      {
+        "id": "d",
+        "text": "En una técnica de indexación que organiza las imágenes basándose exclusivamente en el nombre del archivo y la fecha de creación en el sistema operativo."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-77",
+    "number": 77,
+    "reserve": false,
+    "question": "En el diseño de bases de datos, ¿qué diferencia principal existe entre un BLOB (Binary Large Object) y un BFILE?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Un BLOB solo permite almacenar archivos de audio mientras que un BFILE es el único formato compatible con archivos de vídeo de alta definición."
+      },
+      {
+        "id": "b",
+        "text": "Los BLOBs son archivos comprimidos automáticamente por el motor de búsqueda mientras que los BFILEs mantienen el tamaño original del archivo sin comprimir."
+      },
+      {
+        "id": "c",
+        "text": "Un BFILE permite realizar transacciones ACID completas (como deshacer cambios) mientras que los BLOBs no admiten el control de transacciones."
+      },
+      {
+        "id": "d",
+        "text": "Un BLOB almacena los datos binarios dentro de la propia base de datos mientras que un BFILE almacena un puntero a un archivo externo ubicado en el sistema operativo."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-78",
+    "number": 78,
+    "reserve": false,
+    "question": "Dentro de un análisis RCM (Mantenimiento Centrado en la Fiabilidad) aplicado a un entorno de infraestructura TIC, ¿cuál es la condición técnica indispensable para que un activo sea candidato a mantenimiento predictivo, en lugar de uno preventivo o correctivo?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Que el componente sea el más económico de la infraestructura para reducir el riesgo financiero en caso de que los sensores fallen."
+      },
+      {
+        "id": "b",
+        "text": "Que el fabricante del hardware haya dejado de ofrecer soporte técnico oficial y ya no existan parches de seguridad."
+      },
+      {
+        "id": "c",
+        "text": "Que el equipo consuma más de 10 kVA de potencia eléctrica de forma constante independientemente de su carga de trabajo."
+      },
+      {
+        "id": "d",
+        "text": "Que el activo presente un intervalo P-F (Fallo Potencial a Fallo Funcional) identificable y monitorizable mediante telemetría."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-79",
+    "number": 79,
+    "reserve": false,
+    "question": "En el contexto del almacenamiento de copias de seguridad, ¿en qué consiste la deduplicación de datos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Un método de compresión que elimina los espacios en blanco dentro de un archivo para reducir su tamaño binario."
+      },
+      {
+        "id": "b",
+        "text": "Un proceso que identifica y elimina bloques o archivos repetidos almacenando una única copia física y reemplazando las duplicadas con punteros lógicos."
+      },
+      {
+        "id": "c",
+        "text": "Una técnica de seguridad que fragmenta los archivos en diferentes discos para evitar que un atacante pueda leer la información completa."
+      },
+      {
+        "id": "d",
+        "text": "Un sistema de replicación que crea dos copias exactas de cada backup en tiempo real para garantizar la alta disponibilidad."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-80",
+    "number": 80,
+    "reserve": false,
+    "question": "Con relación a Ansible, herramienta de automatización para gestionar la configuración de sistemas, ¿cómo se denomina al archivo donde se definen las tareas, configuraciones y el estado deseado de los nodos gestionados mediante formato YAML?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Playbook."
+      },
+      {
+        "id": "b",
+        "text": "Inventory."
+      },
+      {
+        "id": "c",
+        "text": "Role."
+      },
+      {
+        "id": "d",
+        "text": "Module."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-81",
+    "number": 81,
+    "reserve": false,
+    "question": "¿Cómo se denomina el servicio de AWS que proporciona almacenamiento de objetos?",
+    "options": [
+      {
+        "id": "a",
+        "text": "EBS."
+      },
+      {
+        "id": "b",
+        "text": "EFS."
+      },
+      {
+        "id": "c",
+        "text": "S3."
+      },
+      {
+        "id": "d",
+        "text": "Instance Store."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-82",
+    "number": 82,
+    "reserve": false,
+    "question": "En un clúster con cuatro servidores web, el balanceador utiliza el algoritmo Weighted Least Connections (WLC). ¿A qué servidor enviaría la solicitud el balanceador ante una nueva petición?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Servidor A: peso 10, conexiones activas 50."
+      },
+      {
+        "id": "b",
+        "text": "Servidor B: peso 7, conexiones activas 35."
+      },
+      {
+        "id": "c",
+        "text": "Servidor C: peso 5, conexiones activas 20."
+      },
+      {
+        "id": "d",
+        "text": "Servidor D: peso 1, conexiones activas 2."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-83",
+    "number": 83,
+    "reserve": false,
+    "question": "¿Cuál de las siguientes afirmaciones describe adecuadamente una característica del modo passthrough en un balanceador de carga?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Permite que el balanceador distribuya tráfico basándose únicamente en información de red (IP y puertos), sin inspeccionar el contenido de los paquetes."
+      },
+      {
+        "id": "b",
+        "text": "Proporciona capacidad para aplicar reglas avanzadas basadas en URLs, cookies o cabeceras HTTP antes de reenviar el tráfico a los servidores backend."
+      },
+      {
+        "id": "c",
+        "text": "Requiere que el balanceador termine la conexión TLS con el cliente para después establecer una nueva conexión TLS con el servidor backend."
+      },
+      {
+        "id": "d",
+        "text": "Permite que el balanceador modifique el contenido de los paquetes de aplicación para optimizar el rendimiento en servidores con diferente capacidad."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-84",
+    "number": 84,
+    "reserve": false,
+    "question": "¿Qué combinación de tecnologías en Wi-Fi 7 permite utilizar un canal de 320 MHz incluso si una parte del espectro está ocupada por una señal interferente, evitando tener que reducir el ancho de banda a un canal inferior contiguo?",
+    "options": [
+      {
+        "id": "a",
+        "text": "BSS Coloring y Target Wake Time (TWT)."
+      },
+      {
+        "id": "b",
+        "text": "OFDMA y MU-MIMO de 16 flujos."
+      },
+      {
+        "id": "c",
+        "text": "Preamble Puncturing y Multiple Resource Units (MRU)."
+      },
+      {
+        "id": "d",
+        "text": "Multi-Link Operation (MLO) en modo asíncrono."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-85",
+    "number": 85,
+    "reserve": false,
+    "question": "¿Cuál es una diferencia fundamental en seguridad y eficiencia que aporta el protocolo SNMPv3 respecto a versiones anteriores?",
+    "options": [
+      {
+        "id": "a",
+        "text": "La capacidad de realizar consultas de tipo GetBulk."
+      },
+      {
+        "id": "b",
+        "text": "Arquitectura de contadores de 64 bits."
+      },
+      {
+        "id": "c",
+        "text": "El modelo de seguridad USM (User-based Security Model)."
+      },
+      {
+        "id": "d",
+        "text": "Uso exclusivo del protocolo Transport Layer Security (TLS)."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-86",
+    "number": 86,
+    "reserve": false,
+    "question": "El protocolo 802.3x :",
+    "options": [
+      {
+        "id": "a",
+        "text": "Es propietario de Cisco."
+      },
+      {
+        "id": "b",
+        "text": "Opera sobre las bandas de 5 GHz a 20 MHz y 2,4 GHz."
+      },
+      {
+        "id": "c",
+        "text": "Regula el flujo con tramas PAUSE."
+      },
+      {
+        "id": "d",
+        "text": "Especifica un tamaño de trama máximo de 2.346 bytes."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-87",
+    "number": 87,
+    "reserve": false,
+    "question": "LDIF es:",
+    "options": [
+      {
+        "id": "a",
+        "text": "Un estándar para el intercambio de información de un directorio LDAP."
+      },
+      {
+        "id": "b",
+        "text": "Un estándar para la representación del dato independientemente del sistema."
+      },
+      {
+        "id": "c",
+        "text": "Una función SQL para comparar dos valores de tipo fecha."
+      },
+      {
+        "id": "d",
+        "text": "Una petición AD (Active Directory) para exportar/importar objetos de directorio."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-88",
+    "number": 88,
+    "reserve": false,
+    "question": "¿Cuál puede considerarse una defensa efectiva contra la suplantación DHCP?",
+    "options": [
+      {
+        "id": "a",
+        "text": "DHCP Snooping."
+      },
+      {
+        "id": "b",
+        "text": "DHCP Spoofing."
+      },
+      {
+        "id": "c",
+        "text": "LLDP-MED."
+      },
+      {
+        "id": "d",
+        "text": "SONMP."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-89",
+    "number": 89,
+    "reserve": false,
+    "question": "¿Cuál de los siguientes elementos NO pertenece a una arquitectura MPLS (Multiprotocol Label Switching)?",
+    "options": [
+      {
+        "id": "a",
+        "text": "DLCI (Data Link Connection Identifier)."
+      },
+      {
+        "id": "b",
+        "text": "LER (Label Edge Router)."
+      },
+      {
+        "id": "c",
+        "text": "LSR (Label Switch Router)."
+      },
+      {
+        "id": "d",
+        "text": "RSVP-TE (Resource Reservation Protocol - Traffic Engineering)."
+      }
+    ],
+    "correct": null
+  },
+  {
+    "id": "main-90",
+    "number": 90,
+    "reserve": false,
+    "question": "¿Cuál es una de las razones por las que los proveedores de servicios suelen preferir el protocolo IS-IS sobre OSPF en sus núcleos de red?",
+    "options": [
+      {
+        "id": "a",
+        "text": "IS-IS es más rápido al usar un algoritmo distinto al de Dijkstra."
+      },
+      {
+        "id": "b",
+        "text": "OSPF no permite el uso de múltiples áreas, limitando la escalabilidad en redes masivas."
+      },
+      {
+        "id": "c",
+        "text": "IS-IS permite una configuración más sencilla mediante una interfaz gráfica obligatoria."
+      },
+      {
+        "id": "d",
+        "text": "IS-IS corre directamente sobre la capa de enlace (Nivel 2), lo que lo hace más robusto frente a ataques al stack IP."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-91",
+    "number": 91,
+    "reserve": false,
+    "question": "Según el estándar IEEE 802.11, ¿qué técnica de acceso al medio se utiliza para evitar colisiones en redes inalámbricas Wi-Fi?",
+    "options": [
+      {
+        "id": "a",
+        "text": "TDMA (Time Division Multiple Access)."
+      },
+      {
+        "id": "b",
+        "text": "CDMA (Code Division Multiple Access)."
+      },
+      {
+        "id": "c",
+        "text": "CSMA/CD (Carrier Sense Multiple Access with Collision Detection)."
+      },
+      {
+        "id": "d",
+        "text": "CSMA/CA (Carrier Sense Multiple Access with Collision Avoidance)."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-92",
+    "number": 92,
+    "reserve": false,
+    "question": "¿Qué técnica permite combinar múltiples canales Wi-Fi adyacentes para aumentar el ancho de banda disponible?",
+    "options": [
+      {
+        "id": "a",
+        "text": "MIMO Spatial Multiplexing (Multiplexación Espacial MIMO)."
+      },
+      {
+        "id": "b",
+        "text": "Channel Bonding (Agregación de canales)."
+      },
+      {
+        "id": "c",
+        "text": "Frequency Hopping (Salto de frecuencia)."
+      },
+      {
+        "id": "d",
+        "text": "Carrier Aggregation (Agregación de portadoras)."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-93",
+    "number": 93,
+    "reserve": false,
+    "question": "¿Qué protocolo se utiliza para negociar y establecer las asociaciones de seguridad (Security Associations) necesarias en una VPN IPsec?",
+    "options": [
+      {
+        "id": "a",
+        "text": "ESP (Encapsulating Security Payload)."
+      },
+      {
+        "id": "b",
+        "text": "AH (Authentication Header)."
+      },
+      {
+        "id": "c",
+        "text": "IKE (Internet Key Exchange)."
+      },
+      {
+        "id": "d",
+        "text": "SMTP sobre TLS."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "main-94",
+    "number": 94,
+    "reserve": false,
+    "question": "¿Qué mecanismo permite la escalabilidad del enrutamiento en Internet mediante agregación jerárquica de rutas?",
+    "options": [
+      {
+        "id": "a",
+        "text": "NAT"
+      },
+      {
+        "id": "b",
+        "text": "CIDR"
+      },
+      {
+        "id": "c",
+        "text": "ARP"
+      },
+      {
+        "id": "d",
+        "text": "DHCP"
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-95",
+    "number": 95,
+    "reserve": false,
+    "question": "En entornos IoT de baja potencia y ancho de banda limitado, ¿qué protocolo formal permite la transmisión de paquetes IPv6 sobre enlaces de bajo consumo manteniendo interoperabilidad con la arquitectura IP?",
+    "options": [
+      {
+        "id": "a",
+        "text": "MQTT"
+      },
+      {
+        "id": "b",
+        "text": "6LoWPAN"
+      },
+      {
+        "id": "c",
+        "text": "CoAP"
+      },
+      {
+        "id": "d",
+        "text": "AMQP"
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-96",
+    "number": 96,
+    "reserve": false,
+    "question": "En IMS (IP Multimedia Subsystem) para redes NGN convergentes, ¿cuál es el protocolo principal utilizado para la señalización y control de sesiones multimedia dentro de la red?",
+    "options": [
+      {
+        "id": "a",
+        "text": "H.323"
+      },
+      {
+        "id": "b",
+        "text": "MGCP (Media Gateway Control Protocol)."
+      },
+      {
+        "id": "c",
+        "text": "SCCP (Signaling Connection Control Part)."
+      },
+      {
+        "id": "d",
+        "text": "SIP (Session Initiation Protocol)."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-97",
+    "number": 97,
+    "reserve": false,
+    "question": "En una arquitectura IMS, ¿para qué se utiliza el protocolo Diameter?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Para funciones AAA (Authentication, Authorization and Accounting)."
+      },
+      {
+        "id": "b",
+        "text": "Para cifrar túneles VPN entre redes."
+      },
+      {
+        "id": "c",
+        "text": "Para transportar audio y vídeo en tiempo real."
+      },
+      {
+        "id": "d",
+        "text": "Para compresión de video estándar."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "main-98",
+    "number": 98,
+    "reserve": false,
+    "question": "¿Qué es el geofencing?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Una tecnología que permite bloquear automáticamente el acceso a aplicaciones móviles cuando un dispositivo se encuentra fuera del país de origen del usuario."
+      },
+      {
+        "id": "b",
+        "text": "Una tecnología que utiliza la triangulación de redes Wi-Fi para medir la densidad de usuarios dentro de un área y ajustar automáticamente la intensidad de la señal móvil."
+      },
+      {
+        "id": "c",
+        "text": "Un algoritmo de inteligencia artificial que predice la ubicación futura de los usuarios y ajusta automáticamente la publicidad en tiempo real."
+      },
+      {
+        "id": "d",
+        "text": "Una tecnología que, mediante la geolocalización GPS de los dispositivos móviles, permite a los usuarios recibir notificaciones cuando entran, salen o permanecen en un área geográfica específica."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "main-99",
+    "number": 99,
+    "reserve": false,
+    "question": "En la gestión de la Calidad de Servicio (QoS) para comunicaciones en tiempo real, el parámetro denominado \"jitter\" se define como:",
+    "options": [
+      {
+        "id": "a",
+        "text": "El retardo total de extremo a extremo, incluyendo el procesamiento y la propagación."
+      },
+      {
+        "id": "b",
+        "text": "La variabilidad del retardo de los paquetes durante la transmisión."
+      },
+      {
+        "id": "c",
+        "text": "El porcentaje de paquetes que se pierden en la red debido a la congestión de los enrutadores."
+      },
+      {
+        "id": "d",
+        "text": "La cantidad máxima de información que puede ser transmitida por un canal en un segundo."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "main-100",
+    "number": 100,
+    "reserve": false,
+    "question": "¿Qué práctica puede considerarse como la óptima para evitar degradación por congestión cuando hay mezcla de tráfico (datos + vídeo) en un mismo enlace WAN?",
+    "options": [
+      {
+        "id": "a",
+        "text": "QoS con clasificación/marcado/colas + shaping/policing donde aplique."
+      },
+      {
+        "id": "b",
+        "text": "Usar hubs en vez de switches."
+      },
+      {
+        "id": "c",
+        "text": "Desactivar el cifrado SRTP."
+      },
+      {
+        "id": "d",
+        "text": "Eliminar todas las colas y usar FIFO."
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "reserve-1",
+    "number": 1,
+    "reserve": true,
+    "question": "En la Decisión (UE) 2022/2481 del Parlamento Europeo y del Consejo de 14 de diciembre de 2022 por la que se establece el programa estratégico de la Década Digital para 2030, se define \"unicornio\" como una empresa que reúne una serie de requisitos acumulativos. ¿Cuál de las siguientes opciones describe correctamente dicha definición?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Una empresa de base tecnológica fundada en la Unión Europea con posterioridad a 1990 cuya oferta pública inicial o cuyo precio de venta supera los 500 millones de euros."
+      },
+      {
+        "id": "b",
+        "text": "Una empresa de base tecnológica fundada con posterioridad a 1990 cuya oferta pública inicial o cuyo precio de venta supera los 1.000 millones de dólares estadounidenses, o valorada en esa cifra en la última ronda de financiación privada."
+      },
+      {
+        "id": "c",
+        "text": "Una empresa de base tecnológica fundada en la Unión Europea con posterioridad a 2000 cuya capitalización bursátil supera los 1.000 millones de euros en mercados regulados europeos."
+      },
+      {
+        "id": "d",
+        "text": "Una empresa de base tecnológica fundada con posterioridad a 1980 cuya oferta pública inicial o cuyo precio de venta supera los 1.000 millones de dólares estadounidenses."
+      }
+    ],
+    "correct": "b"
+  },
+  {
+    "id": "reserve-2",
+    "number": 2,
+    "reserve": true,
+    "question": "¿Cuál de los siguientes requisitos deben cumplir los Órganos de Auditoría Técnica del ENS del Sector Público?",
+    "options": [
+      {
+        "id": "a",
+        "text": "El OAT del Sector Público debe tener una experiencia demostrable de, al menos, cuatro años en la realización de forma regular de auditorías, evaluaciones o inspecciones relacionadas con sistemas de información y su seguridad."
+      },
+      {
+        "id": "b",
+        "text": "El OAT del Sector Público debe asegurarse de que su organización y personal involucrado mantiene las preceptivas condiciones de imparcialidad e independencia respecto de la entidad auditada, de conformidad con lo exigido en la ITS de Auditoría, en la ITS de Conformidad con el ENS y la ISO/IEC 17035, evitando los conflictos de intereses."
+      },
+      {
+        "id": "c",
+        "text": "El OAT del Sector Público debe tener una experiencia demostrable de, al menos, cinco años en la realización de forma regular de auditorías, evaluaciones o inspecciones relacionadas con sistemas de información y su seguridad."
+      },
+      {
+        "id": "d",
+        "text": "El OAT del Sector Público debe asegurarse de que su organización y personal involucrado mantiene las preceptivas condiciones de imparcialidad e independencia respecto de la entidad auditada, de conformidad con lo exigido en la ITS de Auditoría, en la ITS de Conformidad con el ENS y la ISO/IEC 17065, evitando los conflictos de intereses."
+      }
+    ],
+    "correct": "d"
+  },
+  {
+    "id": "reserve-3",
+    "number": 3,
+    "reserve": true,
+    "question": "¿Cuál de los siguientes es un corpus de audio y transcripciones utilizado principalmente para entrenar y evaluar sistemas de reconocimiento automático de voz?",
+    "options": [
+      {
+        "id": "a",
+        "text": "TED-LIUM 3"
+      },
+      {
+        "id": "b",
+        "text": "UNBIS"
+      },
+      {
+        "id": "c",
+        "text": "AAT"
+      },
+      {
+        "id": "d",
+        "text": "MeSH"
+      }
+    ],
+    "correct": "a"
+  },
+  {
+    "id": "reserve-4",
+    "number": 4,
+    "reserve": true,
+    "question": "En el marco de la monitorización segura en AWS, según la guía CCN-STIC 887G (Guía de Configuración segura para monitorización y gestión en AWS), una organización necesita implementar un sistema que no solo registre las llamadas a la API (auditoría), sino que también detecte actividades maliciosas mediante aprendizaje automático y centralice todos los hallazgos de seguridad en un único panel de control. ¿Qué combinación de servicios de AWS define correctamente estas funciones?",
+    "options": [
+      {
+        "id": "a",
+        "text": "AWS CloudTrail para la detección de amenazas, Amazon CloudWatch para el panel de control centralizado y AWS Security Hub para el registro de llamadas a la API."
+      },
+      {
+        "id": "b",
+        "text": "Amazon CloudWatch para el registro de auditoría de API, Amazon GuardDuty para la monitorización de métricas de rendimiento y AWS Security Hub para la detección de amenazas."
+      },
+      {
+        "id": "c",
+        "text": "AWS CloudTrail para el registro de actividad de la cuenta, Amazon GuardDuty para la detección inteligente de amenazas y AWS Security Hub como agregador central de hallazgos de seguridad."
+      },
+      {
+        "id": "d",
+        "text": "Amazon GuardDuty para la gestión de logs de sistema, AWS CloudTrail para la detección de intrusiones en la red y Amazon CloudWatch para la centralización de alertas de cumplimiento."
+      }
+    ],
+    "correct": "c"
+  },
+  {
+    "id": "reserve-5",
+    "number": 5,
+    "reserve": true,
+    "question": "Según la guía CCN‑STIC 140 (Taxonomía de productos STIC), ¿qué tipo de productos se describen específicamente en el Anexo A.1 de esta guía?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Dispositivos para la configuración de routers empresariales."
+      },
+      {
+        "id": "b",
+        "text": "Dispositivos de control de acceso a red."
+      },
+      {
+        "id": "c",
+        "text": "Dispositivos para la gestión de parches de seguridad."
+      },
+      {
+        "id": "d",
+        "text": "Dispositivos para auditoría de bases de datos."
+      }
+    ],
+    "correct": "b"
+  }
+]
