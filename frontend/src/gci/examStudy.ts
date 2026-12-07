@@ -1,5 +1,6 @@
 import rawQuestions from "./officialExam.json";
 import { BLOCKS, TOPICS, blockForTopic, sourcesForTopic, topicBySlug, type GciSource } from "./content";
+import { OPTION_NOTES } from "./optionNotes";
 
 export type ExamOptionId = "a" | "b" | "c" | "d";
 
@@ -171,21 +172,17 @@ const RESERVE_STUDY_FACTS: Record<number, string> = {
   5: "L'annex A.1 de la CCN-STIC 140 classifica productes de control d'accés a xarxa, no eines de pedaços, bases de dades o configuració de routers.",
 };
 
-function studyFactFor(question: StudyQuestion) {
+export function studyFactFor(question: StudyQuestion) {
   return question.reserve ? RESERVE_STUDY_FACTS[question.number] : MAIN_STUDY_FACTS[question.number];
 }
 
+/** Per què aquesta opció és (o no és) la bona. */
 export function explanationFor(question: StudyQuestion, option: { id: ExamOptionId; text: string }) {
-  const topic = topicBySlug(question.topicSlug)!;
+  const note = OPTION_NOTES[question.id]?.[option.id];
+  if (note) return note.replace(/^Correcta:\s*/, "");
   const fact = studyFactFor(question);
-  if (!question.correct) {
-    return `La pregunta va quedar anul·lada a la plantilla definitiva. No es pot considerar cap opció com a resposta oficial única. ${fact} Convé contrastar l'opció ${option.id.toUpperCase()} amb ${topic.title.toLowerCase()}.`;
-  }
-  const correctText = question.options.find((item) => item.id === question.correct)!.text;
-  if (option.id === question.correct) {
-    return `És la resposta de la plantilla oficial. ${fact}`;
-  }
-  return `Aquesta opció afirma «${option.text}», però no s'ajusta a la distinció aplicable. ${fact} Per això la resposta que resol l'enunciat és «${correctText}».`;
+  if (!question.correct) return `La pregunta va quedar anul·lada a la plantilla definitiva. ${fact}`;
+  return option.id === question.correct ? `És la resposta de la plantilla oficial. ${fact}` : `No és la resposta de la plantilla oficial (la correcta és la ${question.correct.toUpperCase()}). ${fact}`;
 }
 
 export function studyGuideFor(question: StudyQuestion) {
@@ -195,86 +192,4 @@ export function studyGuideFor(question: StudyQuestion) {
     points: topic.subtopics.slice(0, 5),
     sources: sourcesForTopic(topic),
   };
-}
-
-export const STUDY_DOCUMENTS = [
-  {
-    id: "constitucio",
-    title: "Constitució espanyola",
-    status: "Programa oficial",
-    url: "https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229",
-    description: "Corona, drets fonamentals, Corts, Govern, Tribunal Constitucional i organització territorial.",
-    focus: ["Articles 53, 62, 68, 97 i 155", "Drets amb tutela preferent i recurs d'empara", "Relacions entre el Govern i les Corts"],
-    topicSlugs: ["b1-t1", "b1-t2", "b1-t3"],
-  },
-  {
-    id: "estatut",
-    title: "Estatut d'autonomia de Catalunya",
-    status: "Complementari",
-    url: "https://www.boe.es/buscar/act.php?id=BOE-A-2006-13087",
-    description: "Marc institucional i competencial de Catalunya. És útil com a cultura administrativa, però no figura com a epígraf propi del programa estatal GSI 2026.",
-    focus: ["Drets, deures i principis rectors", "Institucions de la Generalitat", "Competències i relacions amb l'Estat"],
-    topicSlugs: [],
-  },
-  {
-    id: "transparencia",
-    title: "Llei 19/2013 de transparència",
-    status: "Programa oficial",
-    url: "https://www.boe.es/buscar/act.php?id=BOE-A-2013-12887",
-    description: "Publicitat activa, dret d'accés, límits, tramitació i bon govern.",
-    focus: ["Absència d'obligació de motivar la sol·licitud", "Terminis de resolució", "Silenci administratiu desestimatori"],
-    topicSlugs: ["b1-t4"],
-  },
-  {
-    id: "igualtat",
-    title: "Igualtat i drets LGTBI",
-    status: "Programa oficial",
-    url: "https://www.boe.es/buscar/act.php?id=BOE-A-2007-6115",
-    secondaryUrl: "https://www.boe.es/buscar/act.php?id=BOE-A-2023-5366",
-    description: "LO 3/2007 i Llei 4/2023: plans d'igualtat, no-discriminació i rectificació registral.",
-    focus: ["Llindar de 50 persones treballadores", "Igualtat efectiva", "Autodeterminació registral a partir dels 16 anys"],
-    topicSlugs: ["b1-t5"],
-  },
-  {
-    id: "identitat-dades",
-    title: "eIDAS, RGPD i drets digitals",
-    status: "Programa oficial",
-    url: "https://eur-lex.europa.eu/eli/reg/2014/910/oj",
-    secondaryUrl: "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
-    description: "Signatura qualificada, serveis de confiança, pseudonimització, bretxes i protecció de dades.",
-    focus: ["Efectes de la signatura electrònica qualificada", "Notificació de bretxes en 72 hores", "Pseudonimització i reidentificació"],
-    topicSlugs: ["b1-t6", "b1-t7"],
-  },
-  {
-    id: "procediment",
-    title: "Llei 39/2015 del procediment administratiu",
-    status: "Programa oficial",
-    url: "https://www.boe.es/buscar/act.php?id=BOE-A-2015-10565",
-    description: "Terminis, silenci, notificacions, tramitació i procediment sancionador.",
-    focus: ["Termini supletori de tres mesos", "Límit general de sis mesos", "Reduccions per reconeixement i pagament voluntari"],
-    topicSlugs: ["b1-t8"],
-  },
-  {
-    id: "ens",
-    title: "ENS i administració digital",
-    status: "Programa oficial",
-    url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-7191",
-    secondaryUrl: "https://www.ccn-cert.cni.es/guias/guias-series-ccn-stic/800-guia-esquema-nacional-de-seguridad.html",
-    description: "Reial decret 311/2022, guies CCN-STIC, serveis transversals, FIRe i gestió d'incidents.",
-    focus: ["Mesures organitzatives, operacionals i de protecció", "Criptografia i auditoria", "Serveis comuns i cicle de vida dels ciberincidents"],
-    topicSlugs: ["b1-t9", "b1-t10", "b2-t11", "b2-t13"],
-  },
-  {
-    id: "accessibilitat",
-    title: "Accessibilitat del sector públic",
-    status: "Programa oficial",
-    url: "https://www.boe.es/buscar/act.php?id=BOE-A-2018-12699",
-    description: "Reial decret 1112/2018, declaració d'accessibilitat, mecanismes de contacte i tecnologies de suport.",
-    focus: ["Contingut de la declaració", "Perceptible, operable, comprensible i robust", "Lectors de pantalla i alternatives"],
-    topicSlugs: ["b3-t14"],
-  },
-] as const;
-
-export function questionCountForDocument(topicSlugs: readonly string[]) {
-  return OFFICIAL_QUESTIONS.filter((question) => topicSlugs.includes(question.topicSlug)).length;
 }

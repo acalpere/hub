@@ -183,7 +183,7 @@ export function Conversation({ turns, busy, error, onSave }: { turns: Turn[]; bu
 }
 
 // Conversa amb el tutor dins d'una finestra o d'una pàgina: es pregunta escrivint o amb la veu.
-export function TutorChat({ placeholder = "Pregunta el que vulguis…", ...options }: TutorOptions & { placeholder?: string }) {
+export function TutorChat({ placeholder = "Pregunta el que vulguis…", starters = [], ...options }: TutorOptions & { placeholder?: string; starters?: string[] }) {
   const chat = useTutor(options);
   const [text, setText] = useState("");
   const voice = useDictation((said) => setText((t) => `${t} ${said}`.trim()), chat.setError);
@@ -197,6 +197,9 @@ export function TutorChat({ placeholder = "Pregunta el que vulguis…", ...optio
   return (
     <div className="chat">
       <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} />
+      {!chat.turns.length && !chat.busy && starters.length > 0 && <div className="chat-starters">
+        {starters.map((starter) => <button key={starter} type="button" onClick={() => chat.ask(starter)}>{starter}</button>)}
+      </div>}
       <form className="concept-form" onSubmit={send}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label="La teva pregunta" maxLength={600} enterKeyHint="send" />
         {voice.supported && <MicButton listening={voice.listening} onClick={voice.toggle} />}

@@ -7,13 +7,14 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "predev": "node ../scripts/sync-poemes-ui.mjs && node ../scripts/sync-gci-knowledge.mjs",
+    "predev": "node ../scripts/sync-poemes-ui.mjs && node ../scripts/sync-gci-knowledge.mjs && node ../scripts/fetch-gci-normes.mjs",
     "dev": "vite",
-    "prebuild": "node ../scripts/sync-poemes-ui.mjs && node ../scripts/sync-gci-knowledge.mjs",
+    "prebuild": "node ../scripts/sync-poemes-ui.mjs && node ../scripts/sync-gci-knowledge.mjs && node ../scripts/fetch-gci-normes.mjs",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gci:normes": "node ../scripts/fetch-gci-normes.mjs --force"
   },
   "dependencies": {
     "hunspell-asm": "^4.0.2",

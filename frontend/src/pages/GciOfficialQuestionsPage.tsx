@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { LawRefButtons } from "../components/GciLawViewer";
 import { TutorChat } from "../components/TutorChat";
-import { OFFICIAL_QUESTIONS, QUESTIONS_BY_TOPIC, explanationFor, studyGuideFor, type ExamOptionId, type StudyQuestion } from "../gci/examStudy";
+import { OFFICIAL_QUESTIONS, QUESTIONS_BY_TOPIC, explanationFor, studyFactFor, studyGuideFor, type ExamOptionId, type StudyQuestion } from "../gci/examStudy";
+import { QUESTION_REFS } from "../gci/normes";
 
 type Attempt = { selected?: ExamOptionId; revealed?: boolean };
 type Attempts = Record<string, Attempt>;
@@ -14,6 +16,11 @@ function loadAttempts(): Attempts {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; }
 }
 
+function tutorContext(question: StudyQuestion, selected?: ExamOptionId) {
+  const options = question.options.map((option) => `${option.id}) ${option.text}\n   → ${explanationFor(question, option)}`).join("\n");
+  return `Pregunta oficial GSI 2026 (${question.reserve ? "reserva" : "núm."} ${question.number}): ${question.question}\n${options}\nResposta oficial: ${question.correct?.toUpperCase() ?? "ANUL·LADA"}${selected ? `. L'opositor ha marcat la ${selected.toUpperCase()}.` : ""}\nClau: ${studyFactFor(question)}`;
+}
+
 function QuestionCard({ question, attempt, onChange, onReset }: {
   question: StudyQuestion;
   attempt: Attempt;
@@ -21,6 +28,7 @@ function QuestionCard({ question, attempt, onChange, onReset }: {
   onReset: () => void;
 }) {
   const guide = studyGuideFor(question);
+  const refs = QUESTION_REFS[question.id] ?? [];
   const revealed = Boolean(attempt.revealed);
   const isCorrect = Boolean(question.correct && attempt.selected === question.correct);
   const label = question.reserve ? `Reserva ${question.number}` : `Pregunta ${question.number}`;
@@ -50,16 +58,19 @@ function QuestionCard({ question, attempt, onChange, onReset }: {
         {!question.correct ? "Aquesta pregunta va ser anul·lada i no puntua." : isCorrect ? "Resposta correcta." : `Resposta incorrecta. La correcta és la ${question.correct.toUpperCase()}.`}
       </div>
       <section className="gci-study-note">
-        <h4>Per estudiar-ho bé</h4>
-        <p>{guide.summary}</p>
-        <ul>{guide.points.map((point) => <li key={point}>{point}</li>)}</ul>
+        <h4>La clau</h4>
+        <p>{studyFactFor(question)}</p>
+        {refs.length > 0 && <>
+          <h4>Llegeix-ho a la norma</h4>
+          <LawRefButtons refs={refs} />
+        </>}
         <div className="gci-study-actions">
           <Link to={`/gci/temari/${question.topicSlug}`}>Obre el tema complet</Link>
           {guide.sources.slice(0, 2).map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title} ↗</a>)}
           <button type="button" className="link" onClick={onReset}>Torna-ho a provar</button>
         </div>
-        <details className="gci-deep-dive"><summary>Aprofundeix amb el tutor</summary>
-          <TutorChat mode="gci" service={question.topicLabel} concept={`${question.question}\n${question.options.map((option) => `${option.id}) ${option.text}`).join("\n")}\nResposta oficial: ${question.correct?.toUpperCase() ?? "ANUL·LADA"}`} autoStart={false} placeholder="Pregunta per què una opció és correcta o incorrecta…" />
+        <details className="gci-deep-dive"><summary>Aprofundeix amb l'assistent</summary>
+          <TutorChat mode="gci" service={question.topicLabel} concept={tutorContext(question, attempt.selected)} autoStart={false} placeholder="Pregunta per què una opció és bona o dolenta, demana exemples o un esquema…" />
         </details>
       </section>
     </>}
@@ -110,10 +121,11 @@ export function GciOfficialQuestions() {
     {view === "exam" ? <div className="gci-question-list">
       {filtered.map((question) => <QuestionCard key={question.id} question={question} attempt={attempts[question.id] || {}} onChange={(attempt) => update(question, attempt)} onReset={() => reset(question)} />)}
     </div> : <div className="gci-question-groups">
-      {QUESTIONS_BY_TOPIC.map(({ topic, block, questions }) => {
+      {QUESTIONS_BY_TOPIC.map(({ topic, block, questions }, index) => {
         const visible = questions.filter((question) => filtered.some((item) => item.id === question.id));
         if (!visible.length) return null;
-        return <section key={topic.slug} className="gci-question-group"><h2>Bloc {block.number} · Tema {topic.number} · {topic.title}</h2><p>{topic.summary}</p>
+        const firstOfBlock = QUESTIONS_BY_TOPIC.findIndex((group) => group.block.number === block.number && group.questions.some((question) => filtered.some((item) => item.id === question.id))) === index;
+        return <section key={topic.slug} className="gci-question-group">{firstOfBlock && <p className="gci-block-label">Bloc {block.number} · {block.title}</p>}<h2>Tema {block.number}.{topic.number} · {topic.title} <small>{visible.length} {visible.length === 1 ? "pregunta" : "preguntes"}</small></h2><p>{topic.summary}</p>
           {visible.map((question) => <QuestionCard key={question.id} question={question} attempt={attempts[question.id] || {}} onChange={(attempt) => update(question, attempt)} onReset={() => reset(question)} />)}
         </section>;
       })}

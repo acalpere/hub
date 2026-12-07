@@ -1539,3 +1539,243 @@ body::before, body::after { inset: 0 0 auto 0; height: 100lvh; }
 .spell-rep-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; display: grid; gap: 0.7rem; align-content: start; }
 .spell-where { font-size: 0.78rem; color: var(--muted); }
 .spell-rep-list .spell { margin: 0.2rem 0 0; }
+
+/* ───────── GCI · oposicions GSI: paleta, finestra de normativa i assistent ─────────
+   Variables pròpies; en clar es manté el to blau verdós original, en fosc una paleta càlida
+   (or, coure, rosa empolsinat, blau pissarra i pruna) que lliga amb el fons marró. */
+:root {
+  --g-accent: #087f8c; --g-accent-2: #086c77; --g-ink: #1f1d1a; --g-soft: color-mix(in srgb, var(--card) 90%, #28b4b8);
+  --g-surface: var(--card); --g-surface-2: color-mix(in srgb, var(--bg) 72%, var(--card)); --g-line: var(--rule);
+  --g-ok: #358553; --g-ok-bg: #e2f2e6; --g-ok-ink: #236a3d;
+  --g-bad: #b84747; --g-bad-bg: #f9e3e1; --g-bad-ink: #9c2929;
+  --g-void: #a27519; --g-void-bg: #f6ecd2;
+  --g-sel: #087f8c; --g-sel-bg: color-mix(in srgb, #28b4b8 8%, var(--card));
+  --g-t0: #087f8c; --g-t1: #7a2e2e; --g-t2: #4a5f8a; --g-t3: #7a4f8a; --g-t4: #a0612e;
+  --g-mark: #f6e3a1;
+}
+:root[data-theme="dark"] {
+  --g-accent: #e3b46c; --g-accent-2: #d9a35a; --g-ink: #f3e6d0;
+  --g-surface: linear-gradient(165deg, #231912 0%, #1b140e 100%); --g-surface-2: #201711; --g-line: #3b2c1f;
+  --g-soft: linear-gradient(120deg, #2a1d13 0%, #1e1610 60%, #22181a 100%);
+  --g-ok: #8fb5d9; --g-ok-bg: rgba(143, 181, 217, 0.12); --g-ok-ink: #b5d0ec;
+  --g-bad: #d98a7c; --g-bad-bg: rgba(217, 138, 124, 0.12); --g-bad-ink: #efb3a6;
+  --g-void: #b79ad1; --g-void-bg: rgba(183, 154, 209, 0.12);
+  --g-sel: #e3b46c; --g-sel-bg: rgba(227, 180, 108, 0.1);
+  --g-t0: #e3b46c; --g-t1: #d98a7c; --g-t2: #8fb5d9; --g-t3: #b79ad1; --g-t4: #d0925f;
+  --g-mark: rgba(227, 180, 108, 0.38);
+}
+
+/* Amplada comuna: les molles, el contingut i el botó «?» queden alineats a la mateixa vora. */
+.gci-shell { --gci-w: 58rem; }
+.gci-shell:has(.gci-official-questions) { --gci-w: 64rem; }
+.gci-shell:has(.gci-topic) { --gci-w: 50rem; }
+.gci-shell > .gci-crumbs, .gci-shell > .aws.gci { max-width: var(--gci-w); }
+.gci-shell .aws-fab-dock { max-width: var(--gci-w); }
+.gci-fab { background: var(--g-accent); color: #1a120b; }
+:root[data-theme="dark"] .gci-fab { background: linear-gradient(145deg, #e8bd78, #c98f4e); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 230, 190, 0.15) inset; }
+
+/* Logo i capçaleres */
+.gci-logo > span { border-color: var(--g-accent); color: var(--g-accent); }
+.gci-hero, .gci-test-hero { border-left: 0; border-radius: 16px; background: var(--g-soft); position: relative; overflow: hidden; }
+.gci-hero::before, .gci-test-hero::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(180deg, var(--g-t0), var(--g-t1) 55%, var(--g-t3)); }
+:root[data-theme="dark"] .gci-hero, :root[data-theme="dark"] .gci-test-hero { border: 1px solid var(--g-line); box-shadow: 0 18px 40px -30px rgba(0, 0, 0, 0.9); }
+.gci-score { background: var(--g-surface); border-color: var(--g-line); }
+.gci-score strong { color: var(--g-accent); }
+.gci-question-number, .gci-option-line strong, .gci-source-card small, .gci-exam-card small, .gci-deep-dive summary, .gci-case-card summary { color: var(--g-accent); }
+.gci-question-group > h2, .gci-study-note h4, .gci-case-card h3 { color: var(--g-accent-2); }
+.gci-question-group > h2 small { margin-left: 0.4rem; color: var(--muted); font: 500 0.78rem var(--sans); }
+.gci-block-label { margin: 2.8rem 0 -1.4rem; color: var(--g-t2); font: 700 0.74rem/1.2 var(--sans); letter-spacing: 0.09em; text-transform: uppercase; }
+.gci-links a:hover, .gci-source-card a:hover, .gci-exam-card a:hover, .gci-option:hover { border-color: var(--g-accent); }
+.gci-notice { border-left-color: var(--g-accent); }
+.gci-question-topic:hover { color: var(--g-accent); }
+
+/* Rajoles de la portada: cada secció amb el seu to, sempre amb text llegible */
+.gci .tile-topics .tile-icon, .gci .tile-sources .tile-icon, .gci .tile-exams .tile-icon, .gci .tile-test .tile-icon, .gci .tile-docs .tile-icon { color: var(--g-accent); }
+:root[data-theme="dark"] .gci .tile { --tone: var(--g-t0); background: linear-gradient(150deg, color-mix(in srgb, var(--tone) 13%, #1b140e) 0%, #18110c 100%); border-color: color-mix(in srgb, var(--tone) 22%, #2c2017); color: var(--fg); }
+:root[data-theme="dark"] .gci .tile strong { color: #f6ead6; }
+:root[data-theme="dark"] .gci .tile span { color: color-mix(in srgb, var(--fg) 66%, transparent); }
+:root[data-theme="dark"] .gci .tile .tile-icon { --tint: color-mix(in srgb, var(--tone) 20%, #1b140e); color: var(--tone); }
+:root[data-theme="dark"] .gci .tile .tile-count { --tint: color-mix(in srgb, var(--tone) 22%, #1b140e); color: var(--tone); }
+:root[data-theme="dark"] .gci .tile:hover, :root[data-theme="dark"] .gci .tile:focus-visible { border-color: color-mix(in srgb, var(--tone) 55%, transparent); box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.9); }
+:root[data-theme="dark"] .gci .tile:hover .tile-icon { background: var(--tone); color: #1a120b; }
+:root[data-theme="dark"] .gci .tile-topics { --tone: var(--g-t0); }
+:root[data-theme="dark"] .gci .tile-test { --tone: var(--g-t2); }
+:root[data-theme="dark"] .gci .tile-docs { --tone: var(--g-t3); }
+:root[data-theme="dark"] .gci .tile-sources { --tone: var(--g-t4); }
+:root[data-theme="dark"] .gci .tile-exams { --tone: var(--g-t1); }
+:root[data-theme="dark"] .gci .tile-quiz { --tone: #c9b48a; }
+:root[data-theme="dark"] .gci .tile-drawer { --tone: #a7a0c9; }
+
+/* Test oficial */
+.gci-test-tools { border-color: var(--g-line); }
+:root[data-theme="dark"] .gci-test-tools { background: rgba(22, 16, 11, 0.9); box-shadow: 0 12px 26px -22px rgba(0, 0, 0, 0.9); }
+.gci-view-switch { border-color: var(--g-line); background: var(--g-surface-2); }
+.gci-view-switch button[aria-pressed="true"] { background: var(--g-accent); color: #fff; }
+:root[data-theme="dark"] .gci-view-switch button[aria-pressed="true"] { color: #1a120b; }
+.gci-question-card, .gci-document-card, .gci-case-card, .gci-links a, .gci-source-card a, .gci-exam-card a { background: var(--g-surface); border-color: var(--g-line); }
+:root[data-theme="dark"] .gci-question-card { box-shadow: 0 18px 36px -30px rgba(0, 0, 0, 0.95); }
+:root[data-theme="dark"] .gci-question-card h3 { color: #f6ead6; }
+.gci-option { border-color: var(--g-line); }
+:root[data-theme="dark"] .gci-option { background: rgba(255, 240, 215, 0.02); }
+.gci-option.selected { border-color: var(--g-sel); background: var(--g-sel-bg); }
+.gci-option.correct { border-color: var(--g-ok); background: var(--g-ok-bg); }
+.gci-option.wrong { border-color: var(--g-bad); background: var(--g-bad-bg); }
+.gci-option.correct .gci-option-line strong { color: var(--g-ok-ink); }
+.gci-option.wrong .gci-option-line strong { color: var(--g-bad-ink); }
+.gci-option.correct .gci-option-explanation b { color: var(--g-ok-ink); }
+.gci-option.wrong .gci-option-explanation b { color: var(--g-bad-ink); }
+.gci-option-line input { accent-color: var(--g-accent); }
+.gci-option-explanation { color: color-mix(in srgb, var(--fg) 82%, transparent); }
+.gci-result { border-left-color: var(--g-ok); background: var(--g-ok-bg); color: var(--g-ok-ink); }
+.gci-result.bad { border-left-color: var(--g-bad); background: var(--g-bad-bg); color: var(--g-bad-ink); }
+.gci-result.annulled { border-left-color: var(--g-void); background: var(--g-void-bg); color: var(--g-void); }
+.gci-study-note { background: var(--g-surface-2); border: 1px solid var(--g-line); }
+:root[data-theme="dark"] .gci-study-note { background: linear-gradient(160deg, #1f1712, #1a1310); }
+.gci-study-note h4 { margin-top: 0.2rem; font: 700 0.76rem/1.3 var(--sans); letter-spacing: 0.07em; text-transform: uppercase; }
+.gci-study-note h4 + p { margin-bottom: 0.9rem; }
+.gci-deep-dive { border-top-color: var(--g-line); }
+:root[data-theme="dark"] .gci .quiz-cta { border-color: var(--g-accent); color: var(--g-accent); background: rgba(227, 180, 108, 0.07); }
+:root[data-theme="dark"] .gci .quiz-cta:hover { background: var(--g-accent); color: #1a120b; }
+:root[data-theme="dark"] .gci .quiz-cta:disabled { opacity: 0.45; }
+
+/* Botons d'article */
+.law-refs { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0.2rem 0 0.9rem; }
+.law-ref-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.law-ref-name { margin-right: 0.15rem; color: var(--muted); font: 700 0.78rem var(--sans); }
+button.law-chip { padding: 0.28rem 0.7rem; border: 1px solid color-mix(in srgb, var(--g-t2) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--g-t2) 12%, transparent); color: var(--g-t2); font-size: 0.8rem; font-weight: 600; }
+button.law-chip::before { content: "§ "; opacity: 0.7; }
+button.law-chip:hover { background: var(--g-t2); color: #fff; filter: none; }
+:root[data-theme="dark"] button.law-chip:hover { color: #141c26; }
+button.law-chip.all { border-style: dashed; }
+button.law-chip.all::before { content: ""; }
+
+/* Pàgina de documentació */
+.gci-docs-h { margin-top: 2.6rem; }
+.gci-docs-note { margin: -0.2rem 0 0.4rem; }
+.gci-document-grid.single { grid-template-columns: minmax(0, 1fr); }
+.gci-document-card { --tone: var(--g-t0); border-top: 3px solid color-mix(in srgb, var(--tone) 70%, transparent); }
+.gci-document-card.tone-1 { --tone: var(--g-t2); } .gci-document-card.tone-2 { --tone: var(--g-t3); } .gci-document-card.tone-3 { --tone: var(--g-t1); } .gci-document-card.tone-4 { --tone: var(--g-t4); }
+.gci-document-card header { color: var(--tone); }
+.gci-document-card h2 { font-size: 1.12rem; line-height: 1.35; }
+.gci-document-actions { align-items: center; }
+button.gci-read { padding: 0.4rem 0.95rem; border: 1px solid var(--tone); border-radius: 999px; background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); font-weight: 700; }
+button.gci-read:hover { background: var(--tone); color: #fff; filter: none; }
+:root[data-theme="dark"] button.gci-read:hover { color: #1a120b; }
+.gci-law-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0.6rem 1.4rem; }
+.gci-law-group h3 { margin: 1rem 0 0.4rem; color: var(--g-accent-2); font: 700 0.78rem/1.3 var(--sans); letter-spacing: 0.07em; text-transform: uppercase; }
+.gci-law-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+button.gci-law-link { display: flex; gap: 0.7rem; align-items: baseline; width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--g-line); border-radius: 10px; background: var(--g-surface); color: var(--fg); text-align: left; font-weight: 400; }
+button.gci-law-link b { flex: none; min-width: 6.2rem; color: var(--g-accent); font-size: 0.8rem; }
+button.gci-law-link span { font-family: var(--serif); font-size: 0.95rem; line-height: 1.35; }
+button.gci-law-link:hover { border-color: var(--g-accent); filter: none; }
+
+/* Finestra de normativa */
+.law-backdrop { padding: 1.2rem; }
+:root[data-theme="dark"] .law-backdrop { background: rgba(8, 5, 3, 0.72); }
+.dlg.law-viewer { display: flex; flex-direction: column; width: min(76rem, 100%); height: min(92vh, 60rem); padding: 0; text-align: left; overflow: hidden; background: var(--card); }
+:root[data-theme="dark"] .dlg.law-viewer { background: #17110c; border-color: #3b2c1f; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.95); }
+.law-top { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.2rem 0.6rem; border-bottom: 1px solid var(--g-line); background: var(--g-soft); }
+.law-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.law-title select { max-width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--g-line); border-radius: 9px; font: 600 1.05rem var(--serif); color: var(--fg); background: var(--card); }
+.law-title small { color: var(--muted); font: 0.76rem/1.35 var(--sans); }
+.concept-x.law-x { position: static; flex: none; font-size: 1.8rem; }
+.law-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.7rem 1.2rem; border-bottom: 1px solid var(--g-line); }
+.law-tools input[type="search"] { flex: 1 1 16rem; padding: 0.5rem 0.75rem; border: 1px solid var(--g-line); border-radius: 9px; font-size: 0.95rem; }
+.law-jump { display: flex; gap: 0.3rem; }
+.law-jump input { width: 6.5rem; padding: 0.5rem 0.6rem; border: 1px solid var(--g-line); border-radius: 9px; font-size: 0.9rem; }
+.law-jump button, .law-index-toggle { padding: 0.45rem 0.8rem; border: 1px solid var(--g-line); background: var(--g-surface-2); color: var(--fg); }
+.law-index-toggle { display: none; }
+.law-boe { margin-left: auto; font: 600 0.82rem var(--sans); }
+.law-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.5rem 1.2rem; background: color-mix(in srgb, var(--g-accent) 10%, transparent); color: var(--fg); font: 0.84rem var(--sans); }
+.law-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); }
+.law-index { overflow-y: auto; padding: 0.7rem 0.5rem 1.5rem; border-right: 1px solid var(--g-line); scrollbar-width: thin; scrollbar-color: var(--g-line) transparent; }
+.law-index button { display: block; width: 100%; padding: 0.22rem 0.5rem; border: 0; border-radius: 6px; background: none; color: var(--muted); text-align: left; font-size: 0.78rem; font-weight: 400; line-height: 1.35; }
+.law-index button:hover { background: color-mix(in srgb, var(--g-accent) 12%, transparent); color: var(--fg); filter: none; }
+.law-index .idx-h { margin-top: 0.7rem; color: var(--g-accent-2); font-weight: 700; }
+.law-index .idx-h.lvl-3 { margin-top: 0.35rem; padding-left: 0.8rem; font-weight: 600; color: color-mix(in srgb, var(--g-accent-2) 75%, var(--muted)); }
+.law-index .idx-a { padding-left: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.law-body { overflow-y: auto; padding: 1.2rem clamp(1rem, 3vw, 2.6rem) 3rem; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--g-line) transparent; }
+.law-body > * { max-width: 48rem; }
+.law-heading { margin: 2rem 0 0.6rem; padding: 0; border: 0; color: var(--g-accent-2); font: 600 1.15rem/1.35 var(--serif); text-align: left; }
+.law-heading.lvl-3 { margin-top: 1.4rem; font-size: 1rem; color: color-mix(in srgb, var(--g-accent-2) 70%, var(--fg)); }
+.law-block { margin: 0 0 1.1rem; padding: 0.2rem 0 0.4rem; scroll-margin-top: 1rem; content-visibility: auto; contain-intrinsic-size: auto 10rem; }
+.law-block h4 { margin: 0 0 0.35rem; color: var(--fg); font: 700 1rem/1.4 var(--serif); }
+.law-block.section h4 { color: var(--g-accent-2); }
+.law-block.focused { padding: 0.9rem 1.1rem; border: 1px solid color-mix(in srgb, var(--g-t2) 50%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--g-t2) 8%, transparent); }
+.law-p { margin: 0 0 0.5rem; font-size: 0.98rem; line-height: 1.62; color: color-mix(in srgb, var(--fg) 90%, transparent); }
+.law-p.indent { padding-left: 1.3rem; }
+.law-p.center { text-align: center; }
+.law-body mark { padding: 0 0.1em; border-radius: 3px; background: var(--g-mark); color: inherit; }
+.law-empty { padding: 1.5rem 0; }
+.law-empty code { font-size: 0.85em; }
+@media (max-width: 48rem) {
+  .law-backdrop { padding: 0; }
+  .dlg.law-viewer { height: 100dvh; border-radius: 0; }
+  .law-main { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .law-index { display: none; position: absolute; inset: 0 auto 0 0; z-index: 2; width: min(20rem, 85%); background: var(--card); box-shadow: 10px 0 30px -10px rgba(0, 0, 0, 0.6); }
+  .law-index.open { display: block; }
+  .law-index-toggle { display: inline-block; }
+  .law-boe { margin-left: 0; }
+}
+.gci-study-actions button.link { font-size: inherit; font-family: inherit; }
+.dlg.law-viewer p { margin: 0 0 0.5rem; color: inherit; font-size: inherit; }
+.dlg.law-viewer .law-p { font-size: 0.98rem; color: color-mix(in srgb, var(--fg) 90%, transparent); }
+.dlg.law-viewer .law-empty p { margin-bottom: 0.8rem; }
+
+/* ── Temari: resums per punts, estat de cada punt i progrés ── */
+.gci-progress { display: flex; align-items: center; gap: 0.8rem; margin: 0.6rem 0 1.4rem; }
+.gci-progress.compact { margin: 0.2rem 0 0.9rem; }
+.gci-progress-bar { position: relative; display: flex; flex: 1; max-width: 22rem; height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--g-surface-2); border: 1px solid var(--g-line); }
+.gci-progress.compact .gci-progress-bar { height: 0.35rem; max-width: 14rem; }
+.gci-progress-bar .mastered { background: var(--g-t0); }
+.gci-progress-bar .studied { background: var(--g-t2); }
+.gci-progress-bar span { transition: width 0.3s ease; }
+.gci-progress-text { color: var(--muted); font: 600 0.8rem var(--sans); }
+
+.gci-topic-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.gci-topic-row a { display: grid; grid-template-columns: 2rem 1fr 5rem; align-items: center; gap: 0.8rem; padding: 0.65rem 0.9rem; border: 1px solid var(--g-line); border-radius: 10px; background: var(--g-surface); color: var(--fg); text-decoration: none; }
+.gci-topic-row a:hover { border-color: var(--g-accent); }
+.gci-topic-num { color: var(--g-accent); font: 700 0.95rem var(--sans); text-align: center; }
+.gci-topic-name { display: flex; flex-direction: column; gap: 0.15rem; }
+.gci-topic-name strong { font-weight: 600; }
+.gci-topic-name small { color: var(--muted); font: 0.76rem var(--sans); }
+.gci-topic-mini { height: 0.3rem; border-radius: 999px; background: var(--g-surface-2); overflow: hidden; }
+.gci-topic-mini span { display: block; height: 100%; background: var(--g-t2); }
+.gci-topic-row.done .gci-topic-mini span { background: var(--g-t0); }
+.gci-topic-row.done .gci-topic-num::after { content: " ✓"; }
+
+.gci-points { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; gap: 0.7rem; }
+.gci-point { position: relative; padding: 0.8rem 1rem 0.9rem; border: 1px solid var(--g-line); border-left: 3px solid var(--g-line); border-radius: 10px; background: var(--g-surface); }
+.gci-point.st-2 { border-left-color: var(--g-t2); }
+.gci-point.st-4 { border-left-color: var(--g-t0); }
+.gci-point summary { display: flex; gap: 0.7rem; align-items: baseline; cursor: pointer; list-style: none; }
+.gci-point summary::-webkit-details-marker { display: none; }
+.gci-point-num { flex: none; color: var(--g-accent); font: 700 0.85rem var(--sans); }
+.gci-point-title { font-weight: 600; }
+.gci-point summary::after { content: "▾"; margin-left: auto; color: var(--muted); font-size: 0.8rem; transition: transform 0.2s; }
+.gci-point details:not([open]) summary::after { transform: rotate(-90deg); }
+.gci-point-summary { margin: 0.7rem 0 0.4rem 1.6rem; padding: 0; display: grid; gap: 0.35rem; line-height: 1.5; }
+.gci-point-summary li::marker { color: var(--g-t4); }
+.gci-point .law-refs { margin-left: 1.6rem; }
+.gci-point-status { display: inline-flex; margin: 0.5rem 0 0 1.6rem; border: 1px solid var(--g-line); border-radius: 999px; overflow: hidden; }
+.gci-point-status button { padding: 0.25rem 0.8rem; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: 600 0.76rem var(--sans); cursor: pointer; }
+.gci-point-status button + button { border-left: 1px solid var(--g-line); }
+.gci-point-status button:hover { color: var(--fg); }
+.gci-point-status button[aria-pressed="true"].st-0 { background: var(--g-surface-2); color: var(--fg); }
+.gci-point-status button[aria-pressed="true"].st-2 { background: color-mix(in srgb, var(--g-t2) 22%, transparent); color: var(--fg); }
+.gci-point-status button[aria-pressed="true"].st-4 { background: color-mix(in srgb, var(--g-t0) 26%, transparent); color: var(--fg); }
+
+.chat-starters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0.8rem; }
+.chat-starters button { padding: 0.4rem 0.85rem; border: 1px solid var(--g-line, var(--rule)); border-radius: 999px; background: var(--g-surface-2, transparent); color: var(--fg); font: 0.82rem var(--sans); cursor: pointer; }
+.chat-starters button:hover { border-color: var(--g-accent, var(--accent)); }
+
+.gci-topic-sources { margin: 2rem 0 1rem; color: var(--muted); }
+.gci-topic-sources summary { cursor: pointer; font: 600 0.85rem var(--sans); color: var(--muted); }
+.gci-topic-sources .gci-links { margin-top: 0.7rem; }
+.gci-topic-nav { display: flex; justify-content: space-between; gap: 1rem; margin: 2rem 0 0; padding-top: 1rem; border-top: 1px solid var(--g-line); font: 0.85rem var(--sans); }
+.gci-topic-nav a { color: var(--g-accent); text-decoration: none; }
+@media (max-width: 640px) {
+  .gci-topic-row a { grid-template-columns: 1.6rem 1fr; }
+  .gci-topic-mini { grid-column: 2; }
+  .gci-point-status { margin-left: 0; }
+}

@@ -3,10 +3,12 @@ import { Link, useParams } from "react-router";
 import { api } from "../api";
 import { GciLogo } from "../components/GciLogo";
 import { TutorChat } from "../components/TutorChat";
+import { LawRefButtons } from "../components/GciLawViewer";
 import { BLOCKS, EXAMS, META, SOURCES, TOPICS, blockForTopic, sourcesForTopic, topicBySlug } from "../gci/content";
+import type { GciTopic as GciTopicInfo } from "../gci/content";
+import { summaryFor } from "../gci/summaries";
 
 const norm = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const LEVEL_NAMES = ["", "No en tinc idea", "Poc", "Prou bé", "El domino"];
 const ICONS = {
   topics: "M5 4h14v16H5zM9 4v16M12 8h4M12 12h4M12 16h3",
   sources: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h4",
@@ -41,12 +43,6 @@ function useMarks() {
   return { marks, setMark };
 }
 
-function Knowledge({ value, onChange }: { value: number; onChange: (level: number) => void }) {
-  return <span className="know" role="group" aria-label="Nivell de coneixement">
-    {[1, 2, 3, 4].map((level) => <button key={level} type="button" className={`know-dot lv-${level}${value === level ? " on" : ""}`} title={LEVEL_NAMES[level]} aria-label={LEVEL_NAMES[level]} aria-pressed={value === level} onClick={() => onChange(value === level ? 0 : level)} />)}
-  </span>;
-}
-
 export function GciHome() {
   return <section className="aws gci aws-home">
     <div className="gci-hero">
@@ -67,32 +63,76 @@ export function GciHome() {
   </section>;
 }
 
+// Estat de cada punt del temari: es desa com a marca «topic:<tema>:p<n>».
+const POINT_STATES = [
+  { level: 0, label: "Per estudiar" },
+  { level: 2, label: "Estudiat" },
+  { level: 4, label: "Ho domino" },
+] as const;
+const pointKey = (slug: string, index: number) => `topic:${slug}:p${index}`;
+const pointState = (level: number | undefined) => (level ?? 0) >= 4 ? 4 : (level ?? 0) >= 2 ? 2 : 0;
+
+function progressOf(topic: GciTopicInfo, marks: Record<string, number>) {
+  const levels = topic.subtopics.map((_, index) => pointState(marks[pointKey(topic.slug, index)]));
+  return { total: levels.length, studied: levels.filter((level) => level >= 2).length, mastered: levels.filter((level) => level >= 4).length };
+}
+
+function sumProgress(items: { total: number; studied: number; mastered: number }[]) {
+  return items.reduce((all, item) => ({ total: all.total + item.total, studied: all.studied + item.studied, mastered: all.mastered + item.mastered }), { total: 0, studied: 0, mastered: 0 });
+}
+
+function Progress({ total, studied, mastered, compact = false }: { total: number; studied: number; mastered: number; compact?: boolean }) {
+  const pct = (n: number) => total ? `${(n / total) * 100}%` : "0%";
+  return <div className={`gci-progress${compact ? " compact" : ""}`}>
+    <div className="gci-progress-bar" aria-hidden="true">
+      <span className="mastered" style={{ width: pct(mastered) }} />
+      <span className="studied" style={{ width: pct(studied - mastered) }} />
+    </div>
+    <span className="gci-progress-text">{studied} de {total} punts estudiats{mastered ? ` · ${mastered} dominats` : ""}</span>
+  </div>;
+}
+
+function PointStatus({ value, onChange }: { value: number; onChange: (level: number) => void }) {
+  return <span className="gci-point-status" role="group" aria-label="Estat del punt">
+    {POINT_STATES.map((state) => <button key={state.level} type="button" className={`st-${state.level}`} aria-pressed={value === state.level} onClick={() => onChange(state.level)}>{state.label}</button>)}
+  </span>;
+}
+
 export function GciTopics() {
   const [query, setQuery] = useState("");
-  const { marks, setMark } = useMarks();
+  const { marks } = useMarks();
   const q = norm(query.trim());
   const blocks = useMemo(() => BLOCKS.map((block) => ({
     ...block,
     topics: block.topics.filter((topic) => !q || norm(`${topic.title} ${topic.summary} ${topic.subtopics.join(" ")}`).includes(q)),
   })).filter((block) => block.topics.length), [q]);
+  const overall = sumProgress(TOPICS.map((topic) => progressOf(topic, marks)));
   return <section className="aws gci">
     <h1>Temari GSI A2 2026</h1>
-    <p className="lead">Els 58 temes del programa oficial, desglossats en els punts concrets que cal estudiar.</p>
+    <p className="lead">Els temes del programa oficial, cadascun amb un resum per punts. Obre un tema, llegeix el resum de cada punt i marca'l com a estudiat o dominat.</p>
+    <Progress {...overall} />
     <input type="search" className="aws-search" placeholder="Cerca un tema o subtema…" aria-label="Cerca dins el temari" value={query} onChange={(event) => setQuery(event.target.value)} />
-    {blocks.map((block) => <div key={block.slug} className="aws-group gci-block">
-      <h2>Bloc {block.number} · {block.title}</h2>
-      <p>{block.description}</p>
-      <ul className="mini-cards">
-        {block.topics.map((topic) => {
-          const key = `topic:${topic.slug}`;
-          return <li key={topic.slug} className={`mini-card lv-${marks[key] ?? 0}`}>
-            <Link to={`/gci/temari/${topic.slug}`}>Tema {topic.number} · {topic.title}</Link>
-            <span>{topic.summary}</span>
-            <Knowledge value={marks[key] ?? 0} onChange={(level) => setMark(key, level)} />
-          </li>;
-        })}
-      </ul>
-    </div>)}
+    {blocks.map((block) => {
+      const blockProgress = sumProgress(BLOCKS.find((b) => b.slug === block.slug)!.topics.map((topic) => progressOf(topic, marks)));
+      return <div key={block.slug} className="aws-group gci-block">
+        <h2>Bloc {block.number} · {block.title}</h2>
+        <p>{block.description}</p>
+        <Progress {...blockProgress} compact />
+        <ol className="gci-topic-list">
+          {block.topics.map((topic) => {
+            const progress = progressOf(topic, marks);
+            const done = progress.total > 0 && progress.studied === progress.total;
+            return <li key={topic.slug} className={`gci-topic-row${done ? " done" : ""}`}>
+              <Link to={`/gci/temari/${topic.slug}`}>
+                <span className="gci-topic-num">{topic.number}</span>
+                <span className="gci-topic-name"><strong>{topic.title}</strong><small>{progress.studied}/{progress.total} punts{progress.mastered ? ` · ${progress.mastered} dominats` : ""}</small></span>
+                <span className="gci-topic-mini" aria-hidden="true"><span style={{ width: `${progress.total ? (progress.studied / progress.total) * 100 : 0}%` }} /></span>
+              </Link>
+            </li>;
+          })}
+        </ol>
+      </div>;
+    })}
     {!blocks.length && <p className="muted">Cap tema no coincideix amb la cerca.</p>}
   </section>;
 }
@@ -103,22 +143,54 @@ export function GciTopic() {
   const block = blockForTopic(slug);
   const { marks, setMark } = useMarks();
   if (!topic || !block) return <NotFound />;
-  const key = `topic:${topic.slug}`;
+  const summary = summaryFor(topic.slug);
   const sources = sourcesForTopic(topic);
-  return <section className="aws gci aws-page gci-topic">
-    <p className="aws-cat">Bloc {block.number} · Tema {topic.number}</p>
+  const progress = progressOf(topic, marks);
+  const service = `Bloc ${block.number} · Tema ${topic.number} · ${topic.title}`;
+  const index = TOPICS.findIndex((item) => item.slug === topic.slug);
+  const prev = TOPICS[index - 1];
+  const next = TOPICS[index + 1];
+  return <section className="aws gci aws-page gci-topic" key={topic.slug}>
+    <p className="aws-cat"><Link to="/gci/temari">Temari</Link> · Bloc {block.number} · Tema {topic.number}</p>
     <h1>{topic.title}</h1>
-    <p className="lead">{topic.summary}</p>
-    <p><Knowledge value={marks[key] ?? 0} onChange={(level) => setMark(key, level)} /></p>
-    <h2>Què has d'estudiar</h2>
-    <ul className="gci-subtopics">{topic.subtopics.map((subtopic) => <li key={subtopic}>{subtopic}</li>)}</ul>
-    <h2>Fonts per preparar-lo</h2>
-    <ul className="gci-links">{sources.map((source) => <li key={source.id}><a href={source.url} target="_blank" rel="noreferrer">{source.title}<span>{source.official ? "Font oficial" : source.kind}</span></a></li>)}</ul>
+    <p className="lead">{summary?.idea ?? topic.summary}</p>
+    <Progress {...progress} />
+
+    <h2>Punts a estudiar</h2>
+    <ol className="gci-points">
+      {topic.subtopics.map((subtopic, i) => {
+        const key = pointKey(topic.slug, i);
+        const value = pointState(marks[key]);
+        const part = summary?.parts[i];
+        return <li key={key} className={`gci-point st-${value}`}>
+          <details open={value < 4}>
+            <summary><span className="gci-point-num">{i + 1}</span><span className="gci-point-title">{subtopic}</span></summary>
+            {part ? <ul className="gci-point-summary">{part.points.map((point) => <li key={point}>{point}</li>)}</ul> : <p className="muted">Encara no hi ha resum d'aquest punt.</p>}
+            {part?.refs && <LawRefButtons refs={part.refs} />}
+          </details>
+          <PointStatus value={value} onChange={(level) => setMark(key, level)} />
+        </li>;
+      })}
+    </ol>
+
+    <h2>Practica</h2>
+    <p className="quiz-cta-wrap"><Link to={`/gci/preguntes?ordre=tema&tema=${topic.slug}`} className="quiz-cta">Preguntes oficials d'aquest tema</Link> <Link to={`/gci/quiz?tema=${encodeURIComponent(service)}`} className="quiz-cta">Genera un quiz nou</Link></p>
+
     <div className="tfm-tutor-block">
-      <h2>Pregunta i aprofundeix</h2>
-      <TutorChat mode="gci" service={`Bloc ${block.number} · Tema ${topic.number} · ${topic.title}`} concept={`${topic.summary}\n${topic.subtopics.join("; ")}`} autoStart placeholder={`Pregunta sobre ${topic.title}…`} />
+      <h2>Pregunta sobre aquest tema</h2>
+      <p className="muted small">L'assistent només parla del tema {topic.number}: {topic.title}.</p>
+      <TutorChat key={topic.slug} mode="gci" service={service} concept={`${summary?.idea ?? topic.summary}\nPunts: ${topic.subtopics.join("; ")}`} storageKey={`gci-tutor:${topic.slug}`} starters={["Explica'm el tema amb profunditat", "Què és el que més cau a l'examen d'aquest tema?", "Fes-me 5 preguntes de repàs"]} placeholder={`Pregunta sobre ${topic.title}…`} />
     </div>
-    <p className="quiz-cta-wrap"><Link to={`/gci/preguntes?ordre=tema&tema=${topic.slug}`} className="quiz-cta">Preguntes oficials d'aquest tema</Link> <Link to={`/gci/quiz?tema=${encodeURIComponent(`Bloc ${block.number} · Tema ${topic.number} · ${topic.title}`)}`} className="quiz-cta">Genera un quiz nou</Link></p>
+
+    {sources.length > 0 && <details className="gci-topic-sources">
+      <summary>Fonts oficials per consultar ({sources.length})</summary>
+      <ul className="gci-links">{sources.map((source) => <li key={source.id}><a href={source.url} target="_blank" rel="noreferrer">{source.title}<span>{source.official ? "Font oficial" : source.kind}</span></a></li>)}</ul>
+    </details>}
+
+    <nav className="gci-topic-nav" aria-label="Altres temes">
+      {prev ? <Link to={`/gci/temari/${prev.slug}`}>← {prev.title}</Link> : <span />}
+      {next ? <Link to={`/gci/temari/${next.slug}`}>{next.title} →</Link> : <span />}
+    </nav>
   </section>;
 }
 

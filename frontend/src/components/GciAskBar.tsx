@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api";
 import { blockForTopic, topicBySlug } from "../gci/content";
+import { GciLawProvider } from "./GciLawViewer";
 import { GciLogo } from "./GciLogo";
 import { Conversation, MicButton, useDictation, useTutor, type Turn } from "./TutorChat";
 
@@ -67,7 +68,7 @@ export function GciLayout() {
     setTab("chat");
   }
 
-  return <div className="aws-shell gci-shell">
+  return <GciLawProvider><div className="aws-shell gci-shell">
     <GciCrumbs />
     <Outlet />
     <div className="aws-fab-dock"><button type="button" className="aws-fab gci-fab" aria-label="Assistent GCI" onClick={() => setOpen(true)}>?</button></div>
@@ -94,5 +95,5 @@ export function GciLayout() {
         </form>
       </div>
     </div>, document.body)}
-  </div>;
+  </div></GciLawProvider>;
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OFFICIAL_QUESTIONS, QUESTIONS_BY_TOPIC, explanationFor } from "./examStudy";
+import { LAWS, QUESTION_REFS } from "./normes";
+import { OPTION_NOTES } from "./optionNotes";
 
 describe("qüestionari oficial GSI", () => {
   it("conté les 100 preguntes i les 5 de reserva", () => {
@@ -19,9 +21,29 @@ describe("qüestionari oficial GSI", () => {
       expect(question.options).toHaveLength(4);
       for (const option of question.options) {
         const explanation = explanationFor(question, option);
-        expect(explanation.length).toBeGreaterThan(100);
+        expect(explanation.length).toBeGreaterThan(20);
         expect(explanation).not.toContain("undefined");
       }
+    }
+  });
+
+  it("cada opció té una explicació pròpia i la bona comença per «Correcta»", () => {
+    for (const question of OFFICIAL_QUESTIONS) {
+      const notes = OPTION_NOTES[question.id];
+      expect(notes, question.id).toBeDefined();
+      for (const option of question.options) {
+        const note = notes![option.id];
+        expect(note.startsWith("Correcta"), `${question.id}${option.id}`).toBe(option.id === question.correct);
+      }
+    }
+    expect(Object.keys(OPTION_NOTES)).toHaveLength(105);
+  });
+
+  it("els articles enllaçats apunten a normes del catàleg", () => {
+    const slugs = new Set(LAWS.map((law) => law.slug));
+    for (const [id, refs] of Object.entries(QUESTION_REFS)) {
+      expect(OFFICIAL_QUESTIONS.some((question) => question.id === id)).toBe(true);
+      for (const ref of refs) expect(slugs.has(ref.law), ref.law).toBe(true);
     }
   });
 });
