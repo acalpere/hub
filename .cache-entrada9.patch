@@ -1,0 +1,892 @@
+From 21f224a291b1952b5ea2c166e2e671a09d9e1cd7 Mon Sep 17 00:00:00 2001
+From: acalpere <acalpere@gmail.com>
+Date: Mon, 7 Dec 2026 07:16:24 +0000
+Subject: [PATCH] Poemes: dictar els versos amb la veu i gravar la lectura del
+ poema (es desa amb el poema; una per poema)
+
+---
+ .../versions/20261207_01_poem_recordings.py   |  34 +++++
+ .../motfinal/adapters/persistence/models.py   |  26 +++-
+ .../adapters/persistence/poem_repository.py   |  47 ++++++-
+ poemes/src/motfinal/adapters/web/api.py       |  75 ++++++++++-
+ poemes/src/motfinal/adapters/web/schemas.py   |   6 +
+ .../src/motfinal/adapters/web/ui/index.html   |  12 ++
+ poemes/src/motfinal/adapters/web/ui/poems.js  |   2 +
+ .../src/motfinal/adapters/web/ui/reading.js   | 125 ++++++++++++++++++
+ .../src/motfinal/adapters/web/ui/styles.css   |  12 ++
+ poemes/src/motfinal/adapters/web/ui/voice.js  |  92 ++++++++-----
+ poemes/src/motfinal/application/poems.py      |  55 +++++++-
+ poemes/src/motfinal/application/ports.py      |  10 +-
+ poemes/src/motfinal/domain/models.py          |  14 ++
+ poemes/tests/test_poems.py                    |  38 ++++++
+ scripts/sync-poemes-ui.mjs                    |   2 +
+ .../versions/0022_poemes_lectures.py          |  36 +++++
+ tests/test_poemes.py                          |  43 ++++++
+ 17 files changed, 584 insertions(+), 45 deletions(-)
+ create mode 100644 poemes/migrations/versions/20261207_01_poem_recordings.py
+ create mode 100644 poemes/src/motfinal/adapters/web/ui/reading.js
+ create mode 100644 src/acalpere/migrations/versions/0022_poemes_lectures.py
+
+diff --git a/poemes/migrations/versions/20261207_01_poem_recordings.py b/poemes/migrations/versions/20261207_01_poem_recordings.py
+new file mode 100644
+index 0000000..fb10a86
+--- /dev/null
++++ b/poemes/migrations/versions/20261207_01_poem_recordings.py
+@@ -0,0 +1,34 @@
++"""Lectura en veu alta dels poemes.
++
++Revision ID: 20261207_01
++Revises: 20261125_01
++Create Date: 2026-12-07
++"""
++
++import sqlalchemy as sa
++from alembic import op
++
++revision = "20261207_01"
++down_revision = "20261125_01"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    op.create_table(
++        "poem_recordings",
++        sa.Column(
++            "poem_id",
++            sa.Integer(),
++            sa.ForeignKey("poems.id", ondelete="CASCADE"),
++            primary_key=True,
++        ),
++        sa.Column("mime", sa.String(length=80), nullable=False),
++        sa.Column("data", sa.LargeBinary(), nullable=False),
++        sa.Column("size", sa.Integer(), nullable=False),
++        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
++    )
++
++
++def downgrade() -> None:
++    op.drop_table("poem_recordings")
+diff --git a/poemes/src/motfinal/adapters/persistence/models.py b/poemes/src/motfinal/adapters/persistence/models.py
+index 7a3580b..b805537 100644
+--- a/poemes/src/motfinal/adapters/persistence/models.py
++++ b/poemes/src/motfinal/adapters/persistence/models.py
+@@ -2,7 +2,17 @@ from __future__ import annotations
+ 
+ from datetime import datetime
+ 
+-from sqlalchemy import JSON, Boolean, DateTime, Index, Integer, String, Text
++from sqlalchemy import (
++    JSON,
++    Boolean,
++    DateTime,
++    ForeignKey,
++    Index,
++    Integer,
++    LargeBinary,
++    String,
++    Text,
++)
+ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+ 
+ 
+@@ -53,3 +63,17 @@ class PoemRecord(Base):
+     marks: Mapped[str] = mapped_column(Text, nullable=False, default="[]", server_default="[]")
+ 
+     __table_args__ = (Index("ix_poems_updated_at", "updated_at"),)
++
++
++class PoemRecordingRecord(Base):
++    """La lectura en veu alta d'un poema (una per poema; gravar-ne una de nova la substitueix)."""
++
++    __tablename__ = "poem_recordings"
++
++    poem_id: Mapped[int] = mapped_column(
++        Integer, ForeignKey("poems.id", ondelete="CASCADE"), primary_key=True
++    )
++    mime: Mapped[str] = mapped_column(String(80), nullable=False)
++    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
++    size: Mapped[int] = mapped_column(Integer, nullable=False)
++    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+diff --git a/poemes/src/motfinal/adapters/persistence/poem_repository.py b/poemes/src/motfinal/adapters/persistence/poem_repository.py
+index 691980e..e24749c 100644
+--- a/poemes/src/motfinal/adapters/persistence/poem_repository.py
++++ b/poemes/src/motfinal/adapters/persistence/poem_repository.py
+@@ -6,8 +6,8 @@ from datetime import UTC, datetime
+ from sqlalchemy import select
+ from sqlalchemy.orm import Session
+ 
+-from motfinal.adapters.persistence.models import PoemRecord
+-from motfinal.domain.models import Poem, PoemStatus
++from motfinal.adapters.persistence.models import PoemRecord, PoemRecordingRecord
++from motfinal.domain.models import Poem, PoemRecording, PoemStatus
+ 
+ 
+ def _aware(value: datetime | None) -> datetime | None:
+@@ -80,6 +80,49 @@ class SqlAlchemyPoemRepository:
+ 
+     def delete(self, poem_id: int) -> bool:
+         record = self._session.get(PoemRecord, poem_id)
++        if record is None:
++            return False
++        # La lectura va amb el poema (SQLite no aplica les claus foranes per defecte).
++        recording = self._session.get(PoemRecordingRecord, poem_id)
++        if recording is not None:
++            self._session.delete(recording)
++            self._session.flush()
++        self._session.delete(record)
++        self._session.commit()
++        return True
++
++
++def _recording(record: PoemRecordingRecord) -> PoemRecording:
++    return PoemRecording(
++        poem_id=record.poem_id,
++        mime=record.mime,
++        data=bytes(record.data),
++        updated_at=_aware(record.updated_at),  # type: ignore[arg-type]
++    )
++
++
++class SqlAlchemyPoemRecordingRepository:
++    def __init__(self, session: Session) -> None:
++        self._session = session
++
++    def get(self, poem_id: int) -> PoemRecording | None:
++        record = self._session.get(PoemRecordingRecord, poem_id)
++        return _recording(record) if record else None
++
++    def put(self, recording: PoemRecording) -> PoemRecording:
++        record = self._session.get(PoemRecordingRecord, recording.poem_id)
++        if record is None:
++            record = PoemRecordingRecord(poem_id=recording.poem_id)
++            self._session.add(record)
++        record.mime = recording.mime
++        record.data = recording.data
++        record.size = recording.size
++        record.updated_at = recording.updated_at
++        self._session.commit()
++        return _recording(record)
++
++    def delete(self, poem_id: int) -> bool:
++        record = self._session.get(PoemRecordingRecord, poem_id)
+         if record is None:
+             return False
+         self._session.delete(record)
+diff --git a/poemes/src/motfinal/adapters/web/api.py b/poemes/src/motfinal/adapters/web/api.py
+index 38a7acf..e0f5a4d 100644
+--- a/poemes/src/motfinal/adapters/web/api.py
++++ b/poemes/src/motfinal/adapters/web/api.py
+@@ -7,16 +7,20 @@ sessions de base de dades, quina comprovació d'accés exigeix i quins serveis f
+ from collections.abc import Callable
+ from typing import Annotated
+ 
+-from fastapi import APIRouter, Depends, HTTPException, Query
++from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+ from sqlalchemy.orm import Session
+ 
+ from motfinal.adapters.linguistics.catalan import CatalanWordAnalyzer
+-from motfinal.adapters.persistence.poem_repository import SqlAlchemyPoemRepository
++from motfinal.adapters.persistence.poem_repository import (
++    SqlAlchemyPoemRecordingRepository,
++    SqlAlchemyPoemRepository,
++)
+ from motfinal.adapters.persistence.repository import SqlAlchemyWordRepository
+ from motfinal.adapters.semantics.errors import SemanticModelUnavailable
+ from motfinal.adapters.web.schemas import (
+     DefinitionsResponse,
+     PoemInput,
++    PoemRecordingInfo,
+     PoemResponse,
+     SearchHitResponse,
+     SearchQueryResponse,
+@@ -24,7 +28,14 @@ from motfinal.adapters.web.schemas import (
+     SynonymsResponse,
+     WordsInfoResponse,
+ )
+-from motfinal.application.poems import ManagePoems, PoemNotFound
++from motfinal.application.poems import (
++    MAX_RECORDING_BYTES,
++    InvalidRecording,
++    ManagePoemRecordings,
++    ManagePoems,
++    PoemNotFound,
++    RecordingNotFound,
++)
+ from motfinal.application.search_words import InvalidSearch, SearchWords
+ from motfinal.bootstrap import Services
+ from motfinal.domain.models import Poem, SearchQuery, StressFilter
+@@ -220,6 +231,64 @@ def build_router(
+ 
+ 
+ 
++    def _recordings(
++        session: Annotated[Session, Depends(get_session)],
++    ) -> ManagePoemRecordings:
++        return ManagePoemRecordings(
++            SqlAlchemyPoemRepository(session), SqlAlchemyPoemRecordingRepository(session)
++        )
++
++    RecordingsUseCase = Annotated[ManagePoemRecordings, Depends(_recordings)]
++
++    def _recording_info(recordings: ManagePoemRecordings, poem_id: int) -> PoemRecordingInfo:
++        recording = recordings.get(poem_id)
++        return PoemRecordingInfo(
++            mime=recording.mime, size=recording.size, updated_at=recording.updated_at
++        )
++
++    @poems_router.get("/poems/{poem_id}/recording/info", response_model=PoemRecordingInfo)
++    def recording_info(poem_id: int, recordings: RecordingsUseCase) -> PoemRecordingInfo:
++        try:
++            return _recording_info(recordings, poem_id)
++        except RecordingNotFound as exc:
++            raise HTTPException(status_code=404, detail="Aquest poema no té cap lectura.") from exc
++
++    @poems_router.get("/poems/{poem_id}/recording")
++    def get_recording(poem_id: int, recordings: RecordingsUseCase) -> Response:
++        try:
++            recording = recordings.get(poem_id)
++        except RecordingNotFound as exc:
++            raise HTTPException(status_code=404, detail="Aquest poema no té cap lectura.") from exc
++        return Response(
++            content=recording.data,
++            media_type=recording.mime,
++            headers={"Cache-Control": "private, no-store"},
++        )
++
++    @poems_router.put("/poems/{poem_id}/recording", response_model=PoemRecordingInfo)
++    async def save_recording(
++        poem_id: int, request: Request, recordings: RecordingsUseCase
++    ) -> PoemRecordingInfo:
++        declared = request.headers.get("content-length")
++        if declared and declared.isdigit() and int(declared) > MAX_RECORDING_BYTES:
++            raise HTTPException(status_code=413, detail="La gravació és massa llarga.")
++        data = await request.body()
++        try:
++            recordings.save(poem_id, request.headers.get("content-type", ""), data)
++            return _recording_info(recordings, poem_id)
++        except PoemNotFound as exc:
++            raise HTTPException(status_code=404, detail="Poema no trobat.") from exc
++        except InvalidRecording as exc:
++            status = 413 if len(data) > MAX_RECORDING_BYTES else 422
++            raise HTTPException(status_code=status, detail=str(exc)) from exc
++
++    @poems_router.delete("/poems/{poem_id}/recording", status_code=204)
++    def delete_recording(poem_id: int, recordings: RecordingsUseCase) -> None:
++        try:
++            recordings.delete(poem_id)
++        except RecordingNotFound as exc:
++            raise HTTPException(status_code=404, detail="Aquest poema no té cap lectura.") from exc
++
+     router = APIRouter()
+     router.include_router(words_router)
+     router.include_router(poems_router)
+diff --git a/poemes/src/motfinal/adapters/web/schemas.py b/poemes/src/motfinal/adapters/web/schemas.py
+index 8c8deef..0f94af0 100644
+--- a/poemes/src/motfinal/adapters/web/schemas.py
++++ b/poemes/src/motfinal/adapters/web/schemas.py
+@@ -84,3 +84,9 @@ class LoginInput(BaseModel):
+ class SessionResponse(BaseModel):
+     required: bool
+     authenticated: bool
++
++
++class PoemRecordingInfo(BaseModel):
++    mime: str
++    size: int
++    updated_at: datetime
+diff --git a/poemes/src/motfinal/adapters/web/ui/index.html b/poemes/src/motfinal/adapters/web/ui/index.html
+index 8d96822..00080a0 100644
+--- a/poemes/src/motfinal/adapters/web/ui/index.html
++++ b/poemes/src/motfinal/adapters/web/ui/index.html
+@@ -24,6 +24,12 @@
+           <div class="poem-top">
+             <p class="eyebrow" id="poem-heading">El poema</p>
+             <span class="poem-top-actions">
++              <button id="poem-mic" class="mic-button" type="button" aria-pressed="false" data-title="Dictar els versos" title="Dictar els versos" aria-label="Dictar els versos" hidden>
++                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg>
++              </button>
++              <button id="poem-record" class="record-button" type="button" aria-pressed="false" title="Gravar la lectura del poema" aria-label="Gravar la lectura del poema" hidden>
++                <span aria-hidden="true"></span>
++              </button>
+               <button id="mark-mode" class="mark-toggle" type="button" aria-pressed="false" aria-label="Marcador: clica el número d'un vers per marcar-lo o desmarcar-lo" title="Marcador: clica el número d'un vers per marcar-lo o desmarcar-lo">
+                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h7M14.5 4.5l5 5L10 19l-5 .5.5-5z"/></svg>
+               </button>
+@@ -38,6 +44,11 @@
+               <textarea id="poem-body" class="poem-body" rows="14" spellcheck="true" lang="ca" placeholder="Escriu els versos…" aria-label="Versos"></textarea>
+             </div>
+           </div>
++          <div id="poem-reading" class="poem-reading" hidden>
++            <audio id="poem-reading-audio" controls preload="metadata"></audio>
++            <span id="poem-reading-info" class="poem-reading-info"></span>
++            <button id="poem-reading-delete" class="secondary-small" type="button" hidden>Esborra</button>
++          </div>
+           <div class="poem-actions">
+             <label class="status-field">
+               <span>Estat</span>
+@@ -166,6 +177,7 @@
+     <script src="config.js"></script>
+     <script src="poems.js" defer></script>
+     <script src="voice.js" defer></script>
++    <script src="reading.js" defer></script>
+     <script src="app.js" defer></script>
+   </body>
+ </html>
+diff --git a/poemes/src/motfinal/adapters/web/ui/poems.js b/poemes/src/motfinal/adapters/web/ui/poems.js
+index 306f197..0119ec8 100644
+--- a/poemes/src/motfinal/adapters/web/ui/poems.js
++++ b/poemes/src/motfinal/adapters/web/ui/poems.js
+@@ -182,6 +182,7 @@ function fill(poem) {
+   updateGutter();
+   renderDates();
+   showMessage("");
++  document.dispatchEvent(new CustomEvent("poem:changed"));
+ }
+ 
+ async function loadList() {
+@@ -207,6 +208,7 @@ async function savePoem() {
+     currentPoem = await response.json();
+     poemTitle.value = currentPoem.title; // pot ser el títol provisional
+     renderDates();
++    if (response.status === 201) document.dispatchEvent(new CustomEvent("poem:changed"));
+     showMessage(`Desat el ${formatDate(currentPoem.updated_at)}.`);
+     await loadList();
+   } catch {
+diff --git a/poemes/src/motfinal/adapters/web/ui/reading.js b/poemes/src/motfinal/adapters/web/ui/reading.js
+new file mode 100644
+index 0000000..0a4894e
+--- /dev/null
++++ b/poemes/src/motfinal/adapters/web/ui/reading.js
+@@ -0,0 +1,125 @@
++// Lectura en veu alta del poema: es grava amb el micròfon (MediaRecorder) i es desa amb el poema
++// (una per poema; gravar-ne una de nova substitueix l'anterior). Fa servir `currentPoem`, `api` i
++// `savePoem` de poems.js.
++(() => {
++  const button = document.querySelector("#poem-record");
++  const box = document.querySelector("#poem-reading");
++  const player = document.querySelector("#poem-reading-audio");
++  const info = document.querySelector("#poem-reading-info");
++  const removeButton = document.querySelector("#poem-reading-delete");
++  if (!button || !box || !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return;
++  button.hidden = false;
++
++  const MAX_SECONDS = 15 * 60;
++  const TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"];
++  let recorder = null;
++  let started = 0;
++  let ticker = null;
++  let objectUrl = null;
++
++  const url = (id) => `${window.MOTFINAL.api}/poems/${id}/recording`;
++  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
++
++  function setRecording(on) {
++    button.setAttribute("aria-pressed", String(on));
++    button.title = on ? "Aturar la gravació" : "Gravar la lectura del poema";
++    button.setAttribute("aria-label", button.title);
++    box.classList.toggle("recording", on);
++  }
++
++  function clearPlayer() {
++    player.removeAttribute("src");
++    player.load();
++    if (objectUrl) URL.revokeObjectURL(objectUrl);
++    objectUrl = null;
++  }
++
++  // Mostra la lectura desada del poema obert (si en té).
++  async function refresh() {
++    if (recorder) return;
++    clearPlayer();
++    box.hidden = true;
++    const id = currentPoem?.id;
++    if (!id) return;
++    try {
++      const response = await api(`${url(id)}/info`);
++      if (!response.ok || currentPoem?.id !== id) return;
++      const meta = await response.json();
++      player.src = `${url(id)}?v=${encodeURIComponent(meta.updated_at)}`;
++      info.textContent = `Lectura gravada el ${formatDate(meta.updated_at)}`;
++      removeButton.hidden = false;
++      box.hidden = false;
++    } catch {
++      /* sense lectura */
++    }
++  }
++
++  async function upload(blob) {
++    if (!currentPoem) await savePoem(); // cal un poema desat per guardar-hi la lectura
++    if (!currentPoem) throw new Error();
++    const response = await api(url(currentPoem.id), {
++      method: "PUT",
++      headers: { "Content-Type": blob.type || "audio/webm" },
++      body: blob,
++    });
++    if (response.status === 413) throw new Error("La gravació és massa llarga per desar-la.");
++    if (!response.ok) throw new Error();
++  }
++
++  async function start() {
++    let stream;
++    try {
++      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
++    } catch {
++      alert("No tinc permís per usar el micròfon. Permet-ho a la configuració del navegador.");
++      return;
++    }
++    const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported?.(t));
++    recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32000 });
++    const chunks = [];
++    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
++    recorder.onstop = async () => {
++      stream.getTracks().forEach((t) => t.stop());
++      clearInterval(ticker);
++      const blob = new Blob(chunks, { type: (recorder.mimeType || mimeType || "audio/webm").split(";")[0] });
++      recorder = null;
++      setRecording(false);
++      clearPlayer();
++      objectUrl = URL.createObjectURL(blob);
++      player.src = objectUrl;
++      info.textContent = "Desant la lectura…";
++      removeButton.hidden = true;
++      try {
++        await upload(blob);
++        await refresh();
++        showMessage("Lectura desada.");
++      } catch (err) {
++        info.textContent = "No s'ha pogut desar la lectura.";
++        showMessage(err?.message || "No s'ha pogut desar la lectura.", true);
++      }
++    };
++    recorder.start(1000);
++    started = Date.now();
++    clearPlayer();
++    box.hidden = false;
++    removeButton.hidden = true;
++    info.textContent = "Gravant… 0:00";
++    ticker = setInterval(() => {
++      const s = (Date.now() - started) / 1000;
++      info.textContent = `Gravant… ${clock(s)}`;
++      if (s >= MAX_SECONDS) recorder?.stop();
++    }, 250);
++    setRecording(true);
++  }
++
++  button.addEventListener("click", () => (recorder ? recorder.stop() : start()));
++
++  removeButton.addEventListener("click", async () => {
++    if (!currentPoem || !confirm("Vols esborrar la lectura gravada d'aquest poema?")) return;
++    const response = await api(url(currentPoem.id), { method: "DELETE" });
++    if (!response.ok && response.status !== 404) return showMessage("No s'ha pogut esborrar la lectura.", true);
++    await refresh();
++  });
++
++  document.addEventListener("poem:changed", refresh);
++})();
+diff --git a/poemes/src/motfinal/adapters/web/ui/styles.css b/poemes/src/motfinal/adapters/web/ui/styles.css
+index abe005b..e481afc 100644
+--- a/poemes/src/motfinal/adapters/web/ui/styles.css
++++ b/poemes/src/motfinal/adapters/web/ui/styles.css
+@@ -233,3 +233,15 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
+ .marking .poem-gutter li[data-verse] { cursor: pointer; }
+ .marking .poem-gutter li[data-verse]:hover { color: var(--ink); background: rgba(255, 238, 0, .3); }
+ .poem-gutter li.marked { color: #4d4200; background: rgba(255, 238, 0, .75); }
++
++/* Lectura en veu alta: botó de gravar (punt vermell) i reproductor sota els versos */
++.record-button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; margin: 0 !important; background: transparent; border: 1px solid #b9c0bc; border-radius: 50%; }
++.record-button span { margin: 0 !important; width: 12px; height: 12px; border-radius: 50%; background: #c0392b; transition: border-radius .15s, transform .15s; }
++.record-button:hover { background: transparent; border-color: #c0392b; transform: none; }
++.record-button[aria-pressed="true"] { border-color: #c0392b; animation: mic-pulse 1.2s ease-in-out infinite; }
++.record-button[aria-pressed="true"] span { border-radius: 2px; transform: scale(.85); }
++.poem-reading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
++.poem-reading audio { flex: 1 1 220px; min-width: 0; height: 36px; }
++.poem-reading.recording audio { display: none; }
++.poem-reading-info { font-size: .82rem; color: var(--muted); }
++.poem-reading.recording .poem-reading-info { color: #c0392b; font-variant-numeric: tabular-nums; }
+diff --git a/poemes/src/motfinal/adapters/web/ui/voice.js b/poemes/src/motfinal/adapters/web/ui/voice.js
+index dc1e937..c9f20f7 100644
+--- a/poemes/src/motfinal/adapters/web/ui/voice.js
++++ b/poemes/src/motfinal/adapters/web/ui/voice.js
+@@ -1,46 +1,66 @@
+-// Dictat per veu per a l'entorn semàntic (Web Speech API del navegador).
++// Dictat per veu (Web Speech API del navegador): a l'entorn semàntic i als versos del poema.
+ (() => {
+   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+-  const button = document.querySelector("#context-mic");
+-  const field = document.querySelector("#context");
+-  if (!Recognition || !button || !field) return; // navegador sense suport: el botó queda amagat
+-  button.hidden = false;
+-
+-  let recognition = null;
+-  let base = "";
++  if (!Recognition) return; // navegador sense suport: els botons queden amagats
+ 
+   const join = (a, b) => [a.trim(), b.trim()].filter(Boolean).join(" ");
+-  const setActive = (on) => {
+-    button.setAttribute("aria-pressed", String(on));
+-    button.title = on ? "Aturar el dictat" : "Dictar per veu";
+-  };
+ 
+-  function start() {
+-    recognition = new Recognition();
+-    recognition.lang = "ca-ES";
+-    recognition.continuous = true;
+-    recognition.interimResults = true;
+-    base = field.value;
+-    recognition.onresult = (event) => {
+-      let text = "";
+-      for (let i = 0; i < event.results.length; i += 1) text += event.results[i][0].transcript;
+-      field.value = join(base, text).slice(0, field.maxLength);
++  // `insert`: el text dictat entra on hi ha el cursor (versos); si no, s'afegeix al final (entorn).
++  function attach(button, field, { insert = false } = {}) {
++    if (!button || !field) return;
++    button.hidden = false;
++    let recognition = null;
++    let before = "";
++    let after = "";
++
++    const setActive = (on) => {
++      button.setAttribute("aria-pressed", String(on));
++      button.title = on ? "Aturar el dictat" : button.dataset.title || "Dictar per veu";
+     };
+-    recognition.onerror = (event) => {
+-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+-        alert("No tinc permís per usar el micròfon. Permet-ho a la configuració del navegador.");
++
++    function start() {
++      recognition = new Recognition();
++      recognition.lang = "ca-ES";
++      recognition.continuous = true;
++      recognition.interimResults = true;
++      const at = insert ? field.selectionStart ?? field.value.length : field.value.length;
++      before = field.value.slice(0, at);
++      after = field.value.slice(insert ? field.selectionEnd ?? at : at);
++      recognition.onresult = (event) => {
++        let text = "";
++        for (let i = 0; i < event.results.length; i += 1) text += event.results[i][0].transcript;
++        if (insert) {
++          const glue = before && !/\s$/.test(before) ? " " : "";
++          const head = before + glue + text.trim();
++          field.value = (head + after).slice(0, field.maxLength > 0 ? field.maxLength : undefined);
++          field.setSelectionRange(head.length, head.length);
++        } else {
++          field.value = join(before, text).slice(0, field.maxLength);
++        }
++        field.dispatchEvent(new Event("input", { bubbles: true }));
++      };
++      recognition.onerror = (event) => {
++        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
++          alert("No tinc permís per usar el micròfon. Permet-ho a la configuració del navegador.");
++        }
++      };
++      recognition.onend = () => {
++        setActive(false);
++        recognition = null;
++      };
++      recognition.start();
++      setActive(true);
++    }
++
++    button.addEventListener("click", () => {
++      if (recognition) recognition.stop();
++      else {
++        if (insert) field.focus();
++        start();
+       }
+-    };
+-    recognition.onend = () => {
+-      setActive(false);
+-      recognition = null;
+-    };
+-    recognition.start();
+-    setActive(true);
++    });
+   }
+ 
+-  button.addEventListener("click", () => {
+-    if (recognition) recognition.stop();
+-    else start();
+-  });
++  attach(document.querySelector("#context-mic"), document.querySelector("#context"));
++  attach(document.querySelector("#poem-mic"), document.querySelector("#poem-body"), { insert: true });
+ })();
+diff --git a/poemes/src/motfinal/application/poems.py b/poemes/src/motfinal/application/poems.py
+index e7b4279..9ee3980 100644
+--- a/poemes/src/motfinal/application/poems.py
++++ b/poemes/src/motfinal/application/poems.py
+@@ -4,14 +4,27 @@ from collections.abc import Callable
+ from dataclasses import replace
+ from datetime import UTC, datetime
+ 
+-from motfinal.application.ports import PoemRepository
+-from motfinal.domain.models import Poem, PoemStatus
++from motfinal.application.ports import PoemRecordingRepository, PoemRepository
++from motfinal.domain.models import Poem, PoemRecording, PoemStatus
+ 
+ 
+ class PoemNotFound(Exception):
+     pass
+ 
+ 
++class RecordingNotFound(Exception):
++    pass
++
++
++class InvalidRecording(ValueError):
++    pass
++
++
++# Prou per a uns quants minuts de veu (Opus a ~32 kbps fa uns 240 kB per minut) i dins del límit
++# de 6 MB de la Lambda un cop codificat en base64.
++MAX_RECORDING_BYTES = 4 * 1024 * 1024
++
++
+ def _now() -> datetime:
+     return datetime.now(UTC)
+ 
+@@ -92,3 +105,41 @@ class ManagePoems:
+     def delete(self, poem_id: int) -> None:
+         if not self._repository.delete(poem_id):
+             raise PoemNotFound(poem_id)
++
++
++class ManagePoemRecordings:
++    """La lectura en veu alta d'un poema: una per poema; una de nova substitueix l'anterior."""
++
++    def __init__(
++        self,
++        poems: PoemRepository,
++        recordings: PoemRecordingRepository,
++        clock: Callable[[], datetime] = _now,
++    ) -> None:
++        self._poems = poems
++        self._recordings = recordings
++        self._clock = clock
++
++    def get(self, poem_id: int) -> PoemRecording:
++        recording = self._recordings.get(poem_id)
++        if recording is None:
++            raise RecordingNotFound(poem_id)
++        return recording
++
++    def save(self, poem_id: int, mime: str, data: bytes) -> PoemRecording:
++        if self._poems.get(poem_id) is None:
++            raise PoemNotFound(poem_id)
++        mime = mime.split(";")[0].strip().lower()
++        if not mime.startswith("audio/") or len(mime) > 80:
++            raise InvalidRecording("Només es poden desar gravacions d'àudio.")
++        if not data:
++            raise InvalidRecording("La gravació és buida.")
++        if len(data) > MAX_RECORDING_BYTES:
++            raise InvalidRecording("La gravació és massa llarga.")
++        return self._recordings.put(
++            PoemRecording(poem_id=poem_id, mime=mime, data=data, updated_at=self._clock())
++        )
++
++    def delete(self, poem_id: int) -> None:
++        if not self._recordings.delete(poem_id):
++            raise RecordingNotFound(poem_id)
+diff --git a/poemes/src/motfinal/application/ports.py b/poemes/src/motfinal/application/ports.py
+index b0c47ec..0bd814b 100644
+--- a/poemes/src/motfinal/application/ports.py
++++ b/poemes/src/motfinal/application/ports.py
+@@ -3,7 +3,7 @@ from __future__ import annotations
+ from collections.abc import Iterable, Mapping, Sequence
+ from typing import Protocol
+ 
+-from motfinal.domain.models import Poem, Word
++from motfinal.domain.models import Poem, PoemRecording, Word
+ 
+ 
+ class WordRepository(Protocol):
+@@ -52,5 +52,13 @@ class PoemRepository(Protocol):
+     def delete(self, poem_id: int) -> bool: ...
+ 
+ 
++class PoemRecordingRepository(Protocol):
++    def get(self, poem_id: int) -> PoemRecording | None: ...
++
++    def put(self, recording: PoemRecording) -> PoemRecording: ...
++
++    def delete(self, poem_id: int) -> bool: ...
++
++
+ class SynonymProvider(Protocol):
+     def get_synonyms(self, word: str) -> tuple[str, ...]: ...
+diff --git a/poemes/src/motfinal/domain/models.py b/poemes/src/motfinal/domain/models.py
+index 8c4ad9a..603fa30 100644
+--- a/poemes/src/motfinal/domain/models.py
++++ b/poemes/src/motfinal/domain/models.py
+@@ -83,3 +83,17 @@ class Poem:
+     published_at: datetime | None = None
+     id: int | None = None
+     marks: tuple[int, ...] = ()  # números dels versos marcats (fluorescent)
++
++
++@dataclass(frozen=True)
++class PoemRecording:
++    """Àudio de la lectura d'un poema."""
++
++    poem_id: int
++    mime: str
++    data: bytes
++    updated_at: datetime
++
++    @property
++    def size(self) -> int:
++        return len(self.data)
+diff --git a/poemes/tests/test_poems.py b/poemes/tests/test_poems.py
+index be0ab79..e1687c1 100644
+--- a/poemes/tests/test_poems.py
++++ b/poemes/tests/test_poems.py
+@@ -59,3 +59,41 @@ def test_marked_verses_are_saved_and_kept() -> None:
+         # sense indicar marques, es conserven; amb una llista buida, s'esborren
+         assert poems.save(poem.id, "Mar", "a\nb\nc", PoemStatus.IN_PROGRESS).marks == (1, 3)
+         assert poems.save(poem.id, "Mar", "a\nb\nc", PoemStatus.IN_PROGRESS, ()).marks == ()
++
++
++def test_reading_is_kept_per_poem_and_validated() -> None:
++    import pytest
++
++    from motfinal.adapters.persistence.poem_repository import SqlAlchemyPoemRecordingRepository
++    from motfinal.application.poems import (
++        MAX_RECORDING_BYTES,
++        InvalidRecording,
++        ManagePoemRecordings,
++        PoemNotFound,
++        RecordingNotFound,
++    )
++
++    engine = create_engine(
++        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
++    )
++    Base.metadata.create_all(engine)
++    with Session(engine) as session:
++        poems = ManagePoems(SqlAlchemyPoemRepository(session))
++        readings = ManagePoemRecordings(
++            SqlAlchemyPoemRepository(session), SqlAlchemyPoemRecordingRepository(session)
++        )
++        poem = poems.create("Mar", "vers", PoemStatus.IN_PROGRESS)
++        with pytest.raises(RecordingNotFound):
++            readings.get(poem.id)
++        saved = readings.save(poem.id, "audio/webm;codecs=opus", b"veu")
++        assert (saved.mime, saved.size) == ("audio/webm", 3)
++        assert readings.save(poem.id, "audio/mp4", b"nova").data == b"nova"
++        with pytest.raises(InvalidRecording):
++            readings.save(poem.id, "video/mp4", b"x")
++        with pytest.raises(InvalidRecording):
++            readings.save(poem.id, "audio/webm", b"x" * (MAX_RECORDING_BYTES + 1))
++        with pytest.raises(PoemNotFound):
++            readings.save(poem.id + 1, "audio/webm", b"x")
++        poems.delete(poem.id)
++        with pytest.raises(RecordingNotFound):
++            readings.get(poem.id)
+diff --git a/scripts/sync-poemes-ui.mjs b/scripts/sync-poemes-ui.mjs
+index cfbe53a..379edd4 100644
+--- a/scripts/sync-poemes-ui.mjs
++++ b/scripts/sync-poemes-ui.mjs
+@@ -50,6 +50,8 @@ writeFileSync(
+ :root[data-theme="dark"] .mode-toggle, :root[data-theme="dark"] .mic-button { color: #e0aa60; border-color: #5a4630; background: transparent; }
+ :root[data-theme="dark"] .synonyms-main:hover, :root[data-theme="dark"] .secondary-small:hover, :root[data-theme="dark"] .mode-toggle:hover,
+ :root[data-theme="dark"] .mic-button:hover { color: #1a0f06; background: #c98f4e; }
++:root[data-theme="dark"] .record-button { border-color: #5a4630; }
++:root[data-theme="dark"] .poem-reading audio { color-scheme: dark; }
+ :root[data-theme="dark"] .view-mode, :root[data-theme="dark"] .segmented { background: #17100a; border-color: #3a2a1b; }
+ :root[data-theme="dark"] .view-mode input:checked + span, :root[data-theme="dark"] .segmented input:checked + span { background: #2a1d10; color: #f3e6d0; box-shadow: none; }
+ :root[data-theme="dark"] .badge, :root[data-theme="dark"] .synonym-list li, :root[data-theme="dark"] .word-dialog-content ul li { background: #2a1d10; color: #e0aa60; }
+diff --git a/src/acalpere/migrations/versions/0022_poemes_lectures.py b/src/acalpere/migrations/versions/0022_poemes_lectures.py
+new file mode 100644
+index 0000000..f10d132
+--- /dev/null
++++ b/src/acalpere/migrations/versions/0022_poemes_lectures.py
+@@ -0,0 +1,36 @@
++"""Poemes: lectura en veu alta de cada poema
++
++Additiva: una taula nova; la versió anterior del codi la ignora.
++
++Revision ID: 0022
++Revises: 0021
++Create Date: 2026-12-07 08:00:00
++"""
++
++import sqlalchemy as sa
++from alembic import op
++
++revision = "0022"
++down_revision = "0021"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    op.create_table(
++        "poem_recordings",
++        sa.Column(
++            "poem_id",
++            sa.Integer(),
++            sa.ForeignKey("poems.id", ondelete="CASCADE"),
++            primary_key=True,
++        ),
++        sa.Column("mime", sa.String(length=80), nullable=False),
++        sa.Column("data", sa.LargeBinary(), nullable=False),
++        sa.Column("size", sa.Integer(), nullable=False),
++        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
++    )
++
++
++def downgrade() -> None:
++    op.drop_table("poem_recordings")
+diff --git a/tests/test_poemes.py b/tests/test_poemes.py
+index 3887a8f..786d9c4 100644
+--- a/tests/test_poemes.py
++++ b/tests/test_poemes.py
+@@ -36,3 +36,46 @@ def test_poems_writes_need_the_hub_csrf_header(admin, client):
+ def test_synonyms_come_from_the_packaged_dictionary(admin, client):
+     data = client.get(f"{API}/words/synonyms?word=feina").json()
+     assert "tasca" in data["synonyms"]
++
++
++def test_admin_records_reads_and_deletes_a_reading(admin, client):
++    poem = client.post(f"{API}/poems", json={"title": "Mar", "body": "vers"}).json()
++    url = f"{API}/poems/{poem['id']}/recording"
++    assert client.get(f"{url}/info").status_code == 404
++
++    audio = b"OggS" + bytes(range(256)) * 4
++    r = client.put(url, content=audio, headers={"Content-Type": "audio/webm;codecs=opus"})
++    assert r.status_code == 200
++    assert r.json()["mime"] == "audio/webm" and r.json()["size"] == len(audio)
++
++    got = client.get(url)
++    assert got.status_code == 200
++    assert got.headers["content-type"].startswith("audio/webm")
++    assert got.content == audio
++
++    # Una de nova substitueix l'anterior
++    client.put(url, content=b"nou", headers={"Content-Type": "audio/mp4"})
++    assert client.get(url).content == b"nou"
++
++    assert client.delete(url).status_code == 204
++    assert client.get(url).status_code == 404
++
++
++def test_reading_must_be_audio_and_belong_to_a_poem(admin, client):
++    poem = client.post(f"{API}/poems", json={"title": "Mar", "body": "vers"}).json()
++    url = f"{API}/poems/{poem['id']}/recording"
++    assert client.put(url, content=b"x", headers={"Content-Type": "text/plain"}).status_code == 422
++    assert client.put(url, content=b"", headers={"Content-Type": "audio/webm"}).status_code == 422
++    assert (
++        client.put(f"{API}/poems/999999/recording", content=b"x", headers={"Content-Type": "audio/webm"}).status_code
++        == 404
++    )
++
++
++def test_deleting_a_poem_deletes_its_reading(admin, client):
++    poem = client.post(f"{API}/poems", json={"title": "Mar", "body": "vers"}).json()
++    url = f"{API}/poems/{poem['id']}/recording"
++    client.put(url, content=b"veu", headers={"Content-Type": "audio/webm"})
++    client.delete(f"{API}/poems/{poem['id']}")
++    again = client.post(f"{API}/poems", json={"title": "Mar", "body": "vers"}).json()
++    assert client.get(f"{API}/poems/{again['id']}/recording").status_code == 404
+-- 
+2.34.1
+

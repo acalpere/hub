@@ -1,0 +1,159 @@
+From 8b5d07ae18f6f36b504165e1b5fdda3b7389a42e Mon Sep 17 00:00:00 2001
+From: acalpere <acalpere@gmail.com>
+Date: Mon, 7 Dec 2026 07:04:38 +0000
+Subject: [PATCH] =?UTF-8?q?Entrada=20al=20m=C3=B2bil=20sempre=20centrada?=
+ =?UTF-8?q?=20i=20amb=20algunes=20estrelles=20tamb=C3=A9=20a=20la=20zona?=
+ =?UTF-8?q?=20del=20mig;=20Poemes=20al=20men=C3=BA,=20sota=20Cyrano,=20i?=
+ =?UTF-8?q?=20fora=20del=20Hub?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ frontend/src/Layout.tsx               | 21 ++++++++++++++++++---
+ frontend/src/components/QuickMenu.tsx |  8 +++++++-
+ frontend/src/pages/HomePage.tsx       |  3 ++-
+ frontend/src/styles.css               | 14 +++++++++++++-
+ 4 files changed, 40 insertions(+), 6 deletions(-)
+
+diff --git a/frontend/src/Layout.tsx b/frontend/src/Layout.tsx
+index f8997de..6b98019 100644
+--- a/frontend/src/Layout.tsx
++++ b/frontend/src/Layout.tsx
+@@ -1,7 +1,7 @@
+ import { useEffect, useState, type MouseEvent } from "react";
+ import { Link, Outlet, useLocation, useNavigate } from "react-router";
+ import { api } from "./api";
+-import { QuickMenu } from "./components/QuickMenu";
++import { POEMES_URL, QuickMenu } from "./components/QuickMenu";
+ import { useAuth } from "./auth";
+ import { FadingVerse } from "./components/FadingVerse";
+ 
+@@ -63,9 +63,23 @@ export function Layout() {
+   const navigate = useNavigate();
+   const { pathname } = useLocation();
+   const [hasCyrano, setHasCyrano] = useState(false);
++  const [hasPoemes, setHasPoemes] = useState(false);
+   useEffect(() => {
+-    if (!user) return setHasCyrano(false);
+-    api.menu().then((m) => setHasCyrano(m.some((i) => i.url === "/cyrano"))).catch(() => setHasCyrano(false));
++    if (!user) {
++      setHasCyrano(false);
++      setHasPoemes(false);
++      return;
++    }
++    api
++      .menu()
++      .then((m) => {
++        setHasCyrano(m.some((i) => i.url === "/cyrano"));
++        setHasPoemes(m.some((i) => i.url === POEMES_URL));
++      })
++      .catch(() => {
++        setHasCyrano(false);
++        setHasPoemes(false);
++      });
+   }, [user]);
+   useVerseSettings(!!user);
+   const headVerse = useVerse(!!user, "head");
+@@ -102,6 +116,7 @@ export function Layout() {
+         <QuickMenu
+           user={user}
+           hasCyrano={hasCyrano}
++          hasPoemes={hasPoemes}
+           verse={showVerse ? cached : null}
+           onLogout={async () => {
+             await logout();
+diff --git a/frontend/src/components/QuickMenu.tsx b/frontend/src/components/QuickMenu.tsx
+index a8c0276..d3161fd 100644
+--- a/frontend/src/components/QuickMenu.tsx
++++ b/frontend/src/components/QuickMenu.tsx
+@@ -6,11 +6,16 @@ import { getTheme, setTheme, type Theme } from "../theme";
+ interface Props {
+   user: User;
+   hasCyrano: boolean;
++  hasPoemes?: boolean;
+   verse?: string | null;
+   onLogout: () => void;
+ }
+ 
++// Poemes és una aplicació incrustada; surt al menú d'entrada, just sota Cyrano, i no al Hub.
++export const POEMES_URL = "/apps/poemes/";
++
+ const ICONS = {
++  poemes: "M20 4c-6.500 1-11.500 6-13 13l-1.500 3M7 17c3.500-.3 6.500-2 8.500-5M9.300 12.500c2.200-.3 4-1.300 5.500-3",
+   hub: "M4 11l8-7 8 7v9H4z",
+   cyrano: "M4 5h6a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-6a3 3 0 00-3 3",
+   aws: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
+@@ -21,7 +26,7 @@ const ICONS = {
+ // Menú del mòbil: es desplega cap amunt des del botó del logo (a baix a l'esquerra, només a la pàgina d'inici) o cap avall
+ // des del logo de dalt a l'esquerra de la capçalera (a totes les pàgines). Sempre és fosc, sigui quin sigui el tema de la web.
+ // Es plega tocant el logo, el fons, la × o triant una opció.
+-export function QuickMenu({ user, hasCyrano, verse, onLogout }: Props) {
++export function QuickMenu({ user, hasCyrano, hasPoemes = false, verse, onLogout }: Props) {
+   // En entrar al lloc (adreça d'inici) es mostra directament el menú, no el Hub.
+   const [open, setOpen] = useState(() => window.location.pathname === "/");
+   const [theme, setThemeState] = useState<Theme>(getTheme);
+@@ -79,6 +84,7 @@ export function QuickMenu({ user, hasCyrano, verse, onLogout }: Props) {
+   const items: { to: string; label: string; icon: keyof typeof ICONS; end?: boolean }[] = [
+     { to: "/", label: "Hub", icon: "hub", end: true },
+     ...(hasCyrano ? [{ to: "/cyrano", label: "Cyrano", icon: "cyrano" as const }] : []),
++    ...(hasPoemes ? [{ to: "/app/poemes", label: "Poemes", icon: "poemes" as const }] : []),
+     ...(user.role === "admin"
+       ? [
+           { to: "/aws", label: "AWS", icon: "aws" as const },
+diff --git a/frontend/src/pages/HomePage.tsx b/frontend/src/pages/HomePage.tsx
+index ed2f8dc..ac75ce4 100644
+--- a/frontend/src/pages/HomePage.tsx
++++ b/frontend/src/pages/HomePage.tsx
+@@ -4,6 +4,7 @@ import { ErrorMessage } from "../components/ErrorMessage";
+ import { LoadingSpinner } from "../components/LoadingSpinner";
+ import { api, type Agent, type MenuItem, type Site } from "../api";
+ import { useAuth } from "../auth";
++import { POEMES_URL } from "../components/QuickMenu";
+ 
+ // Apps amb contingut delicat: el nom del botó es mostra desfigurat, perquè ningú el llegeixi de lluny.
+ const SENSITIVE = ["/apps/herencia/"];
+@@ -48,7 +49,7 @@ export function HomePage() {
+   const load = useCallback(async () => {
+     try {
+       const [m, s, a] = await Promise.all([api.menu(), api.sites(), api.agents()]);
+-      setApps(m.filter((i) => i.url !== "/hub" && i.url !== "/cyrano"));
++      setApps(m.filter((i) => i.url !== "/hub" && i.url !== "/cyrano" && i.url !== POEMES_URL));
+       setSites(s);
+       setAgents(a);
+     } catch (e) {
+diff --git a/frontend/src/styles.css b/frontend/src/styles.css
+index 178fddd..f428151 100644
+--- a/frontend/src/styles.css
++++ b/frontend/src/styles.css
+@@ -314,7 +314,16 @@ mark { background: color-mix(in srgb, var(--btn) 70%, transparent); color: inher
+     radial-gradient(2.4px 2.4px at 70% 91%, var(--login-star), transparent),
+     radial-gradient(1.7px 1.7px at 86% 95%, var(--login-star), transparent),
+     radial-gradient(1.7px 1.7px at 93% 88%, var(--login-star), transparent),
+-    radial-gradient(2.4px 2.4px at 4% 97%, var(--login-star), transparent); }
++    radial-gradient(2.4px 2.4px at 4% 97%, var(--login-star), transparent),
++    radial-gradient(2.2px 2.2px at 5% 24%, var(--login-star), transparent),
++    radial-gradient(1.6px 1.6px at 93% 31%, var(--login-star), transparent),
++    radial-gradient(1.6px 1.6px at 7% 41%, var(--login-star), transparent),
++    radial-gradient(2.2px 2.2px at 96% 47%, var(--login-star), transparent),
++    radial-gradient(1.6px 1.6px at 3% 58%, var(--login-star), transparent),
++    radial-gradient(1.6px 1.6px at 91% 63%, var(--login-star), transparent),
++    radial-gradient(2.2px 2.2px at 6% 74%, var(--login-star), transparent),
++    radial-gradient(1.6px 1.6px at 94% 79%, var(--login-star), transparent),
++    radial-gradient(2.2px 2.2px at 86% 19%, var(--login-star), transparent); }
+ @media (min-width: 40rem) {
+   .login-stars { background-image:
+     radial-gradient(2.4px 2.4px at 4% 8%, var(--login-star), transparent),
+@@ -336,6 +345,9 @@ mark { background: color-mix(in srgb, var(--btn) 70%, transparent); color: inher
+     radial-gradient(1.7px 1.7px at 97% 58%, var(--login-star), transparent),
+     radial-gradient(1.7px 1.7px at 3% 66%, var(--login-star), transparent); }
+ }
++/* Sempre al centre de la pantalla (també al mòbil, amb les barres que apareixen i desapareixen); l'error no compta per centrar */
++.login { min-height: 100vh; min-height: 100dvh; }
++.login .card .err-slot { position: absolute; top: 100%; left: 0; right: 0; }
+ .login-scene { display: none; }
+ @media (min-width: 64rem) {
+   .login-scene { display: block; position: absolute; pointer-events: none; opacity: 0.34; }
+-- 
+2.34.1
+
