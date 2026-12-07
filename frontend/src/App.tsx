@@ -12,6 +12,10 @@ import { TfmLayout } from "./components/TfmAskBar";
 import { TfmArchitecture, TfmArchitectures, TfmChapter, TfmChapters, TfmConcept, TfmConcepts, TfmHome } from "./pages/TfmPage";
 import { TfmDrawer } from "./pages/TfmDrawerPage";
 import { TfmStudy } from "./pages/TfmStudyPage";
+import { GciLayout } from "./components/GciAskBar";
+import { GciExams, GciHome, GciSources, GciTopic, GciTopics } from "./pages/GciPage";
+import { GciDrawer } from "./pages/GciDrawerPage";
+import { GciStudy } from "./pages/GciStudyPage";
 import { CyranoPage } from "./pages/CyranoPage";
 import { GestioLayout } from "./pages/GestioPage";
 import { GeneralPage } from "./pages/GeneralPage";
@@ -66,6 +70,15 @@ export function App() {
             <Route path="arquitectura/:slug" element={<TfmArchitecture />} />
             <Route path="quiz" element={<TfmStudy />} />
             <Route path="calaix" element={<TfmDrawer />} />
+          </Route>
+          <Route path="gci" element={<GciLayout />}>
+            <Route index element={<GciHome />} />
+            <Route path="temari" element={<GciTopics />} />
+            <Route path="temari/:slug" element={<GciTopic />} />
+            <Route path="fonts" element={<GciSources />} />
+            <Route path="examens" element={<GciExams />} />
+            <Route path="quiz" element={<GciStudy />} />
+            <Route path="calaix" element={<GciDrawer />} />
           </Route>
           <Route path="seguretat" element={<Navigate to="/gestio/seguretat" replace />} />
           <Route path="gestio" element={<GestioLayout />}>

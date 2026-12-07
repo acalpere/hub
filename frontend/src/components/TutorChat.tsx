@@ -10,7 +10,7 @@ export interface Turn { role: "user" | "assistant"; text: string }
 const Recognition: any = typeof window === "undefined" ? null : (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 
 interface TutorOptions {
-  mode?: "aws" | "tfm";
+  mode?: "aws" | "tfm" | "gci";
   service?: string; // sense «concept», la conversa és lliure (qualsevol pregunta sobre AWS)
   concept?: string;
   level?: string;
@@ -41,7 +41,9 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     try {
       const { answer } = mode === "tfm"
         ? await api.tfmTutor({ topic: service, concept, question, history: before, level })
-        : await api.awsTutor({ service, concept, question, history: before, level });
+        : mode === "gci"
+          ? await api.gciTutor({ topic: service, concept, question, history: before, level })
+          : await api.awsTutor({ service, concept, question, history: before, level });
       setTurns((t) => [...t, { role: "assistant", text: answer }]);
     } catch (e) {
       setError((e as Error).message);

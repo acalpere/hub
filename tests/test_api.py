@@ -813,3 +813,55 @@ def test_tfm_quiz_is_grounded_in_the_memory(admin, client, container):
 def test_tfm_is_closed_to_non_admins(germa, client):
     assert client.get("/api/v1/tfm/marks").status_code == 403
     assert client.post("/api/v1/tfm/tutor", json={"question": "Què és P1?"}).status_code == 403
+
+
+def test_gci_tutor_uses_program_context(admin, client, container):
+    tutor = FakeTutor()
+    container.gci_tutor._tutor = tutor
+    body = {
+        "topic": "Bloc 4 · Tema 12 · Seguretat en xarxes",
+        "concept": "criptografia, signatura i VPN",
+        "question": "Què he de dominar per a l'examen?",
+        "history": [],
+    }
+    response = client.post("/api/v1/gci/tutor", json=body)
+    assert response.status_code == 200 and response.json() == {"answer": "Resposta"}
+    assert tutor.calls[-1][0] == "Oposicions GSI A2 2026"
+    assert "Seguretat en xarxes" in tutor.calls[-1][1]
+    assert "FONT OFICIAL" in tutor.calls[-1][1]
+
+
+def test_gci_study_state_is_separate_from_aws_and_tfm(admin, client):
+    result = client.put(
+        "/api/v1/gci/marks", json={"key": "topic:b2-t8", "level": 3}
+    ).json()
+    assert result == {"topic:b2-t8": 3}
+    assert client.get("/api/v1/aws/marks").json() == {}
+    assert client.get("/api/v1/tfm/marks").json() == {}
+    saved = client.post(
+        "/api/v1/gci/saved",
+        json={"question": "Què diferencia OSI i TCP/IP?", "answer": "Les capes i el model."},
+    ).json()
+    assert client.get("/api/v1/gci/saved").json()[0]["id"] == saved["id"]
+    assert client.get("/api/v1/aws/saved").json() == []
+    assert client.get("/api/v1/tfm/saved").json() == []
+    assert client.delete(f"/api/v1/gci/saved/{saved['id']}").status_code == 204
+
+
+def test_gci_quiz_is_grounded_in_the_program(admin, client, container):
+    tutor = FakeTutor()
+    tutor.reply = '[{"pregunta": "Què és CIDR?", "resposta": "Adreçament per prefix."}]'
+    container.gci_tutor._tutor = tutor
+    response = client.post(
+        "/api/v1/gci/quiz", json={"topic": "Models TCP/IP i OSI", "level": "pro", "count": 1}
+    )
+    assert response.status_code == 200
+    assert response.json()["cards"] == [
+        {"question": "Què és CIDR?", "answer": "Adreçament per prefix."}
+    ]
+    assert "Programa i mapa d'estudi" in tutor.calls[-1][1]
+
+
+def test_gci_is_closed_to_non_admins(germa, client):
+    assert client.get("/api/v1/gci/marks").status_code == 403
+    assert client.post("/api/v1/gci/tutor", json={"question": "Què és TCP?"}).status_code == 403

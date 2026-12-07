@@ -104,6 +104,17 @@ export const api = {
   tfmSaved: () => request<SavedAnswer[]>("GET", "/tfm/saved"),
   saveTfmAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/tfm/saved", { question, answer }),
   deleteTfmSaved: (id: number) => request<void>("DELETE", `/tfm/saved/${id}`),
+  gciTutor: (q: { topic?: string; concept?: string; question: string; history: { role: "user" | "assistant"; text: string }[]; level?: string }) =>
+    request<{ answer: string }>("POST", "/gci/tutor", q),
+  gciExplain: (topic: string, level: string) =>
+    request<{ answer: string }>("POST", "/gci/explain", { topic, level }),
+  gciQuiz: (topic: string, level: string, count: number) =>
+    request<{ cards: { question: string; answer: string }[] }>("POST", "/gci/quiz", { topic, level, count }),
+  gciMarks: () => request<Record<string, number>>("GET", "/gci/marks"),
+  setGciMark: (key: string, level: number) => request<Record<string, number>>("PUT", "/gci/marks", { key, level }),
+  gciSaved: () => request<SavedAnswer[]>("GET", "/gci/saved"),
+  saveGciAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/gci/saved", { question, answer }),
+  deleteGciSaved: (id: number) => request<void>("DELETE", `/gci/saved/${id}`),
   mfaKey: (code: string) => request<{ secret: string; uri: string }>("POST", "/auth/mfa/key", { code }),
   randomVerse: (exclude?: number) =>
     request<Verse | null>("GET", `/verses/random${exclude ? `?exclude=${exclude}` : ""}`),

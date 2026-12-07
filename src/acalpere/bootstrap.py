@@ -18,6 +18,8 @@ from .adapters.persistence.repos import (
     SqlCalendarRepository,
     SqlContentRepository,
     SqlCyranoRepository,
+    SqlGciMarkRepository,
+    SqlGciSavedRepository,
     SqlInheritanceRepository,
     SqlMarkRepository,
     SqlNeedRepository,
@@ -34,6 +36,8 @@ from .application.auth import AuthService
 from .application.aws_notes import AwsNotesService
 from .application.calendar import CalendarService
 from .application.cyrano import CyranoService
+from .application.gci_notes import GciNotesService
+from .application.gci_tutor import GciTutorService
 from .application.hub import HubService
 from .application.inheritance import InheritanceService
 from .application.menu import MenuService
@@ -62,6 +66,8 @@ class Container:
     aws_notes: AwsNotesService
     tfm_tutor: TfmTutorService
     tfm_notes: TfmNotesService
+    gci_tutor: GciTutorService
+    gci_notes: GciNotesService
     session_factory: sessionmaker
 
 
@@ -136,5 +142,7 @@ def build_container(settings: Settings) -> Container:
         ),
         tfm_tutor=TfmTutorService(tutor),
         tfm_notes=TfmNotesService(SqlTfmMarkRepository(sf), SqlTfmSavedRepository(sf)),
+        gci_tutor=GciTutorService(tutor),
+        gci_notes=GciNotesService(SqlGciMarkRepository(sf), SqlGciSavedRepository(sf)),
         session_factory=sf,
     )

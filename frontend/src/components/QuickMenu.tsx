@@ -19,6 +19,7 @@ const ICONS = {
   hub: "M4 11l8-7 8 7v9H4z",
   cyrano: "M4 5h6a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-6a3 3 0 00-3 3",
   aws: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
+  gci: "M5 4h14v16H5zM9 4v16M12 8h4M12 12h4M12 16h3",
   tfm: "M5 4h14v16H5zM9 4v16M12 8h4M12 12h4M12 16h3",
   gestio: "M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1",
 };
@@ -88,6 +89,7 @@ export function QuickMenu({ user, hasCyrano, hasPoemes = false, verse, onLogout 
     ...(user.role === "admin"
       ? [
           { to: "/aws", label: "AWS", icon: "aws" as const },
+          { to: "/gci", label: "GCI", icon: "gci" as const },
           { to: "/tfm", label: "TFM", icon: "tfm" as const },
           { to: "/gestio", label: "Gestió", icon: "gestio" as const },
         ]

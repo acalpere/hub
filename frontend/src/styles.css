@@ -639,10 +639,44 @@ h2.opt-title { margin: 1.5rem 0 1rem; padding: 0; border: 0; border-image: none;
 .tfm-chapters .mini-card > span { max-height: 3.1em; overflow: hidden; }
 .tfm .tile-chapters .tile-icon, .tfm .tile-concepts .tile-icon { color: var(--wine); }
 .tfm .tile { min-width: 0; }
+
+/* GCI: mòdul independent de preparació de l'oposició GSI A2. */
+.gci-shell { overflow-x: hidden; }
+.gci { max-width: 58rem; }
+.gci-logo { display: inline-flex; align-items: baseline; gap: 0.55rem; color: var(--fg); font-family: var(--serif); line-height: 1; white-space: nowrap; }
+.gci-logo > span { display: inline-grid; place-items: center; min-width: 3.15rem; min-height: 2.35rem; padding: 0.25rem 0.45rem; border: 2px solid #087f8c; border-radius: 0.45rem; color: #087f8c; font-weight: 800; letter-spacing: 0.06em; }
+.gci-logo small { color: var(--muted); font: 600 0.95rem/1 var(--sans); letter-spacing: 0.02em; }
+.gci-logo.compact > span { min-width: 2.8rem; min-height: 2rem; font-size: 0.9rem; }
+.gci-hero { margin: 0.8rem 0 0.3rem; padding: 1.35rem 1.4rem; border-left: 4px solid #087f8c; background: color-mix(in srgb, var(--card) 92%, #28b4b8); border-radius: 0 12px 12px 0; }
+.gci-hero h1 { margin: 0.85rem 0 0.3rem; font-size: clamp(1.7rem, 5vw, 2.6rem); }
+.gci-hero p { margin: 0 0 0.7rem; color: var(--muted); font-size: 1.05rem; }
+.gci-hero small { display: block; max-width: 48rem; color: var(--muted); line-height: 1.45; }
+.gci-crumbs .aws-crumb-home { min-width: auto; }
+.gci-fab { background: #087f8c; }
+.gci-block > p { margin-top: -0.5rem; color: var(--muted); }
+.gci-topic { max-width: 50rem; }
+.gci-subtopics { margin: 0 0 2rem; padding-left: 1.4rem; line-height: 1.65; }
+.gci-subtopics li { margin: 0.45rem 0; padding-left: 0.2rem; }
+.gci-links, .gci-source-grid, .gci-exams { list-style: none; margin: 0; padding: 0; }
+.gci-links { display: grid; gap: 0.55rem; }
+.gci-links a, .gci-source-card a, .gci-exam-card a { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.85rem 1rem; color: var(--fg); text-decoration: none; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+.gci-links a:hover, .gci-source-card a:hover, .gci-exam-card a:hover { border-color: #087f8c; }
+.gci-links span, .gci-source-card span, .gci-exam-card span { color: var(--muted); line-height: 1.45; }
+.gci-links span { font-size: 0.78rem; }
+.gci-source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.8rem; }
+.gci-source-card small, .gci-exam-card small { margin-top: 0.25rem; color: #087f8c; font-weight: 700; }
+.gci-exams { display: grid; gap: 0.85rem; }
+.gci-exam-card strong { font-size: 1.05rem; }
+.gci-notice { margin-top: 1.2rem; padding: 0.9rem 1rem; border-left: 3px solid #087f8c; color: var(--muted); background: var(--card); }
+.gci .tile-topics .tile-icon, .gci .tile-sources .tile-icon, .gci .tile-exams .tile-icon { color: #087f8c; }
+.gci .tile { min-width: 0; }
 @media (max-width: 40rem) {
   .tfm-hero { padding: 1rem; }
   .tfm-logo small { display: none; }
   .tfm-document { padding-left: 1rem !important; padding-right: 1rem !important; }
+  .gci-hero { padding: 1rem; }
+  .gci-logo small { display: none; }
+  .gci-topic { padding-left: 1rem !important; padding-right: 1rem !important; }
 }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover { transform: none; } }
 .aws-jump { width: 100%; margin: 0.2rem 0 0.8rem; padding: 0.75rem 0.8rem; border: 1px solid var(--wine); border-radius: 10px; background: var(--card); color: var(--fg); font-size: 1rem; }

@@ -641,6 +641,58 @@ class SqlTfmSavedRepository:
             return True
 
 
+class SqlGciMarkRepository:
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    def for_user(self, user_id: int) -> dict[str, int]:
+        with self._sf() as s:
+            rows = s.scalars(select(m.GciMarkRow).where(m.GciMarkRow.user_id == user_id))
+            return {row.key: row.level for row in rows}
+
+    def set(self, user_id: int, key: str, level: int) -> None:
+        with self._sf.begin() as s:
+            row = s.get(m.GciMarkRow, (user_id, key))
+            if level == 0:
+                if row is not None:
+                    s.delete(row)
+            elif row is None:
+                s.add(m.GciMarkRow(user_id=user_id, key=key, level=level))
+            else:
+                row.level = level
+
+
+class SqlGciSavedRepository:
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    def for_user(self, user_id: int) -> list[SavedAnswer]:
+        with self._sf() as s:
+            rows = s.scalars(
+                select(m.GciSavedRow)
+                .where(m.GciSavedRow.user_id == user_id)
+                .order_by(m.GciSavedRow.id.desc())
+            )
+            return [_to(SavedAnswer, row) for row in rows]
+
+    def add(self, user_id: int, saved: SavedAnswer) -> SavedAnswer:
+        with self._sf.begin() as s:
+            row = m.GciSavedRow(
+                user_id=user_id, question=saved.question, answer=saved.answer
+            )
+            s.add(row)
+            s.flush()
+            return _to(SavedAnswer, row)
+
+    def delete(self, user_id: int, saved_id: int) -> bool:
+        with self._sf.begin() as s:
+            row = s.get(m.GciSavedRow, saved_id)
+            if row is None or row.user_id != user_id:
+                return False
+            s.delete(row)
+            return True
+
+
 class SqlAgentRepository:
     def __init__(self, sf: sessionmaker):
         self._sf = sf
