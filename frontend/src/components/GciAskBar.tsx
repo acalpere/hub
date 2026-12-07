@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api";
 import { blockForTopic, topicBySlug } from "../gci/content";
+import { AssistContextSetter, type AssistContext } from "../gci/assistContext";
 import { GciLawProvider } from "./GciLawViewer";
 import { GciLogo } from "./GciLogo";
 import { Conversation, MicButton, useDictation, useTutor, type Turn } from "./TutorChat";
@@ -26,6 +27,7 @@ function titleFor(section: string, slug?: string) {
   if (section === "documentacio") return "Documentació";
   if (section === "quiz") return "Quiz";
   if (section === "calaix") return "Calaix de sastre";
+  if (section === "subratllats") return "Subratllats";
   return undefined;
 }
 
@@ -43,7 +45,8 @@ function GciCrumbs() {
 }
 
 export function GciLayout() {
-  const chat = useTutor({ mode: "gci", storageKey: "gci-session" });
+  const [context, setContext] = useState<AssistContext | null>(null);
+  const chat = useTutor({ mode: "gci", storageKey: "gci-session", service: context?.service ?? "", concept: context?.concept ?? "" });
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"chat" | "history">("chat");
@@ -68,7 +71,7 @@ export function GciLayout() {
     setTab("chat");
   }
 
-  return <GciLawProvider><div className="aws-shell gci-shell">
+  return <AssistContextSetter.Provider value={setContext}><GciLawProvider><div className="aws-shell gci-shell">
     <GciCrumbs />
     <Outlet />
     <div className="aws-fab-dock"><button type="button" className="aws-fab gci-fab" aria-label="Assistent GCI" onClick={() => setOpen(true)}>?</button></div>
@@ -82,18 +85,22 @@ export function GciLayout() {
           {chat.turns.length > 0 && <button type="button" className="link aws-new" onClick={() => { chat.clear(); setTab("chat"); }}>Nova conversa</button>}
         </div>
         <div className="aws-assist-body">{tab === "chat" ? <>
-          {chat.turns.length === 0 && !chat.busy && <p className="muted aws-hint">Pregunta qualsevol tema del programa GSI A2, demana una explicació o assaja un supòsit pràctic.</p>}
+          {context && <p className="gci-assist-context">Ara llegeixes: <strong>{context.label}</strong>. Pregunta el que no entenguis i t'ho explico a partir d'aquí.</p>}
+          {chat.turns.length === 0 && !chat.busy && !context && <p className="muted aws-hint">Pregunta qualsevol tema del programa GSI A2, demana una explicació o assaja un supòsit pràctic.</p>}
+          {chat.turns.length === 0 && !chat.busy && context && <div className="chat-starters">
+            {["Explica'm això amb altres paraules", "Posa'm un exemple", "Què és el que més cau a l'examen d'aquí?"].map((starter) => <button key={starter} type="button" onClick={() => chat.ask(starter)}>{starter}</button>)}
+          </div>}
           <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await api.saveGciAnswer(q, a))} />
         </> : <div className="aws-history">
           {history.length === 0 && <p className="muted">Encara no has fet cap pregunta en aquesta sessió.</p>}
           {[...history].reverse().map((item, index) => <details key={`${index}-${item.q}`} className="aws-hist-item"><summary>{item.q}</summary><p>{item.a}</p><button type="button" className="link save-answer" onClick={() => void api.saveGciAnswer(item.q, item.a)}>Desa al calaix de sastre</button></details>)}
         </div>}</div>
         <form className="aws-ask" onSubmit={send}>
-          <textarea ref={field} autoFocus rows={1} value={text} onChange={(event) => setText(event.target.value)} placeholder="Què vols estudiar o practicar?" aria-label="Pregunta" maxLength={600} />
+          <textarea ref={field} rows={1} value={text} onChange={(event) => setText(event.target.value)} placeholder="Què vols estudiar o practicar?" aria-label="Pregunta" maxLength={600} />
           {voice.supported && <MicButton listening={voice.listening} onClick={voice.toggle} />}
           <button type="submit" disabled={chat.busy || !text.trim()}>Envia</button>
         </form>
       </div>
     </div>, document.body)}
-  </div></GciLawProvider>;
+  </div></GciLawProvider></AssistContextSetter.Provider>;
 }

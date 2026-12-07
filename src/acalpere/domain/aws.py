@@ -26,3 +26,14 @@ class SavedAnswer:
     question: str
     answer: str
     created_at: datetime | None = None
+
+
+@dataclass
+class Highlight:
+    """Fragment del temari GCI que l'opositor ha subratllat per repassar-lo."""
+
+    id: int | None
+    topic: str
+    part: int
+    text: str
+    created_at: datetime | None = None

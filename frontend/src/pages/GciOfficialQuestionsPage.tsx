@@ -1,135 +1,100 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { LawRefButtons } from "../components/GciLawViewer";
-import { TutorChat } from "../components/TutorChat";
-import { OFFICIAL_QUESTIONS, QUESTIONS_BY_TOPIC, explanationFor, studyFactFor, studyGuideFor, type ExamOptionId, type StudyQuestion } from "../gci/examStudy";
+import { useSearchParams } from "react-router";
+import { GciTestRunner, type RunnerAttempt, type RunnerQuestion } from "../components/GciTestRunner";
+import { useAssistContext } from "../gci/assistContext";
+import { OFFICIAL_QUESTIONS, QUESTIONS_BY_TOPIC, explanationFor, studyFactFor, type StudyQuestion } from "../gci/examStudy";
 import { QUESTION_REFS } from "../gci/normes";
 
-type Attempt = { selected?: ExamOptionId; revealed?: boolean };
-type Attempts = Record<string, Attempt>;
-type ViewMode = "exam" | "topic";
+type Attempts = Record<string, RunnerAttempt>;
 
 const STORAGE_KEY = "gci-official-exam-progress-v1";
-const norm = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const POSITION_KEY = "gci-official-exam-position-v1";
+const norm = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 function loadAttempts(): Attempts {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; }
 }
 
-function tutorContext(question: StudyQuestion, selected?: ExamOptionId) {
-  const options = question.options.map((option) => `${option.id}) ${option.text}\n   → ${explanationFor(question, option)}`).join("\n");
-  return `Pregunta oficial GSI 2026 (${question.reserve ? "reserva" : "núm."} ${question.number}): ${question.question}\n${options}\nResposta oficial: ${question.correct?.toUpperCase() ?? "ANUL·LADA"}${selected ? `. L'opositor ha marcat la ${selected.toUpperCase()}.` : ""}\nClau: ${studyFactFor(question)}`;
+function toRunner(question: StudyQuestion): RunnerQuestion {
+  return {
+    id: question.id,
+    label: question.reserve ? `Reserva ${question.number}` : `Pregunta ${question.number}`,
+    question: question.question,
+    options: question.options.map((option) => ({ id: option.id, text: option.text, explanation: explanationFor(question, option) })),
+    correct: question.correct ?? undefined,
+    topicLabel: question.topicLabel,
+    topicSlug: question.topicSlug,
+    keyFact: studyFactFor(question),
+    refs: QUESTION_REFS[question.id] ?? [],
+  };
 }
 
-function QuestionCard({ question, attempt, onChange, onReset }: {
-  question: StudyQuestion;
-  attempt: Attempt;
-  onChange: (attempt: Attempt) => void;
-  onReset: () => void;
-}) {
-  const guide = studyGuideFor(question);
-  const refs = QUESTION_REFS[question.id] ?? [];
-  const revealed = Boolean(attempt.revealed);
-  const isCorrect = Boolean(question.correct && attempt.selected === question.correct);
-  const label = question.reserve ? `Reserva ${question.number}` : `Pregunta ${question.number}`;
-  return <article className={`gci-question-card${revealed ? " is-revealed" : ""}`} id={question.id}>
-    <header className="gci-question-head">
-      <span className="gci-question-number">{label}</span>
-      <Link to={`/gci/temari/${question.topicSlug}`} className="gci-question-topic">{question.topicLabel}</Link>
-    </header>
-    <h3>{question.question}</h3>
-    <fieldset disabled={revealed} className="gci-options">
-      <legend className="sr-only">Opcions de {label}</legend>
-      {question.options.map((option) => {
-        const selected = attempt.selected === option.id;
-        const correct = revealed && question.correct === option.id;
-        const wrong = revealed && selected && question.correct !== option.id && Boolean(question.correct);
-        return <label key={option.id} className={`gci-option${selected ? " selected" : ""}${correct ? " correct" : ""}${wrong ? " wrong" : ""}`}>
-          <span className="gci-option-line">
-            <input type="radio" name={question.id} value={option.id} checked={selected} onChange={() => onChange({ selected: option.id })} />
-            <strong>{option.id.toUpperCase()}</strong><span>{option.text}</span>
-          </span>
-          {revealed && <span className="gci-option-explanation"><b>{correct ? "Correcta." : question.correct ? "Incorrecta." : "Pregunta anul·lada."}</b> {explanationFor(question, option)}</span>}
-        </label>;
-      })}
-    </fieldset>
-    {!revealed ? <button type="button" className="quiz-cta gci-reveal" disabled={!attempt.selected} onClick={() => onChange({ ...attempt, revealed: true })}>Veure la solució</button> : <>
-      <div className={`gci-result ${!question.correct ? "annulled" : isCorrect ? "right" : "bad"}`} role="status">
-        {!question.correct ? "Aquesta pregunta va ser anul·lada i no puntua." : isCorrect ? "Resposta correcta." : `Resposta incorrecta. La correcta és la ${question.correct.toUpperCase()}.`}
-      </div>
-      <section className="gci-study-note">
-        <h4>La clau</h4>
-        <p>{studyFactFor(question)}</p>
-        {refs.length > 0 && <>
-          <h4>Llegeix-ho a la norma</h4>
-          <LawRefButtons refs={refs} />
-        </>}
-        <div className="gci-study-actions">
-          <Link to={`/gci/temari/${question.topicSlug}`}>Obre el tema complet</Link>
-          {guide.sources.slice(0, 2).map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title} ↗</a>)}
-          <button type="button" className="link" onClick={onReset}>Torna-ho a provar</button>
-        </div>
-        <details className="gci-deep-dive"><summary>Aprofundeix amb l'assistent</summary>
-          <TutorChat mode="gci" service={question.topicLabel} concept={tutorContext(question, attempt.selected)} autoStart={false} placeholder="Pregunta per què una opció és bona o dolenta, demana exemples o un esquema…" />
-        </details>
-      </section>
-    </>}
-  </article>;
+function assistConcept(question: StudyQuestion, selected?: string) {
+  const options = question.options.map((option) => `${option.id}) ${option.text}\n   → ${explanationFor(question, option)}`).join("\n");
+  return `Pregunta oficial GSI 2026 (${question.reserve ? "reserva" : "núm."} ${question.number}): ${question.question}\n${options}\nResposta oficial: ${question.correct?.toUpperCase() ?? "ANUL·LADA"}${selected ? `. L'opositor ha marcat la ${selected.toUpperCase()}.` : ""}\nClau: ${studyFactFor(question)}`;
 }
 
 export function GciOfficialQuestions() {
   const [params, setParams] = useSearchParams();
   const [attempts, setAttempts] = useState<Attempts>(loadAttempts);
   const [query, setQuery] = useState("");
-  const view = (params.get("ordre") === "tema" ? "topic" : "exam") as ViewMode;
+  const [onlyPending, setOnlyPending] = useState(false);
+  const byTopic = params.get("ordre") === "tema";
   const topicFilter = params.get("tema") || "";
+  const filterKey = `${byTopic}|${topicFilter}|${query}|${onlyPending}`;
+  const [position, setPosition] = useState<{ key: string; index: number }>(() => {
+    try { return JSON.parse(localStorage.getItem(POSITION_KEY) || "") as { key: string; index: number }; } catch { return { key: "", index: 0 }; }
+  });
   useEffect(() => localStorage.setItem(STORAGE_KEY, JSON.stringify(attempts)), [attempts]);
+  useEffect(() => localStorage.setItem(POSITION_KEY, JSON.stringify(position)), [position]);
 
-  const filtered = useMemo(() => {
+  const list = useMemo(() => {
     const q = norm(query.trim());
-    return OFFICIAL_QUESTIONS.filter((question) => (!topicFilter || question.topicSlug === topicFilter) && (!q || norm(`${question.question} ${question.options.map((option) => option.text).join(" ")} ${question.topicLabel}`).includes(q)));
-  }, [query, topicFilter]);
-  const revealed = OFFICIAL_QUESTIONS.filter((question) => attempts[question.id]?.revealed && question.correct).length;
-  const correct = OFFICIAL_QUESTIONS.filter((question) => attempts[question.id]?.revealed && attempts[question.id]?.selected === question.correct && question.correct).length;
+    const ordered = byTopic ? QUESTIONS_BY_TOPIC.flatMap((group) => group.questions) : OFFICIAL_QUESTIONS;
+    return ordered.filter((question) => (!topicFilter || question.topicSlug === topicFilter)
+      && (!q || norm(`${question.question} ${question.options.map((option) => option.text).join(" ")} ${question.topicLabel}`).includes(q))
+      && (!onlyPending || !attempts[question.id]?.revealed));
+  }, [byTopic, topicFilter, query, onlyPending]); // eslint-disable-line react-hooks/exhaustive-deps
+  const questions = useMemo(() => list.map(toRunner), [list]);
+  const index = position.key === filterKey ? Math.min(position.index, Math.max(questions.length - 1, 0)) : 0;
+  const current = list[index];
+  useAssistContext(current ? { service: current.topicLabel, concept: assistConcept(current, attempts[current.id]?.selected), label: `${current.reserve ? "Reserva" : "Pregunta"} ${current.number} del test oficial` } : null);
 
-  function update(question: StudyQuestion, attempt: Attempt) { setAttempts((current) => ({ ...current, [question.id]: attempt })); }
-  function reset(question: StudyQuestion) { setAttempts((current) => { const next = { ...current }; delete next[question.id]; return next; }); }
-  function setView(next: ViewMode) {
+  function setParam(name: string, value: string) {
     const copy = new URLSearchParams(params);
-    if (next === "topic") copy.set("ordre", "tema"); else copy.delete("ordre");
-    setParams(copy);
+    if (value) copy.set(name, value); else copy.delete(name);
+    setParams(copy, { replace: true });
   }
+  const done = OFFICIAL_QUESTIONS.filter((question) => attempts[question.id]?.revealed).length;
 
   return <section className="aws gci gci-official-questions">
-    <header className="gci-test-hero">
-      <div><p className="aws-cat">Qüestionari oficial · 23 de maig de 2026</p><h1>Practica les 105 preguntes</h1>
-        <p className="lead">Marca una opció, comprova-la i estudia tant la resposta bona com els distractors. Les preguntes anul·lades es mostren, però no puntuen.</p></div>
-      <div className="gci-score" aria-label="Progrés"><strong>{correct}/{revealed || 0}</strong><span>encerts corregits</span><small>{Object.values(attempts).filter((item) => item.revealed).length} de 105 revisades</small></div>
+    <header className="gci-runner-head">
+      <p className="aws-cat">Test oficial GSI · 23 de maig de 2026</p>
+      <h1>Les 105 preguntes</h1>
+      <p className="muted small">{done} de 105 fetes. Tria una opció, comprova-la i mira el perquè de cada resposta.</p>
     </header>
-    <div className="gci-test-tools">
-      <div className="gci-view-switch" role="group" aria-label="Ordre de preguntes">
-        <button type="button" aria-pressed={view === "exam"} onClick={() => setView("exam")}>Ordre de l'examen</button>
-        <button type="button" aria-pressed={view === "topic"} onClick={() => setView("topic")}>Ordre temàtic</button>
+    <details className="gci-runner-filters">
+      <summary>Filtres{topicFilter || query || onlyPending || byTopic ? " (actius)" : ""}</summary>
+      <div className="gci-runner-filter-grid">
+        <div className="gci-view-switch" role="group" aria-label="Ordre de preguntes">
+          <button type="button" aria-pressed={!byTopic} onClick={() => setParam("ordre", "")}>Ordre de l'examen</button>
+          <button type="button" aria-pressed={byTopic} onClick={() => setParam("ordre", "tema")}>Per temes</button>
+        </div>
+        <select aria-label="Filtra per tema" value={topicFilter} onChange={(event) => setParam("tema", event.target.value)}>
+          <option value="">Tots els temes</option>
+          {QUESTIONS_BY_TOPIC.filter((group) => group.questions.length).map(({ topic, block, questions: items }) => <option key={topic.slug} value={topic.slug}>B{block.number}·T{topic.number} {topic.title} ({items.length})</option>)}
+        </select>
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cerca dins les preguntes…" aria-label="Cerca dins les preguntes" />
+        <label className="gci-check"><input type="checkbox" checked={onlyPending} onChange={(event) => setOnlyPending(event.target.checked)} /> Només les que no he fet</label>
+        {Object.keys(attempts).length > 0 && <button type="button" className="link gci-reset-all" onClick={() => { if (window.confirm("Vols esborrar totes les respostes i començar de nou?")) { setAttempts({}); setPosition({ key: filterKey, index: 0 }); } }}>Reinicia el progrés</button>}
       </div>
-      <select aria-label="Filtra per tema" value={topicFilter} onChange={(event) => { const copy = new URLSearchParams(params); if (event.target.value) copy.set("tema", event.target.value); else copy.delete("tema"); setParams(copy); }}>
-        <option value="">Tots els temes</option>
-        {QUESTIONS_BY_TOPIC.map(({ topic, block, questions }) => <option key={topic.slug} value={topic.slug}>Tema {block.number}.{topic.number} · {topic.title} ({questions.length})</option>)}
-      </select>
-      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cerca dins les preguntes…" aria-label="Cerca dins les preguntes" />
-      {Object.keys(attempts).length > 0 && <button type="button" className="link gci-reset-all" onClick={() => { if (window.confirm("Vols esborrar totes les respostes i començar de nou?")) setAttempts({}); }}>Reinicia el progrés</button>}
-    </div>
-    {view === "exam" ? <div className="gci-question-list">
-      {filtered.map((question) => <QuestionCard key={question.id} question={question} attempt={attempts[question.id] || {}} onChange={(attempt) => update(question, attempt)} onReset={() => reset(question)} />)}
-    </div> : <div className="gci-question-groups">
-      {QUESTIONS_BY_TOPIC.map(({ topic, block, questions }, index) => {
-        const visible = questions.filter((question) => filtered.some((item) => item.id === question.id));
-        if (!visible.length) return null;
-        const firstOfBlock = QUESTIONS_BY_TOPIC.findIndex((group) => group.block.number === block.number && group.questions.some((question) => filtered.some((item) => item.id === question.id))) === index;
-        return <section key={topic.slug} className="gci-question-group">{firstOfBlock && <p className="gci-block-label">Bloc {block.number} · {block.title}</p>}<h2>Tema {block.number}.{topic.number} · {topic.title} <small>{visible.length} {visible.length === 1 ? "pregunta" : "preguntes"}</small></h2><p>{topic.summary}</p>
-          {visible.map((question) => <QuestionCard key={question.id} question={question} attempt={attempts[question.id] || {}} onChange={(attempt) => update(question, attempt)} onReset={() => reset(question)} />)}
-        </section>;
-      })}
-    </div>}
-    {!filtered.length && <p className="muted">No hi ha preguntes que coincideixin amb aquests filtres.</p>}
+    </details>
+    <GciTestRunner
+      questions={questions}
+      attempts={attempts}
+      onAttempt={(id, attempt) => setAttempts((all) => { const next = { ...all }; if (attempt.selected) next[id] = attempt; else delete next[id]; return next; })}
+      index={index}
+      onIndex={(next) => setPosition({ key: filterKey, index: next })}
+    />
   </section>;
 }

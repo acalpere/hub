@@ -193,6 +193,13 @@ def saved_answer(a) -> dict:
     return {"id": a.id, "question": a.question, "answer": a.answer, "created_at": _dt(a.created_at)}
 
 
+def highlight(h) -> dict:
+    return {
+        "id": h.id, "topic": h.topic, "part": h.part, "text": h.text,
+        "created_at": _dt(h.created_at),
+    }  # fmt: skip
+
+
 def agent(a: Agent) -> dict:
     return {
         "id": a.id, "name": a.name, "kind": a.kind, "enabled": a.enabled, "site_id": a.site_id,

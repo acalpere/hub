@@ -18,6 +18,7 @@ from .adapters.persistence.repos import (
     SqlCalendarRepository,
     SqlContentRepository,
     SqlCyranoRepository,
+    SqlGciHighlightRepository,
     SqlGciMarkRepository,
     SqlGciSavedRepository,
     SqlInheritanceRepository,
@@ -143,6 +144,8 @@ def build_container(settings: Settings) -> Container:
         tfm_tutor=TfmTutorService(tutor),
         tfm_notes=TfmNotesService(SqlTfmMarkRepository(sf), SqlTfmSavedRepository(sf)),
         gci_tutor=GciTutorService(tutor),
-        gci_notes=GciNotesService(SqlGciMarkRepository(sf), SqlGciSavedRepository(sf)),
+        gci_notes=GciNotesService(
+            SqlGciMarkRepository(sf), SqlGciSavedRepository(sf), SqlGciHighlightRepository(sf)
+        ),
         session_factory=sf,
     )

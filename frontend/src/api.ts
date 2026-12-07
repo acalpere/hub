@@ -13,6 +13,8 @@ export interface CustomNeed {
   id: number; slug: string; name: string; tagline: string; what: string;
   services: { name: string; why: string }[]; custom: true;
 }
+export interface GciHighlight { id: number; topic: string; part: number; text: string; created_at: string | null }
+export interface GciTestQuestion { question: string; options: string[]; correct: number; explanations: string[]; topic: string }
 export interface SavedAnswer { id: number; question: string; answer: string; created_at: string | null }
 export interface Content { id: number; name: string; url: string; roles: string[] }
 export interface Site { id: number; name: string; url: string; status: string; notes: string }
@@ -115,6 +117,11 @@ export const api = {
   gciSaved: () => request<SavedAnswer[]>("GET", "/gci/saved"),
   saveGciAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/gci/saved", { question, answer }),
   deleteGciSaved: (id: number) => request<void>("DELETE", `/gci/saved/${id}`),
+  gciHighlights: () => request<GciHighlight[]>("GET", "/gci/highlights"),
+  addGciHighlight: (topic: string, part: number, text: string) => request<GciHighlight>("POST", "/gci/highlights", { topic, part, text }),
+  deleteGciHighlight: (id: number) => request<void>("DELETE", `/gci/highlights/${id}`),
+  gciTest: (material: string, count: number, avoid: string[]) =>
+    request<{ questions: GciTestQuestion[] }>("POST", "/gci/test", { material, count, avoid }),
   mfaKey: (code: string) => request<{ secret: string; uri: string }>("POST", "/auth/mfa/key", { code }),
   randomVerse: (exclude?: number) =>
     request<Verse | null>("GET", `/verses/random${exclude ? `?exclude=${exclude}` : ""}`),

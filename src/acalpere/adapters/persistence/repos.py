@@ -9,7 +9,7 @@ from datetime import date, datetime
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import sessionmaker
 
-from ...domain.aws import CustomNeed, SavedAnswer
+from ...domain.aws import CustomNeed, Highlight, SavedAnswer
 from ...domain.calendar import (
     Assignacio,
     Germa,
@@ -1008,3 +1008,34 @@ class SqlCyranoRepository:
                 for ln, norm in zip(lines, norms, strict=True)
             )
         return len(lines)
+
+
+class SqlGciHighlightRepository:
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    def for_user(self, user_id: int) -> list[Highlight]:
+        with self._sf() as s:
+            rows = s.scalars(
+                select(m.GciHighlightRow)
+                .where(m.GciHighlightRow.user_id == user_id)
+                .order_by(m.GciHighlightRow.id)
+            )
+            return [_to(Highlight, row) for row in rows]
+
+    def add(self, user_id: int, highlight: Highlight) -> Highlight:
+        with self._sf.begin() as s:
+            row = m.GciHighlightRow(
+                user_id=user_id, topic=highlight.topic, part=highlight.part, text=highlight.text
+            )
+            s.add(row)
+            s.flush()
+            return _to(Highlight, row)
+
+    def delete(self, user_id: int, highlight_id: int) -> bool:
+        with self._sf.begin() as s:
+            row = s.get(m.GciHighlightRow, highlight_id)
+            if row is None or row.user_id != user_id:
+                return False
+            s.delete(row)
+            return True

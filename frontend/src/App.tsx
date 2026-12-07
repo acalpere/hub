@@ -18,6 +18,7 @@ import { GciDrawer } from "./pages/GciDrawerPage";
 import { GciStudy } from "./pages/GciStudyPage";
 import { GciOfficialQuestions } from "./pages/GciOfficialQuestionsPage";
 import { GciDocuments } from "./pages/GciDocumentsPage";
+import { GciHighlights } from "./pages/GciHighlightsPage";
 import { CyranoPage } from "./pages/CyranoPage";
 import { GestioLayout } from "./pages/GestioPage";
 import { GeneralPage } from "./pages/GeneralPage";
@@ -83,6 +84,7 @@ export function App() {
             <Route path="documentacio" element={<GciDocuments />} />
             <Route path="quiz" element={<GciStudy />} />
             <Route path="calaix" element={<GciDrawer />} />
+            <Route path="subratllats" element={<GciHighlights />} />
           </Route>
           <Route path="seguretat" element={<Navigate to="/gestio/seguretat" replace />} />
           <Route path="gestio" element={<GestioLayout />}>

@@ -22,7 +22,7 @@ class Turn(BaseModel):
 
 class AskIn(BaseModel):
     topic: str = Field(default="", max_length=160)
-    concept: str = Field(default="", max_length=1000)
+    concept: str = Field(default="", max_length=8000)
     level: str = Field(default="", max_length=20)
     question: str = Field(default="", max_length=2000)
     history: list[Turn] = Field(default_factory=list, max_length=40)
@@ -56,6 +56,17 @@ def explain(body: ExplainIn, c: Container = Depends(container)):
 def quiz(body: QuizIn, c: Container = Depends(container)):
     cards = c.gci_tutor.quiz(body.topic, body.level, body.count)
     return {"cards": [{"question": question, "answer": answer} for question, answer in cards]}
+
+
+class TestIn(BaseModel):
+    material: str = Field(max_length=20000)
+    count: int = 5
+    avoid: list[str] = Field(default_factory=list, max_length=200)
+
+
+@router.post("/test")
+def make_test(body: TestIn, c: Container = Depends(container)):
+    return {"questions": c.gci_tutor.test(body.material, body.count, body.avoid)}
 
 
 class MarkIn(BaseModel):
@@ -96,3 +107,30 @@ def delete_saved(
     c: Container = Depends(container),
 ):
     c.gci_notes.delete_saved(user.id, saved_id)
+
+
+class HighlightIn(BaseModel):
+    topic: str = Field(max_length=20)
+    part: int
+    text: str = Field(max_length=2000)
+
+
+@router.get("/highlights")
+def highlights(user: User = Depends(admin_user), c: Container = Depends(container)):
+    return [shapes.highlight(item) for item in c.gci_notes.highlights(user.id)]
+
+
+@router.post("/highlights", status_code=201)
+def add_highlight(
+    body: HighlightIn, user: User = Depends(admin_user), c: Container = Depends(container)
+):
+    return shapes.highlight(c.gci_notes.add_highlight(user.id, body.topic, body.part, body.text))
+
+
+@router.delete("/highlights/{highlight_id}", status_code=204)
+def delete_highlight(
+    highlight_id: int,
+    user: User = Depends(admin_user),
+    c: Container = Depends(container),
+):
+    c.gci_notes.delete_highlight(user.id, highlight_id)

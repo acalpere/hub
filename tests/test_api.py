@@ -862,6 +862,43 @@ def test_gci_quiz_is_grounded_in_the_program(admin, client, container):
     assert "Programa i mapa d'estudi" in tutor.calls[-1][1]
 
 
+def test_gci_highlights_are_kept_per_user(admin, client):
+    created = client.post(
+        "/api/v1/gci/highlights",
+        json={"topic": "b1-t1", "part": 2, "text": "  El Rei   sanciona les lleis "},
+    )
+    assert created.status_code == 201
+    item = created.json()
+    assert (item["topic"], item["part"], item["text"]) == ("b1-t1", 2, "El Rei sanciona les lleis")
+    assert [h["id"] for h in client.get("/api/v1/gci/highlights").json()] == [item["id"]]
+    bad = client.post("/api/v1/gci/highlights", json={"topic": "x", "part": 0, "text": "abc"})
+    assert bad.status_code == 400
+    assert client.delete(f"/api/v1/gci/highlights/{item['id']}").status_code == 204
+    assert client.get("/api/v1/gci/highlights").json() == []
+
+
+def test_gci_test_from_highlights_returns_checked_questions(admin, client, container):
+    tutor = FakeTutor()
+    tutor.reply = (
+        '[{"pregunta": "Qui sanciona les lleis?", "opcions": ["El Rei", "Les Corts", '
+        '"El Govern", "El TC"], "correcta": 0, "explicacions": ["Art. 62 CE.", "No.", "No.", '
+        '"No."], "tema": "Bloc 1 · Tema 1"}, {"pregunta": "Incompleta", "opcions": ["a"]}]'
+    )
+    container.gci_tutor._tutor = tutor
+    body = {"material": "Tema 1: El Rei sanciona i promulga les lleis.", "count": 2,
+            "avoid": ["Qui convoca eleccions?"]}
+    response = client.post("/api/v1/gci/test", json=body)
+    assert response.status_code == 200
+    questions = response.json()["questions"]
+    assert len(questions) == 1 and questions[0]["correct"] == 0
+    assert questions[0]["options"][0] == "El Rei"
+    assert "FRAGMENTS SUBRATLLATS" in tutor.calls[-1][1]
+    assert "Qui convoca eleccions?" in tutor.calls[-1][2]
+    assert "nivell" in tutor.calls[-1][2].lower()
+    empty = client.post("/api/v1/gci/test", json={"material": " ", "count": 2})
+    assert empty.status_code == 400
+
+
 def test_gci_is_closed_to_non_admins(germa, client):
     assert client.get("/api/v1/gci/marks").status_code == 403
     assert client.post("/api/v1/gci/tutor", json={"question": "Què és TCP?"}).status_code == 403
