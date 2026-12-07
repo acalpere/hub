@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "./api";
-import { QuickMenu } from "./components/QuickMenu";
+import { POEMES_URL, QuickMenu } from "./components/QuickMenu";
 import { useAuth } from "./auth";
 import { FadingVerse } from "./components/FadingVerse";
 
@@ -63,9 +63,23 @@ export function Layout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [hasCyrano, setHasCyrano] = useState(false);
+  const [hasPoemes, setHasPoemes] = useState(false);
   useEffect(() => {
-    if (!user) return setHasCyrano(false);
-    api.menu().then((m) => setHasCyrano(m.some((i) => i.url === "/cyrano"))).catch(() => setHasCyrano(false));
+    if (!user) {
+      setHasCyrano(false);
+      setHasPoemes(false);
+      return;
+    }
+    api
+      .menu()
+      .then((m) => {
+        setHasCyrano(m.some((i) => i.url === "/cyrano"));
+        setHasPoemes(m.some((i) => i.url === POEMES_URL));
+      })
+      .catch(() => {
+        setHasCyrano(false);
+        setHasPoemes(false);
+      });
   }, [user]);
   useVerseSettings(!!user);
   const headVerse = useVerse(!!user, "head");
@@ -102,6 +116,7 @@ export function Layout() {
         <QuickMenu
           user={user}
           hasCyrano={hasCyrano}
+          hasPoemes={hasPoemes}
           verse={showVerse ? cached : null}
           onLogout={async () => {
             await logout();

@@ -6,11 +6,16 @@ import { getTheme, setTheme, type Theme } from "../theme";
 interface Props {
   user: User;
   hasCyrano: boolean;
+  hasPoemes?: boolean;
   verse?: string | null;
   onLogout: () => void;
 }
 
+// Poemes és una aplicació incrustada; surt al menú d'entrada, just sota Cyrano, i no al Hub.
+export const POEMES_URL = "/apps/poemes/";
+
 const ICONS = {
+  poemes: "M20 4c-6.500 1-11.500 6-13 13l-1.500 3M7 17c3.500-.3 6.500-2 8.500-5M9.300 12.500c2.200-.3 4-1.300 5.500-3",
   hub: "M4 11l8-7 8 7v9H4z",
   cyrano: "M4 5h6a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-6a3 3 0 00-3 3",
   aws: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
@@ -21,7 +26,7 @@ const ICONS = {
 // Menú del mòbil: es desplega cap amunt des del botó del logo (a baix a l'esquerra, només a la pàgina d'inici) o cap avall
 // des del logo de dalt a l'esquerra de la capçalera (a totes les pàgines). Sempre és fosc, sigui quin sigui el tema de la web.
 // Es plega tocant el logo, el fons, la × o triant una opció.
-export function QuickMenu({ user, hasCyrano, verse, onLogout }: Props) {
+export function QuickMenu({ user, hasCyrano, hasPoemes = false, verse, onLogout }: Props) {
   // En entrar al lloc (adreça d'inici) es mostra directament el menú, no el Hub.
   const [open, setOpen] = useState(() => window.location.pathname === "/");
   const [theme, setThemeState] = useState<Theme>(getTheme);
@@ -79,6 +84,7 @@ export function QuickMenu({ user, hasCyrano, verse, onLogout }: Props) {
   const items: { to: string; label: string; icon: keyof typeof ICONS; end?: boolean }[] = [
     { to: "/", label: "Hub", icon: "hub", end: true },
     ...(hasCyrano ? [{ to: "/cyrano", label: "Cyrano", icon: "cyrano" as const }] : []),
+    ...(hasPoemes ? [{ to: "/app/poemes", label: "Poemes", icon: "poemes" as const }] : []),
     ...(user.role === "admin"
       ? [
           { to: "/aws", label: "AWS", icon: "aws" as const },

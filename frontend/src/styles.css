@@ -314,7 +314,16 @@ mark { background: color-mix(in srgb, var(--btn) 70%, transparent); color: inher
     radial-gradient(2.4px 2.4px at 70% 91%, var(--login-star), transparent),
     radial-gradient(1.7px 1.7px at 86% 95%, var(--login-star), transparent),
     radial-gradient(1.7px 1.7px at 93% 88%, var(--login-star), transparent),
-    radial-gradient(2.4px 2.4px at 4% 97%, var(--login-star), transparent); }
+    radial-gradient(2.4px 2.4px at 4% 97%, var(--login-star), transparent),
+    radial-gradient(2.2px 2.2px at 5% 24%, var(--login-star), transparent),
+    radial-gradient(1.6px 1.6px at 93% 31%, var(--login-star), transparent),
+    radial-gradient(1.6px 1.6px at 7% 41%, var(--login-star), transparent),
+    radial-gradient(2.2px 2.2px at 96% 47%, var(--login-star), transparent),
+    radial-gradient(1.6px 1.6px at 3% 58%, var(--login-star), transparent),
+    radial-gradient(1.6px 1.6px at 91% 63%, var(--login-star), transparent),
+    radial-gradient(2.2px 2.2px at 6% 74%, var(--login-star), transparent),
+    radial-gradient(1.6px 1.6px at 94% 79%, var(--login-star), transparent),
+    radial-gradient(2.2px 2.2px at 86% 19%, var(--login-star), transparent); }
 @media (min-width: 40rem) {
   .login-stars { background-image:
     radial-gradient(2.4px 2.4px at 4% 8%, var(--login-star), transparent),
@@ -336,6 +345,9 @@ mark { background: color-mix(in srgb, var(--btn) 70%, transparent); color: inher
     radial-gradient(1.7px 1.7px at 97% 58%, var(--login-star), transparent),
     radial-gradient(1.7px 1.7px at 3% 66%, var(--login-star), transparent); }
 }
+/* Sempre al centre de la pantalla (també al mòbil, amb les barres que apareixen i desapareixen); l'error no compta per centrar */
+.login { min-height: 100vh; min-height: 100dvh; }
+.login .card .err-slot { position: absolute; top: 100%; left: 0; right: 0; }
 .login-scene { display: none; }
 @media (min-width: 64rem) {
   .login-scene { display: block; position: absolute; pointer-events: none; opacity: 0.34; }

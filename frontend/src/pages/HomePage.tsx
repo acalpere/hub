@@ -4,6 +4,7 @@ import { ErrorMessage } from "../components/ErrorMessage";
 import { LoadingSpinner } from "../components/LoadingSpinner";
 import { api, type Agent, type MenuItem, type Site } from "../api";
 import { useAuth } from "../auth";
+import { POEMES_URL } from "../components/QuickMenu";
 
 // Apps amb contingut delicat: el nom del botó es mostra desfigurat, perquè ningú el llegeixi de lluny.
 const SENSITIVE = ["/apps/herencia/"];
@@ -48,7 +49,7 @@ export function HomePage() {
   const load = useCallback(async () => {
     try {
       const [m, s, a] = await Promise.all([api.menu(), api.sites(), api.agents()]);
-      setApps(m.filter((i) => i.url !== "/hub" && i.url !== "/cyrano"));
+      setApps(m.filter((i) => i.url !== "/hub" && i.url !== "/cyrano" && i.url !== POEMES_URL));
       setSites(s);
       setAgents(a);
     } catch (e) {
