@@ -899,6 +899,33 @@ def test_gci_test_from_highlights_returns_checked_questions(admin, client, conta
     assert empty.status_code == 400
 
 
+def test_aws_highlights_and_review_test(admin, client, container):
+    created = client.post(
+        "/api/v1/aws/highlights",
+        json={"topic": "service:ec2", "part": 1, "text": "Les Spot poden ser interrompudes"},
+    )
+    assert created.status_code == 201
+    item = created.json()
+    assert [h["id"] for h in client.get("/api/v1/aws/highlights").json()] == [item["id"]]
+    assert client.get("/api/v1/gci/highlights").json() == []
+    bad = client.post("/api/v1/aws/highlights", json={"topic": "b1-t1", "part": 0, "text": "abc"})
+    assert bad.status_code == 400
+    tutor = FakeTutor()
+    tutor.reply = (
+        '[{"pregunta": "Quina opció redueix cost?", "opcions": ["Spot", "On-Demand", '
+        '"Dedicated Hosts", "Reserved"], "correcta": 0, "explicacions": ["Sí.", "No.", "No.", '
+        '"No."], "tema": "EC2"}]'
+    )
+    container.tutor._tutor = tutor
+    response = client.post(
+        "/api/v1/aws/test", json={"material": "EC2: Spot", "count": 1, "avoid": []}
+    )
+    assert response.status_code == 200
+    assert response.json()["questions"][0]["options"][0] == "Spot"
+    assert "Solutions Architect" in tutor.calls[-1][2]
+    assert client.delete(f"/api/v1/aws/highlights/{item['id']}").status_code == 204
+
+
 def test_gci_is_closed_to_non_admins(germa, client):
     assert client.get("/api/v1/gci/marks").status_code == 403
     assert client.post("/api/v1/gci/tutor", json={"question": "Què és TCP?"}).status_code == 403

@@ -15,6 +15,7 @@ from .adapters.persistence.engine import make_session_factory
 from .adapters.persistence.repos import (
     SqlAccessRepository,
     SqlAgentRepository,
+    SqlAwsHighlightRepository,
     SqlCalendarRepository,
     SqlContentRepository,
     SqlCyranoRepository,
@@ -139,7 +140,11 @@ def build_container(settings: Settings) -> Container:
         verses=VerseService(SqlVerseRepository(sf)),
         tutor=TutorService(tutor),
         aws_notes=AwsNotesService(
-            SqlNeedRepository(sf), SqlMarkRepository(sf), tutor, SqlSavedRepository(sf)
+            SqlNeedRepository(sf),
+            SqlMarkRepository(sf),
+            tutor,
+            SqlSavedRepository(sf),
+            SqlAwsHighlightRepository(sf),
         ),
         tfm_tutor=TfmTutorService(tutor),
         tfm_notes=TfmNotesService(SqlTfmMarkRepository(sf), SqlTfmSavedRepository(sf)),

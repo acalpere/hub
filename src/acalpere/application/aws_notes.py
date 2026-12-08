@@ -3,13 +3,22 @@
 from __future__ import annotations
 
 import json
+import re
 
-from ..domain.aws import LEVELS, CustomNeed, SavedAnswer
+from ..domain.aws import LEVELS, CustomNeed, Highlight, SavedAnswer
 from ..domain.errors import Conflict, InvalidInput, NotFound, Unavailable
-from ..domain.ports import MarkRepository, NeedRepository, SavedRepository, Tutor
+from ..domain.ports import (
+    HighlightRepository,
+    MarkRepository,
+    NeedRepository,
+    SavedRepository,
+    Tutor,
+)
 
 MAX_NAME = 80
 KEY_PREFIXES = ("need:", "service:", "arch:")
+PAGE_KEY = re.compile(r"(service|arch|need):[a-z0-9-]{1,100}")
+MAX_HIGHLIGHT = 600
 
 
 class AwsNotesService:
@@ -19,7 +28,9 @@ class AwsNotesService:
         marks: MarkRepository,
         tutor: Tutor,
         saved: SavedRepository,
+        highlights: HighlightRepository | None = None,
     ):
+        self._highlights = highlights
         self._saved = saved
         self._needs = needs
         self._marks = marks
@@ -94,3 +105,21 @@ class AwsNotesService:
     def delete_saved(self, user_id: int, saved_id: int) -> None:
         if not self._saved.delete(user_id, saved_id):
             raise NotFound("Fitxa no trobada")
+
+    # subratllats
+    def highlights(self, user_id: int) -> list[Highlight]:
+        return self._highlights.for_user(user_id) if self._highlights else []
+
+    def add_highlight(self, user_id: int, page: str, part: int, text: str) -> Highlight:
+        text = " ".join(text.split())
+        if not PAGE_KEY.fullmatch(page) or not 0 <= part < 40:
+            raise InvalidInput("Pàgina no vàlida")
+        if len(text) < 2 or len(text) > MAX_HIGHLIGHT:
+            raise InvalidInput(f"Subratlla entre 2 i {MAX_HIGHLIGHT} caràcters")
+        if self._highlights is None:
+            raise InvalidInput("Els subratllats no estan disponibles")
+        return self._highlights.add(user_id, Highlight(None, page, part, text))
+
+    def delete_highlight(self, user_id: int, highlight_id: int) -> None:
+        if self._highlights is None or not self._highlights.delete(user_id, highlight_id):
+            raise NotFound("Subratllat no trobat")

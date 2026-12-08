@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { api, type CustomNeed } from "../api";
@@ -9,6 +9,8 @@ import { BriefSection, ServiceBrief } from "../components/ServiceBrief";
 import { ARCHITECTURES, CATEGORIES, SERVICES, architectureBySlug, serviceBySlug } from "../aws/content";
 import { NEEDS, needsForService } from "../aws/needs";
 import { serviceIcon } from "../aws/icons";
+import { useAwsHighlights } from "../aws/highlights";
+import { HighlightZone } from "../components/TextHighlighter";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -18,6 +20,7 @@ const ICONS: Record<string, string> = {
   necessitats: "M12 4a8 8 0 100 16 8 8 0 000-16zM12 9a3 3 0 100 6 3 3 0 000-6z",
   calaix: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
   quiz: "M12 3a9 9 0 100 18 9 9 0 000-18zM9.6 9.6a2.4 2.4 0 114.2 1.6c-.8.8-1.8 1.2-1.8 2.4M12 17v.01",
+  subratllats: "M4 20h6M14.5 4.5l5 5L10 19H5v-5z",
 };
 
 function HomeTile({ to, kind, title, text, count }: { to: string; kind: keyof typeof ICONS; title: string; text: string; count?: number }) {
@@ -43,6 +46,7 @@ export function AwsHome() {
         <HomeTile to="/aws/serveis" kind="serveis" title="Serveis" text="Què fa cada servei, per categoria" count={SERVICES.length} />
         <HomeTile to="/aws/arquitectures" kind="arquitectura" title="Arquitectura" text="Patrons de disseny de referència" count={ARCHITECTURES.length} />
         <HomeTile to="/aws/necessitats" kind="necessitats" title="Necessitats" text="Latència, RTO, pics… i els serveis que hi ajuden" count={NEEDS.length} />
+        <HomeTile to="/aws/subratllats" kind="subratllats" title="Subratllats" text="El que has marcat i un test nou de nivell Solutions Architect" />
         <HomeTile to="/aws/quiz" kind="quiz" title="Quiz" text="Explicacions per nivell i preguntes" />
         <HomeTile to="/aws/calaix" kind="calaix" title="Calaix de sastre" text="Les respostes del model que has desat" />
       </nav>
@@ -274,6 +278,7 @@ export function AwsNeed() {
   if (!n) return <NotFound />;
   const key = `need:${n.slug}`;
   return (
+    <Highlightable page={key}>
     <section className="aws aws-page">
       {n.custom && <p className="aws-cat">Necessitat pròpia</p>}
       <h1>{n.name}</h1>
@@ -303,6 +308,22 @@ export function AwsNeed() {
       </p>
       {asking && <ConceptDialog service="AWS" concept={`la necessitat «${n.name}» i quins serveis hi ajuden i per què`} onClose={() => setAsking(false)} />}
     </section>
+    </Highlightable>
+  );
+}
+
+// Subratllador d'una pàgina d'AWS: selecciona una frase i prem «Subratlla»; d'aquí surten els tests de repàs.
+function Highlightable({ page, children }: { page: string; children: ReactNode }) {
+  const hl = useAwsHighlights();
+  const mine = hl.items.filter((item) => item.topic === page);
+  return (
+    <HighlightZone items={mine} onAdd={(texts) => hl.add(page, texts)} onRemove={(id) => void hl.remove(id)}>
+      {children}
+      <p className="hl-tip" data-no-hl="">
+        <span className="gci-hl-swatch" aria-hidden="true" /> Selecciona una frase i prem <b>Subratlla</b> per repassar-la als tests.{" "}
+        {mine.length > 0 ? <Link to={`/aws/subratllats?pagina=${encodeURIComponent(page)}`}>{mine.length} subratllats aquí: fes-me un test →</Link> : <Link to="/aws/subratllats">Els meus subratllats →</Link>}
+      </p>
+    </HighlightZone>
   );
 }
 
@@ -360,6 +381,7 @@ export function AwsService() {
   const [more, setMore] = useState(false);
   if (!s) return <NotFound />;
   return (
+    <Highlightable page={`service:${s.slug}`}>
     <section className="aws aws-page">
       <h1 className="svc-title">
         {serviceIcon(s.slug) && <img className="svc-icon" src={serviceIcon(s.slug)!} alt="" width={40} height={40} />}
@@ -407,6 +429,7 @@ export function AwsService() {
       </p>
       {asking && <ConceptDialog {...asking} onClose={() => setAsking(null)} />}
     </section>
+    </Highlightable>
   );
 }
 
@@ -416,6 +439,7 @@ export function AwsArchitecture() {
   const [asking, setAsking] = useState<{ service: string; concept: string } | null>(null);
   if (!a) return <NotFound />;
   return (
+    <Highlightable page={`arch:${a.slug}`}>
     <section className="aws aws-page">
       <h1>{a.name}</h1>
       <p className="lead">{a.tagline}</p>
@@ -427,6 +451,7 @@ export function AwsArchitecture() {
       <Related slugs={a.services} />
       {asking && <ConceptDialog {...asking} onClose={() => setAsking(null)} />}
     </section>
+    </Highlightable>
   );
 }
 

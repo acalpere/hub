@@ -80,16 +80,22 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
 // Dictat en català: el que es diu s'afegeix al text. No s'atura en fer una pausa: continua escoltant fins que es
 // toca el micròfon un altre cop (el navegador l'atura sol cada cert temps i aquí es torna a engegar).
 // `supported` és fals als navegadors que no ho admeten.
-export function useDictation(onText: (said: string) => void, onError: (msg: string) => void) {
+// Si el micròfon no es pot compartir amb el reconeixement de veu (passa en alguns Android), l'equalitzador deixa de
+// llegir el so real i es limita a animar-se.
+let meterBlocked = false;
+const METER_OFF = "voice-meter-off";
+
+export function useDictation(onText: (said: string) => void, onError: (msg: string) => void, onInterim?: (heard: string) => void) {
   const [listening, setListening] = useState(false);
   const recognizer = useRef<any>(null);
   const wanted = useRef(false);
-  const callbacks = useRef({ onText, onError });
-  callbacks.current = { onText, onError };
+  const callbacks = useRef({ onText, onError, onInterim });
+  callbacks.current = { onText, onError, onInterim };
 
   function stop() {
     wanted.current = false;
     setListening(false);
+    callbacks.current.onInterim?.("");
     recognizer.current?.stop();
   }
   useEffect(() => () => { wanted.current = false; recognizer.current?.abort(); }, []);
@@ -102,12 +108,22 @@ export function useDictation(onText: (said: string) => void, onError: (msg: stri
     r.interimResults = true;
     r.onresult = (ev: any) => {
       // Només el que ja és definitiu, i només el nou: així no es repeteix res (sobretot als mòbils).
+      let heard = "";
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         if (ev.results[i].isFinal) callbacks.current.onText(ev.results[i][0].transcript.trim());
+        else heard += ev.results[i][0].transcript;
       }
+      // El que encara no és definitiu es mostra mentre parles (transcripció en directe).
+      callbacks.current.onInterim?.(heard.trim());
     };
     r.onerror = (ev: any) => {
       if (ev?.error === "no-speech" || ev?.error === "aborted") return; // silenci: es torna a engegar a onend
+      if (ev?.error === "audio-capture" && !meterBlocked) {
+        // L'equalitzador tenia el micròfon: el deixa anar i el reconeixement es torna a engegar a onend.
+        meterBlocked = true;
+        window.dispatchEvent(new Event(METER_OFF));
+        return;
+      }
       wanted.current = false;
       setListening(false);
       callbacks.current.onError(
@@ -133,6 +149,61 @@ export function useDictation(onText: (said: string) => void, onError: (msg: stri
     try { begin(); } catch { stop(); }
   }
   return { supported: !!Recognition, listening, toggle, stop };
+}
+
+/** Equalitzador mentre es grava: barres que es mouen amb el volum real del micròfon (o animades, si no es pot llegir). */
+export function VoiceMeter() {
+  const bars = useRef<(HTMLSpanElement | null)[]>([]);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    let ctx: AudioContext | null = null;
+    let frame = 0;
+    let stopped = false;
+    function release() {
+      cancelAnimationFrame(frame);
+      stream?.getTracks().forEach((t) => t.stop());
+      void ctx?.close().catch(() => undefined);
+      stream = null;
+      ctx = null;
+      setLive(false);
+    }
+    const off = () => release();
+    window.addEventListener(METER_OFF, off);
+    if (!meterBlocked && navigator.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then((s) => {
+        if (stopped || meterBlocked) { s.getTracks().forEach((t) => t.stop()); return; }
+        stream = s;
+        const AC = window.AudioContext ?? (window as any).webkitAudioContext;
+        ctx = new AC();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 64;
+        ctx.createMediaStreamSource(s).connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        setLive(true);
+        const draw = () => {
+          analyser.getByteFrequencyData(data);
+          bars.current.forEach((bar, i) => {
+            if (!bar) return;
+            const v = (data[2 + i * 3] ?? 0) / 255;
+            bar.style.transform = `scaleY(${Math.max(0.12, Math.min(1, v * 1.4))})`;
+          });
+          frame = requestAnimationFrame(draw);
+        };
+        draw();
+      }).catch(() => undefined);
+    }
+    return () => { stopped = true; window.removeEventListener(METER_OFF, off); release(); };
+  }, []);
+  return (
+    <div className={`voice-meter${live ? " live" : ""}`} role="status" aria-label="Gravant">
+      <span className="voice-dot" aria-hidden="true" />
+      <span className="voice-bars" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, i) => <span key={i} ref={(el) => { bars.current[i] = el; }} style={{ animationDelay: `${(i % 5) * 0.11}s` }} />)}
+      </span>
+      <span className="voice-label">T'escolto… toca el micròfon per acabar</span>
+    </div>
+  );
 }
 
 export function MicButton({ listening, onClick }: { listening: boolean; onClick: () => void }) {

@@ -1,19 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api";
 import { architectureBySlug, conceptBySlug, sectionBySlug } from "../tfm/content";
-import { Conversation, MicButton, useDictation, useTutor, type Turn } from "./TutorChat";
+import { StudyAssistant } from "./StudyAssistant";
 import { TfmLogo } from "./TfmLogo";
-
-function pairs(turns: Turn[]) {
-  return turns.flatMap((turn, index) => {
-    const question = turns[index - 1];
-    return turn.role === "assistant" && question?.role === "user"
-      ? [{ q: question.text, a: turn.text }]
-      : [];
-  });
-}
 
 function titleFor(section: string, slug?: string) {
   if (section === "capitols") return slug ? sectionBySlug(slug)?.title : "Capítols";
@@ -51,82 +40,12 @@ function TfmCrumbs() {
 }
 
 export function TfmLayout() {
-  const chat = useTutor({ mode: "tfm", storageKey: "tfm-session" });
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"chat" | "history">("chat");
-  const history = useMemo(() => pairs(chat.turns), [chat.turns]);
-  const field = useRef<HTMLTextAreaElement>(null);
-  const voice = useDictation((said) => setText((current) => `${current} ${said}`.trim()), chat.setError);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    document.addEventListener("keydown", onKey);
-    const before = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = before;
-    };
-  }, [open]);
-
-  function send(event?: FormEvent) {
-    event?.preventDefault();
-    if (!text.trim() || chat.busy) return;
-    chat.ask(text);
-    setText("");
-    setTab("chat");
-  }
-
   return (
     <div className="aws-shell tfm-shell">
       <TfmCrumbs />
       <Outlet />
-      <div className="aws-fab-dock">
-        <button type="button" className="aws-fab tfm-fab" aria-label="Assistent del TFM" onClick={() => setOpen(true)}>?</button>
-      </div>
-      {open && createPortal(
-        <div className="dlg-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)}>
-          <div className="dlg aws-assist" role="dialog" aria-modal="true" aria-label="Assistent del TFM">
-            <div className="concept-head">
-              <TfmLogo />
-              <button type="button" className="concept-x" aria-label="Tanca" onClick={() => setOpen(false)}>×</button>
-            </div>
-            <div className="aws-tabs">
-              <button type="button" className="link" aria-pressed={tab === "chat"} onClick={() => setTab("chat")}>Conversa</button>
-              <button type="button" className="link" aria-pressed={tab === "history"} onClick={() => setTab("history")}>Historial ({history.length})</button>
-              <Link to="/tfm/calaix" className="link" onClick={() => setOpen(false)}>Calaix de sastre</Link>
-              {chat.turns.length > 0 && <button type="button" className="link aws-new" onClick={() => { chat.clear(); setTab("chat"); }}>Nova conversa</button>}
-            </div>
-            <div className="aws-assist-body">
-              {tab === "chat" ? (
-                <>
-                  {chat.turns.length === 0 && !chat.busy && <p className="muted aws-hint">Pregunta qualsevol detall de la memòria, de P1/P2 o de l'arquitectura AWS.</p>}
-                  <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await api.saveTfmAnswer(q, a))} />
-                </>
-              ) : (
-                <div className="aws-history">
-                  {history.length === 0 && <p className="muted">Encara no has fet cap pregunta en aquesta sessió.</p>}
-                  {[...history].reverse().map((item, index) => (
-                    <details key={`${index}-${item.q}`} className="aws-hist-item">
-                      <summary>{item.q}</summary>
-                      <p>{item.a}</p>
-                      <button type="button" className="link save-answer" onClick={() => void api.saveTfmAnswer(item.q, item.a)}>Desa al calaix de sastre</button>
-                    </details>
-                  ))}
-                </div>
-              )}
-            </div>
-            <form className="aws-ask" onSubmit={send}>
-              <textarea ref={field} autoFocus rows={1} value={text} onChange={(event) => setText(event.target.value)} placeholder="Què vols entendre o assajar?" aria-label="Pregunta" maxLength={600} />
-              {voice.supported && <MicButton listening={voice.listening} onClick={voice.toggle} />}
-              <button type="submit" disabled={chat.busy || !text.trim()}>Envia</button>
-            </form>
-          </div>
-        </div>,
-        document.body,
-      )}
+      <StudyAssistant mode="tfm" storageKey="tfm-session" label="Assistent del TFM" logo={<TfmLogo />} drawer="/tfm/calaix"
+        save={(q, a) => api.saveTfmAnswer(q, a)} placeholder="Què vols entendre o assajar?" hint="Pregunta qualsevol detall de la memòria, de P1/P2 o de l'arquitectura AWS." />
     </div>
   );
 }

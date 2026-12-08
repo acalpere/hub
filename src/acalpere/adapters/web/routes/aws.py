@@ -109,3 +109,41 @@ def delete_saved(
     saved_id: int, user: User = Depends(admin_user), c: Container = Depends(container)
 ):
     c.aws_notes.delete_saved(user.id, saved_id)
+
+
+class TestIn(BaseModel):
+    material: str = Field(max_length=20000)
+    count: int = 5
+    avoid: list[str] = Field(default_factory=list, max_length=200)
+
+
+@router.post("/test")
+def make_test(body: TestIn, c: Container = Depends(container)):
+    return {"questions": c.tutor.test(body.material, body.count, body.avoid)}
+
+
+class HighlightIn(BaseModel):
+    topic: str = Field(max_length=120)
+    part: int
+    text: str = Field(max_length=2000)
+
+
+@router.get("/highlights")
+def highlights(user: User = Depends(admin_user), c: Container = Depends(container)):
+    return [shapes.highlight(item) for item in c.aws_notes.highlights(user.id)]
+
+
+@router.post("/highlights", status_code=201)
+def add_highlight(
+    body: HighlightIn, user: User = Depends(admin_user), c: Container = Depends(container)
+):
+    return shapes.highlight(c.aws_notes.add_highlight(user.id, body.topic, body.part, body.text))
+
+
+@router.delete("/highlights/{highlight_id}", status_code=204)
+def delete_highlight(
+    highlight_id: int,
+    user: User = Depends(admin_user),
+    c: Container = Depends(container),
+):
+    c.aws_notes.delete_highlight(user.id, highlight_id)

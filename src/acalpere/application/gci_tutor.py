@@ -9,7 +9,7 @@ from importlib.resources import files
 
 from ..domain.errors import InvalidInput, Unavailable
 from ..domain.ports import Tutor
-from .tutor import LEVELS, MAX_CARDS, MAX_QUESTION, MAX_TURNS
+from .tutor import LEVELS, MAX_CARDS, MAX_QUESTION, MAX_TURNS, parse_test_questions
 
 MAX_TEST_BATCH = 5
 MAX_TEST_MATERIAL = 12000
@@ -213,36 +213,7 @@ class GciTutorService:
         raw = self._tutor.answer(
             "Oposicions GSI A2 2026", context, prompt, [], max_tokens=min(4000, 700 * count)
         )
-        return self._questions(raw)[:count]
-
-    @staticmethod
-    def _questions(raw: str) -> list[dict]:
-        start, end = raw.find("["), raw.rfind("]")
-        questions = []
-        try:
-            items = json.loads(raw[start : end + 1])
-        except ValueError:
-            items = []
-        for item in items if isinstance(items, list) else []:
-            try:
-                options = [str(option).strip() for option in item["opcions"]]
-                notes = [str(note).strip() for note in item.get("explicacions", [])]
-                correct = int(item["correcta"])
-                question = str(item["pregunta"]).strip()
-            except (KeyError, TypeError, ValueError):
-                continue
-            if len(options) != 4 or not all(options) or not 0 <= correct < 4 or not question:
-                continue
-            questions.append({
-                "question": question,
-                "options": options,
-                "correct": correct,
-                "explanations": (notes + [""] * 4)[:4],
-                "topic": str(item.get("tema", "")).strip()[:120],
-            })
-        if not questions:
-            raise Unavailable("No he pogut preparar les preguntes. Torna-ho a provar.")
-        return questions
+        return parse_test_questions(raw)[:count]
 
     @staticmethod
     def _topic(topic: str, level: str) -> tuple[str, str]:

@@ -1011,21 +1011,24 @@ class SqlCyranoRepository:
 
 
 class SqlGciHighlightRepository:
-    def __init__(self, sf: sessionmaker):
+    """Subratllats d'una secció d'estudi (per defecte, la del GSI)."""
+
+    def __init__(self, sf: sessionmaker, row=m.GciHighlightRow):
         self._sf = sf
+        self._row = row
 
     def for_user(self, user_id: int) -> list[Highlight]:
         with self._sf() as s:
             rows = s.scalars(
-                select(m.GciHighlightRow)
-                .where(m.GciHighlightRow.user_id == user_id)
-                .order_by(m.GciHighlightRow.id)
+                select(self._row)
+                .where(self._row.user_id == user_id)
+                .order_by(self._row.id)
             )
             return [_to(Highlight, row) for row in rows]
 
     def add(self, user_id: int, highlight: Highlight) -> Highlight:
         with self._sf.begin() as s:
-            row = m.GciHighlightRow(
+            row = self._row(
                 user_id=user_id, topic=highlight.topic, part=highlight.part, text=highlight.text
             )
             s.add(row)
@@ -1034,8 +1037,13 @@ class SqlGciHighlightRepository:
 
     def delete(self, user_id: int, highlight_id: int) -> bool:
         with self._sf.begin() as s:
-            row = s.get(m.GciHighlightRow, highlight_id)
+            row = s.get(self._row, highlight_id)
             if row is None or row.user_id != user_id:
                 return False
             s.delete(row)
             return True
+
+
+class SqlAwsHighlightRepository(SqlGciHighlightRepository):
+    def __init__(self, sf: sessionmaker):
+        super().__init__(sf, m.AwsHighlightRow)

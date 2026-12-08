@@ -1571,8 +1571,6 @@ body::before, body::after { inset: 0 0 auto 0; height: 100lvh; }
 .gci-shell:has(.gci-topic) { --gci-w: 50rem; }
 .gci-shell > .gci-crumbs, .gci-shell > .aws.gci { max-width: var(--gci-w); }
 .gci-shell .aws-fab-dock { max-width: var(--gci-w); }
-.gci-fab { background: var(--g-accent); color: #1a120b; }
-:root[data-theme="dark"] .gci-fab { background: linear-gradient(145deg, #e8bd78, #c98f4e); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 230, 190, 0.15) inset; }
 
 /* Logo i capçaleres */
 .gci-logo > span { border-color: var(--g-accent); color: var(--g-accent); }
@@ -1787,15 +1785,12 @@ mark.gci-hl { padding: 0.05em 0.1em; border-radius: 3px; background: var(--g-hl)
 .gci-hl-swatch { display: inline-block; width: 0.9rem; height: 0.9rem; vertical-align: -0.12rem; border-radius: 3px; background: var(--g-hl); box-shadow: inset 0 -2px 0 var(--g-hl-line); }
 .gci-hl-tip { margin: -0.4rem 0 1.2rem; color: var(--muted); font: 0.82rem/1.45 var(--sans); }
 .gci-hl-tip a { color: var(--g-accent); font-weight: 600; }
-.gci-hl-bar { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 60; display: flex; gap: 0.4rem; transform: translateX(-50%); padding: 0.35rem; border: 1px solid var(--g-line); border-radius: 999px; background: var(--card); box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6); animation: dlg-pop 0.15s ease; }
+.gci-hl-bar { position: fixed; left: 50%; top: calc(0.6rem + env(safe-area-inset-top)); z-index: 60; display: flex; gap: 0.4rem; transform: translateX(-50%); padding: 0.35rem; border: 1px solid var(--g-line); border-radius: 999px; background: var(--card); box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6); animation: dlg-pop 0.15s ease; }
 .gci-hl-bar button { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1.1rem; border: 0; border-radius: 999px; background: var(--g-accent); color: #fff; font: 600 0.92rem var(--sans); white-space: nowrap; }
 :root[data-theme="dark"] .gci-hl-bar button { color: #1a120b; }
 .gci-hl-bar button.ghost { background: transparent; color: var(--fg); }
 
-/* El «?» sempre visible, enganxat a baix i alineat amb la vora dreta del contingut. */
-.gci-shell .aws-fab-dock { position: fixed; left: 0; right: 0; bottom: calc(1rem + env(safe-area-inset-bottom)); margin: 0 auto; padding: 0 1rem; height: auto; }
-.gci-shell { padding-bottom: 4.5rem; }
-.gci-assist-context { margin: 0 0 0.7rem; padding: 0.55rem 0.75rem; border-left: 3px solid var(--g-accent); border-radius: 6px; background: var(--g-sel-bg); font: 0.84rem/1.4 var(--sans); }
+.assist-context { margin: 0 0 0.7rem; padding: 0.55rem 0.75rem; border-left: 3px solid var(--g-accent); border-radius: 6px; background: var(--g-sel-bg); font: 0.84rem/1.4 var(--sans); }
 
 /* Botons comuns */
 .gci-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.5rem 1.1rem; border: 1px solid var(--g-line); border-radius: 12px; background: var(--g-surface-2); color: var(--fg); font: 600 0.95rem var(--sans); cursor: pointer; }
@@ -1897,9 +1892,37 @@ mark.gci-hl { padding: 0.05em 0.1em; border-radius: 3px; background: var(--g-hl)
   .gci-point .law-refs, .gci-point-status { margin-left: 0; }
   .gci-point-status { display: flex; }
   .gci-point-status button { flex: 1; padding: 0.45rem 0.4rem; }
-  .gci-shell .aws-fab-dock { padding: 0 0.6rem; }
-  .gci-shell .aws-fab { width: 3rem; height: 3rem; font-size: 1.35rem; }
   .gci-card { padding: 0.85rem 0.8rem 0.8rem; }
   .gci-sheet-backdrop { place-items: end center; padding: 0; }
   .gci-sheet { border-radius: 18px 18px 0 0; max-height: 88vh; }
 }
+
+
+/* Micròfon gravant: fons vermell, i a sobre del camp un equalitzador que es mou amb la veu. */
+.mic.on { background: #d93025; border-color: #d93025; color: #fff; animation: mic-pulse-red 1.6s ease-out infinite; }
+@keyframes mic-pulse-red { 0% { box-shadow: 0 0 0 0 rgba(217, 48, 37, 0.5); } 70%, 100% { box-shadow: 0 0 0 0.6rem rgba(217, 48, 37, 0); } }
+@media (prefers-reduced-motion: reduce) { .mic.on { animation: none; } }
+.voice-meter { flex: none; display: flex; align-items: center; gap: 0.6rem; margin-top: 0.5rem; padding: 0.45rem 0.75rem; border-radius: 999px; background: color-mix(in srgb, #d93025 9%, var(--card)); font: 0.82rem var(--sans); color: var(--muted); }
+.voice-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #d93025; animation: voice-blink 1s ease-in-out infinite; }
+.voice-bars { display: flex; align-items: center; gap: 3px; height: 1.4rem; }
+.voice-bars span { width: 4px; height: 100%; border-radius: 2px; background: #d93025; transform: scaleY(0.2); transform-origin: center; transition: transform 0.07s linear; }
+.voice-meter:not(.live) .voice-bars span { animation: voice-wave 0.9s ease-in-out infinite; }
+@keyframes voice-wave { 0%, 100% { transform: scaleY(0.2); } 50% { transform: scaleY(0.85); } }
+@keyframes voice-blink { 50% { opacity: 0.35; } }
+.voice-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.assist-context { flex: none; margin: 0 0 0.6rem; padding: 0.45rem 0.7rem; border-left: 3px solid var(--g-accent, var(--wine)); border-radius: 6px; background: color-mix(in srgb, var(--g-accent, var(--wine)) 8%, transparent); font: 0.84rem/1.4 var(--sans); }
+.aws-assist .chat-starters { flex: none; }
+
+/* Mode conversa per veu: botó d'auriculars al costat del micròfon. */
+.talk-btn { display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; padding: 0; border: 1px solid var(--rule); border-radius: 50%; background: transparent; color: var(--wine); }
+.talk-btn svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.talk-btn.on { background: var(--wine); border-color: var(--wine); color: #fff; }
+.talk-status { flex: none; margin-top: 0.5rem; padding: 0.45rem 0.75rem; border-radius: 10px; background: color-mix(in srgb, var(--wine) 8%, var(--card)); font: 0.84rem/1.4 var(--sans); color: var(--muted); }
+.talk-status.speaking { color: var(--fg); }
+.talk-status .link { margin-left: 0.4rem; }
+
+/* Subratllats pintats pel navegador (AWS i altres seccions): mateix color que al GSI. */
+::highlight(study-hl) { background-color: var(--g-hl); color: inherit; }
+.gci-hl-bar button { background: var(--g-accent, var(--wine)); }
+.hl-tip { margin: 0.2rem 0 1rem; color: var(--muted); font: 0.82rem/1.45 var(--sans); }
+.hl-tip a { color: var(--wine); font-weight: 600; }
