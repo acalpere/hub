@@ -9,7 +9,7 @@ from datetime import date, datetime
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import sessionmaker
 
-from ...domain.aws import CustomNeed, Highlight, SavedAnswer
+from ...domain.aws import CustomNeed, ExamMiss, Highlight, SavedAnswer
 from ...domain.calendar import (
     Assignacio,
     Germa,
@@ -583,6 +583,35 @@ class SqlSavedRepository:
     def delete(self, user_id: int, saved_id: int) -> bool:
         with self._sf.begin() as s:
             row = s.get(m.AwsSavedRow, saved_id)
+            if row is None or row.user_id != user_id:
+                return False
+            s.delete(row)
+            return True
+
+
+class SqlAwsExamMissRepository:
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    def for_user(self, user_id: int) -> list[ExamMiss]:
+        with self._sf() as s:
+            rows = s.scalars(
+                select(m.AwsExamMissRow)
+                .where(m.AwsExamMissRow.user_id == user_id)
+                .order_by(m.AwsExamMissRow.id.desc())
+            )
+            return [_to(ExamMiss, r) for r in rows]
+
+    def add(self, user_id: int, miss: ExamMiss) -> ExamMiss:
+        with self._sf.begin() as s:
+            row = m.AwsExamMissRow(user_id=user_id, domain=miss.domain, question=miss.question)
+            s.add(row)
+            s.flush()
+            return _to(ExamMiss, row)
+
+    def delete(self, user_id: int, miss_id: int) -> bool:
+        with self._sf.begin() as s:
+            row = s.get(m.AwsExamMissRow, miss_id)
             if row is None or row.user_id != user_id:
                 return False
             s.delete(row)

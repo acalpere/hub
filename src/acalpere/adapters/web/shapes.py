@@ -193,6 +193,10 @@ def saved_answer(a) -> dict:
     return {"id": a.id, "question": a.question, "answer": a.answer, "created_at": _dt(a.created_at)}
 
 
+def exam_miss(x) -> dict:
+    return {"id": x.id, "domain": x.domain, **x.question, "created_at": _dt(x.created_at)}
+
+
 def highlight(h) -> dict:
     return {
         "id": h.id, "topic": h.topic, "part": h.part, "text": h.text,

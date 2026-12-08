@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import re
 
-from ..domain.aws import LEVELS, CustomNeed, Highlight, SavedAnswer
+from ..domain.aws import EXAM_DOMAINS, LEVELS, CustomNeed, ExamMiss, Highlight, SavedAnswer
 from ..domain.errors import Conflict, InvalidInput, NotFound, Unavailable
 from ..domain.ports import (
+    ExamMissRepository,
     HighlightRepository,
     MarkRepository,
     NeedRepository,
@@ -19,6 +20,7 @@ MAX_NAME = 80
 KEY_PREFIXES = ("need:", "service:", "arch:")
 PAGE_KEY = re.compile(r"(service|arch|need):[a-z0-9-]{1,100}")
 MAX_HIGHLIGHT = 600
+MAX_MISSES = 300  # preguntes fallades del simulacre que es guarden (les més recents)
 
 
 class AwsNotesService:
@@ -29,7 +31,9 @@ class AwsNotesService:
         tutor: Tutor,
         saved: SavedRepository,
         highlights: HighlightRepository | None = None,
+        misses: ExamMissRepository | None = None,
     ):
+        self._misses = misses
         self._highlights = highlights
         self._saved = saved
         self._needs = needs
@@ -123,3 +127,45 @@ class AwsNotesService:
     def delete_highlight(self, user_id: int, highlight_id: int) -> None:
         if self._highlights is None or not self._highlights.delete(user_id, highlight_id):
             raise NotFound("Subratllat no trobat")
+
+    # simulacre Professional: preguntes fallades per repetir-les
+    def exam_misses(self, user_id: int) -> list[ExamMiss]:
+        return self._misses.for_user(user_id) if self._misses else []
+
+    def add_exam_miss(self, user_id: int, domain: str, question: dict) -> ExamMiss:
+        if self._misses is None:
+            raise InvalidInput("Les preguntes fallades no estan disponibles")
+        if domain not in EXAM_DOMAINS:
+            raise InvalidInput("Domini no vàlid")
+        clean = self._clean_question(question)
+        current = self._misses.for_user(user_id)
+        for miss in current:  # la mateixa pregunta no es desa dues vegades
+            if miss.question["question"] == clean["question"]:
+                return miss
+        for old in current[MAX_MISSES - 1 :]:
+            self._misses.delete(user_id, old.id)
+        return self._misses.add(user_id, ExamMiss(None, domain, clean))
+
+    def delete_exam_miss(self, user_id: int, miss_id: int) -> None:
+        if self._misses is None or not self._misses.delete(user_id, miss_id):
+            raise NotFound("Pregunta no trobada")
+
+    @staticmethod
+    def _clean_question(question: dict) -> dict:
+        try:
+            text = str(question["question"]).strip()
+            options = [str(option).strip() for option in question["options"]]
+            notes = [str(note).strip() for note in question.get("explanations", [])]
+            correct = int(question["correct"])
+            topic = str(question.get("topic", "")).strip()
+        except (KeyError, TypeError, ValueError) as error:
+            raise InvalidInput("Pregunta no vàlida") from error
+        if not text or len(options) != 4 or not all(options) or not 0 <= correct < 4:
+            raise InvalidInput("Pregunta no vàlida")
+        return {
+            "question": text[:3000],
+            "options": [option[:1200] for option in options],
+            "correct": correct,
+            "explanations": [note[:1500] for note in (notes + [""] * 4)[:4]],
+            "topic": topic[:120],
+        }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from ..domain.aws import EXAM_DOMAINS
 from ..domain.errors import InvalidInput, Unavailable
 from ..domain.ports import Tutor
 
@@ -19,6 +20,7 @@ LEVELS = {
 MAX_CARDS = 10
 MAX_TEST_BATCH = 5
 MAX_TEST_MATERIAL = 12000
+MAX_EXAM_BATCH = 2  # el simulacre demana les preguntes en paral·lel, una o dues per crida
 DEFAULT_QUESTION = "Explica-ho amb més detall i en profunditat, amb un exemple concret."
 
 
@@ -116,6 +118,49 @@ class TutorService:
             "AWS", context, prompt, [], max_tokens=min(4000, 700 * count)
         )
         return parse_test_questions(raw)[:count]
+
+    def exam(self, domain: str, count: int, avoid: list[str], seed: int = 0) -> list[dict]:
+        """Preguntes originals de nivell AWS Solutions Architect - Professional (SAP-C02).
+
+        `seed` tria l'àrea del domini, perquè les preguntes en paral·lel no es repeteixin.
+        """
+        exam_domain = EXAM_DOMAINS.get(domain)
+        if exam_domain is None:
+            raise InvalidInput("Domini no vàlid")
+        if not 1 <= count <= MAX_EXAM_BATCH:
+            raise InvalidInput(f"Es poden demanar entre 1 i {MAX_EXAM_BATCH} preguntes alhora")
+        area = exam_domain.areas[abs(seed) % len(exam_domain.areas)]
+        avoid_text = "\n".join(f"- {item.strip()[:200]}" for item in avoid[-60:] if item.strip())
+        what = "una pregunta ORIGINAL" if count == 1 else f"{count} preguntes ORIGINALS"
+        prompt = (
+            f"Redacta {what} de tipus test per preparar l'examen AWS Certified Solutions "
+            f"Architect - Professional (SAP-C02), del domini «{exam_domain.name}», "
+            f"centrada en: {area}. "
+            "Ha de tenir el nivell real del Professional: un escenari empresarial de 4 a 7 frases "
+            "(empresa, situació actual, restriccions i requisits concrets com RTO/RPO, cost, "
+            "comptes, regions, latència, compliment o esforç operatiu mínim) i una pregunta que "
+            "demani la solució que compleix TOTS els requisits. Quatre opcions, una sola "
+            "correcta; cada opció és una arquitectura o una seqüència de passos d'1 a 3 frases, "
+            "i els distractors són plausibles però fallen en un requisit concret (cost, "
+            "esforç operatiu, límit d'un servei, seguretat o temps). Res de preguntes de "
+            "definició. No copiïs ni parafrasegis preguntes de cap curs, llibre o examen de "
+            "pràctica publicat: escriu-ne de noves. Varia la posició de la correcta. Per a cada "
+            "opció, explica en dues o tres frases per què compleix o falla els requisits. "
+            "Escriu en català i deixa els noms dels serveis en anglès. No inventis límits, "
+            "quotes ni preus: si no n'estàs segur, no en depenguis. Respon NOMÉS amb un array "
+            "JSON: "
+            '[{"pregunta": "...", "opcions": ["...", "...", "...", "..."], "correcta": 0, '
+            '"explicacions": ["...", "...", "...", "..."], "tema": "Servei o concepte clau"}]'
+        )
+        if avoid_text:
+            prompt += "\n\nPREGUNTES JA FETES (no les repeteixis ni facis el mateix escenari):\n"
+            prompt += avoid_text
+        raw = self._tutor.answer(
+            "AWS", "simulacre SAP-C02", prompt, [], max_tokens=min(4000, 1800 * count)
+        )
+        return [
+            {**question, "domain": exam_domain.key} for question in parse_test_questions(raw)
+        ][:count]
 
     @staticmethod
     def _topic(topic: str, level: str) -> tuple[str, str]:

@@ -20,6 +20,7 @@ const ICONS: Record<string, string> = {
   calaix: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
   quiz: "M12 3a9 9 0 100 18 9 9 0 000-18zM9.6 9.6a2.4 2.4 0 114.2 1.6c-.8.8-1.8 1.2-1.8 2.4M12 17v.01",
   subratllats: "M4 20h6M14.5 4.5l5 5L10 19H5v-5z",
+  simulacre: "M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17M8.5 12l2 2 4.5-4.5M8.5 17h7",
 };
 
 function HomeTile({ to, kind, title, text, count }: { to: string; kind: keyof typeof ICONS; title: string; text: string; count?: number }) {
@@ -46,6 +47,7 @@ export function AwsHome() {
         <HomeTile to="/aws/arquitectures" kind="arquitectura" title="Arquitectura" text="Patrons de disseny de referència" count={ARCHITECTURES.length} />
         <HomeTile to="/aws/necessitats" kind="necessitats" title="Necessitats" text="Latència, RTO, pics… i els serveis que hi ajuden" count={NEEDS.length} />
         <HomeTile to="/aws/subratllats" kind="subratllats" title="Subratllats" text="El que has marcat i un test nou de nivell Solutions Architect" />
+        <HomeTile to="/aws/simulacre" kind="simulacre" title="Simulacre Professional" text="Examen SAP-C02 de 75 preguntes per dominis, i repàs de fallades" />
         <HomeTile to="/aws/quiz" kind="quiz" title="Quiz" text="Explicacions per nivell i preguntes" />
         <HomeTile to="/aws/calaix" kind="calaix" title="Calaix de sastre" text="Les respostes del model que has desat" />
       </nav>

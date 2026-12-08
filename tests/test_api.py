@@ -941,3 +941,39 @@ def test_highlights_work_on_any_page_for_any_user(germa, client):
 def test_gci_is_closed_to_non_admins(germa, client):
     assert client.get("/api/v1/gci/marks").status_code == 403
     assert client.post("/api/v1/gci/tutor", json={"question": "Què és TCP?"}).status_code == 403
+
+
+def test_aws_professional_exam_questions_and_misses(admin, client, container):
+    tutor = FakeTutor()
+    tutor.reply = (
+        '[{"pregunta": "Una empresa amb 40 comptes vol...", "opcions": ["Transit Gateway", '
+        '"VPC peering", "VPN", "PrivateLink"], "correcta": 0, "explicacions": ["Sí.", "No.", '
+        '"No.", "No."], "tema": "Transit Gateway"}]'
+    )
+    container.tutor._tutor = tutor
+    body = {"domain": "org", "count": 1, "seed": 0, "avoid": ["Una altra pregunta"]}
+    response = client.post("/api/v1/aws/exam", json=body)
+    assert response.status_code == 200
+    question = response.json()["questions"][0]
+    assert question["domain"] == "org" and question["correct"] == 0
+    prompt = tutor.calls[-1][2]
+    assert "SAP-C02" in prompt and "Transit Gateway" in prompt and "Una altra pregunta" in prompt
+    assert client.post("/api/v1/aws/exam", json={**body, "domain": "x"}).status_code == 400
+    assert client.post("/api/v1/aws/exam", json={**body, "count": 9}).status_code == 400
+    # les fallades es guarden una sola vegada i es poden treure
+    miss = {"domain": "org", "question": {k: question[k] for k in (
+        "question", "options", "correct", "explanations", "topic")}}  # fmt: skip
+    first = client.post("/api/v1/aws/exam/misses", json=miss)
+    assert first.status_code == 201
+    assert client.post("/api/v1/aws/exam/misses", json=miss).json()["id"] == first.json()["id"]
+    listed = client.get("/api/v1/aws/exam/misses").json()
+    assert [m["id"] for m in listed] == [first.json()["id"]] and listed[0]["domain"] == "org"
+    bad = {**miss, "domain": "x"}
+    assert client.post("/api/v1/aws/exam/misses", json=bad).status_code == 400
+    assert client.delete(f"/api/v1/aws/exam/misses/{first.json()['id']}").status_code == 204
+    assert client.get("/api/v1/aws/exam/misses").json() == []
+
+
+def test_aws_professional_exam_is_closed_to_non_admins(germa, client):
+    assert client.post("/api/v1/aws/exam", json={"domain": "org"}).status_code == 403
+    assert client.get("/api/v1/aws/exam/misses").status_code == 403

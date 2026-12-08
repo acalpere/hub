@@ -20,6 +20,7 @@ import { GciOfficialQuestions } from "./pages/GciOfficialQuestionsPage";
 import { GciDocuments } from "./pages/GciDocumentsPage";
 import { GciHighlights } from "./pages/GciHighlightsPage";
 import { AwsHighlights } from "./pages/AwsHighlightsPage";
+import { AwsExam } from "./pages/AwsExamPage";
 import { CyranoPage } from "./pages/CyranoPage";
 import { GestioLayout } from "./pages/GestioPage";
 import { GeneralPage } from "./pages/GeneralPage";
@@ -60,6 +61,7 @@ export function App() {
             <Route path="quiz" element={<AwsStudy />} />
             <Route path="calaix" element={<AwsDrawer />} />
             <Route path="subratllats" element={<AwsHighlights />} />
+            <Route path="simulacre" element={<AwsExam />} />
             <Route path="serveis" element={<AwsServices />} />
             <Route path="serveis/:slug" element={<AwsService />} />
             <Route path="arquitectures" element={<AwsArchitectures />} />

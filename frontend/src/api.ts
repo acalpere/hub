@@ -15,6 +15,8 @@ export interface CustomNeed {
 }
 export interface GciHighlight { id: number; topic: string; part: number; text: string; created_at: string | null }
 export interface GciTestQuestion { question: string; options: string[]; correct: number; explanations: string[]; topic: string }
+export interface AwsExamQuestion extends GciTestQuestion { domain: string }
+export interface AwsExamMiss extends AwsExamQuestion { id: number; created_at: string | null }
 export interface SavedAnswer { id: number; question: string; answer: string; created_at: string | null }
 export interface Content { id: number; name: string; url: string; roles: string[] }
 export interface Site { id: number; name: string; url: string; status: string; notes: string }
@@ -125,6 +127,15 @@ export const api = {
   deleteAwsHighlight: (id: number) => request<void>("DELETE", `/aws/highlights/${id}`),
   awsTest: (material: string, count: number, avoid: string[]) =>
     request<{ questions: GciTestQuestion[] }>("POST", "/aws/test", { material, count, avoid }),
+  awsExam: (domain: string, seed: number, avoid: string[]) =>
+    request<{ questions: AwsExamQuestion[] }>("POST", "/aws/exam", { domain, count: 1, seed, avoid }),
+  awsExamMisses: () => request<AwsExamMiss[]>("GET", "/aws/exam/misses"),
+  addAwsExamMiss: (domain: string, question: GciTestQuestion) =>
+    request<AwsExamMiss>("POST", "/aws/exam/misses", {
+      domain,
+      question: { question: question.question, options: question.options, correct: question.correct, explanations: question.explanations, topic: question.topic },
+    }),
+  deleteAwsExamMiss: (id: number) => request<void>("DELETE", `/aws/exam/misses/${id}`),
   gciHighlights: () => request<GciHighlight[]>("GET", "/gci/highlights"),
   addGciHighlight: (topic: string, part: number, text: string) => request<GciHighlight>("POST", "/gci/highlights", { topic, part, text }),
   deleteGciHighlight: (id: number) => request<void>("DELETE", `/gci/highlights/${id}`),

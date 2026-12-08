@@ -4,6 +4,8 @@ import { architectureBySlug, serviceBySlug } from "../aws/content";
 import { NEEDS } from "../aws/needs";
 import { api } from "../api";
 import { StudyAssistant } from "./StudyAssistant";
+import { useState } from "react";
+import { AssistContextSetter, type AssistContext } from "../gci/assistContext";
 
 interface Crumb { label: string; to?: string }
 
@@ -38,6 +40,9 @@ function crumbsFor(pathname: string, cat: string | null): Crumb[] {
       break;
     case "subratllats":
       out.push({ label: "Subratllats" });
+      break;
+    case "simulacre":
+      out.push({ label: "Simulacre Professional" });
       break;
   }
   // L'últim tros és on ets: no és enllaç.
@@ -75,12 +80,17 @@ function AwsCrumbs() {
 
 // Assistent d'AWS (model de referència de totes les seccions d'estudi): vegeu StudyAssistant.
 export function AwsLayout() {
+  // La pàgina oberta (p. ex. la pregunta del simulacre) pot dir a l'assistent de què parlar.
+  const [context, setContext] = useState<AssistContext | null>(null);
   return (
+    <AssistContextSetter.Provider value={setContext}>
     <div className="aws-shell">
       <AwsCrumbs />
       <Outlet />
       <StudyAssistant mode="aws" storageKey="aws-session" label="Assistent d'AWS: què necessites?" logo={<AwsLogo alt="AWS" className="concept-logo" height={30} />}
-        drawer="/aws/calaix" save={(q, a) => api.saveAwsAnswer(q, a)} placeholder="Què necessites?" hint="Què volem saber avui?" />
+        drawer="/aws/calaix" save={(q, a) => api.saveAwsAnswer(q, a)} placeholder="Què necessites?" hint="Què volem saber avui?"
+        context={context} starters={context ? ["Ajuda'm a raonar-la sense dir-me la resposta", "Quins requisits són la clau?", "Per què fallen les altres opcions?"] : []} />
     </div>
+    </AssistContextSetter.Provider>
   );
 }

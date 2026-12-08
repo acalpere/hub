@@ -15,6 +15,7 @@ from .adapters.persistence.engine import make_session_factory
 from .adapters.persistence.repos import (
     SqlAccessRepository,
     SqlAgentRepository,
+    SqlAwsExamMissRepository,
     SqlAwsHighlightRepository,
     SqlCalendarRepository,
     SqlContentRepository,
@@ -148,6 +149,7 @@ def build_container(settings: Settings) -> Container:
             tutor,
             SqlSavedRepository(sf),
             SqlAwsHighlightRepository(sf),
+            SqlAwsExamMissRepository(sf),
         ),
         tfm_tutor=TfmTutorService(tutor),
         tfm_notes=TfmNotesService(SqlTfmMarkRepository(sf), SqlTfmSavedRepository(sf)),

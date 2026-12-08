@@ -22,7 +22,7 @@ class Turn(BaseModel):
 
 class AskIn(BaseModel):
     service: str = Field(default="", max_length=100)
-    concept: str = Field(default="", max_length=600)
+    concept: str = Field(default="", max_length=8000)
     level: str = Field(default="", max_length=20)
     question: str = Field(default="", max_length=2000)
     history: list[Turn] = Field(default_factory=list, max_length=40)
@@ -120,6 +120,52 @@ class TestIn(BaseModel):
 @router.post("/test")
 def make_test(body: TestIn, c: Container = Depends(container)):
     return {"questions": c.tutor.test(body.material, body.count, body.avoid)}
+
+
+class ExamIn(BaseModel):
+    domain: str = Field(max_length=20)
+    count: int = 1
+    seed: int = 0
+    avoid: list[str] = Field(default_factory=list, max_length=200)
+
+
+@router.post("/exam")
+def make_exam_questions(body: ExamIn, c: Container = Depends(container)):
+    """Simulacre Professional (SAP-C02): preguntes noves d'un domini de l'examen."""
+    return {"questions": c.tutor.exam(body.domain, body.count, body.avoid, body.seed)}
+
+
+class ExamQuestionIn(BaseModel):
+    question: str = Field(max_length=4000)
+    options: list[str] = Field(min_length=4, max_length=4)
+    correct: int
+    explanations: list[str] = Field(default_factory=list, max_length=4)
+    topic: str = Field(default="", max_length=200)
+
+
+class ExamMissIn(BaseModel):
+    domain: str = Field(max_length=20)
+    question: ExamQuestionIn
+
+
+@router.get("/exam/misses")
+def exam_misses(user: User = Depends(admin_user), c: Container = Depends(container)):
+    return [shapes.exam_miss(x) for x in c.aws_notes.exam_misses(user.id)]
+
+
+@router.post("/exam/misses", status_code=201)
+def add_exam_miss(
+    body: ExamMissIn, user: User = Depends(admin_user), c: Container = Depends(container)
+):
+    miss = c.aws_notes.add_exam_miss(user.id, body.domain, body.question.model_dump())
+    return shapes.exam_miss(miss)
+
+
+@router.delete("/exam/misses/{miss_id}", status_code=204)
+def delete_exam_miss(
+    miss_id: int, user: User = Depends(admin_user), c: Container = Depends(container)
+):
+    c.aws_notes.delete_exam_miss(user.id, miss_id)
 
 
 class HighlightIn(BaseModel):

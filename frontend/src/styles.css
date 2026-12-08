@@ -1928,3 +1928,37 @@ mark.gci-hl { padding: 0.05em 0.1em; border-radius: 3px; background: var(--g-hl)
 .hl-tip a { color: var(--wine); font-weight: 600; }
 .talk-btn { width: auto; gap: 0.3rem; padding: 0 0.6rem 0 0.5rem; border-radius: 999px; font: 600 0.78rem var(--sans); display: inline-flex; align-items: center; }
 .hl-tip.aws { max-width: 46rem; margin: 0.5rem auto 1rem; }
+
+/* Simulacre Professional d'AWS (SAP-C02) */
+.tile-simulacre { --tint: #e6dcc8; }
+:root[data-theme="dark"] .tile-simulacre { --tint: color-mix(in srgb, #e6dcc8 22%, #1c140d); }
+.aws-exam h2 { margin: 1.6rem 0 0.6rem; font-size: 1.15rem; }
+.aws-exam-setup-title { font-weight: 600; }
+.aws-exam-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.aws-exam-size { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.8rem 0.6rem; border: 1px solid var(--g-line); border-radius: 12px; background: var(--g-surface-2); color: var(--fg); font: 0.8rem var(--sans); cursor: pointer; }
+.aws-exam-size strong { font-size: 1.05rem; }
+.aws-exam-size span { color: var(--muted); }
+.aws-exam-size.main { border-color: var(--g-accent); }
+.aws-exam-size:hover, .aws-exam-size:focus-visible { border-color: var(--g-accent); background: var(--g-sel-bg); }
+.aws-exam-weights { margin: 0; padding-left: 1.1rem; }
+.aws-exam-miss-count { margin: 0; }
+.aws-exam-miss-pick { grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); }
+.aws-exam-status { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: baseline; margin: 0; }
+.aws-exam-clock { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--fg); }
+.aws-exam-clock small { font-weight: 400; color: var(--muted); }
+.aws-exam-clock.over { color: var(--g-bad); }
+.aws-exam-results { display: grid; gap: 0.4rem; font-family: var(--sans); }
+.aws-exam-mark { display: flex; flex-direction: column; gap: 0.25rem; padding: 1rem 1.1rem; border: 1px solid var(--g-line); border-radius: 14px; background: var(--g-surface); }
+.aws-exam-mark strong { font-size: 2.4rem; line-height: 1; }
+.aws-exam-mark small { color: var(--muted); }
+.aws-exam .pass { color: var(--g-ok); } .aws-exam .fail { color: var(--g-bad); }
+.aws-exam-domains { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+.aws-exam-domains li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.8rem; align-items: center; }
+.aws-exam-domain-name small { color: var(--muted); font-size: 0.78rem; }
+.aws-exam-domain-score { font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.aws-exam-bar { grid-column: 1 / -1; height: 0.45rem; border-radius: 99px; background: var(--g-surface-2); overflow: hidden; }
+.aws-exam-bar span { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.aws-exam-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.aws-exam-history { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; font: 0.9rem var(--sans); }
+.aws-exam-history li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.8rem; align-items: baseline; padding: 0.45rem 0.2rem; border-bottom: 1px solid var(--g-line); }
+@media (max-width: 30rem) { .aws-exam-sizes { grid-template-columns: 1fr; } }
