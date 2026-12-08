@@ -20,7 +20,7 @@ from ...domain.errors import (
     Unavailable,
 )
 from .poemes import mount_poemes
-from .routes import auth, aws, calendar, cyrano, gci, herencia, hub, tfm, versos
+from .routes import auth, aws, calendar, cyrano, gci, herencia, highlights, hub, tfm, versos
 
 CSRF_HEADER = "x-requested-with"
 CSRF_VALUE = "acalpere"
@@ -100,6 +100,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         aws.router,
         tfm.router,
         gci.router,
+        highlights.router,
         calendar.router,
         cyrano.router,
         herencia.router,

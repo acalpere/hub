@@ -1047,3 +1047,8 @@ class SqlGciHighlightRepository:
 class SqlAwsHighlightRepository(SqlGciHighlightRepository):
     def __init__(self, sf: sessionmaker):
         super().__init__(sf, m.AwsHighlightRow)
+
+
+class SqlHighlightRepository(SqlGciHighlightRepository):
+    def __init__(self, sf: sessionmaker):
+        super().__init__(sf, m.HighlightRow)

@@ -9,8 +9,7 @@ import { BriefSection, ServiceBrief } from "../components/ServiceBrief";
 import { ARCHITECTURES, CATEGORIES, SERVICES, architectureBySlug, serviceBySlug } from "../aws/content";
 import { NEEDS, needsForService } from "../aws/needs";
 import { serviceIcon } from "../aws/icons";
-import { useAwsHighlights } from "../aws/highlights";
-import { HighlightZone } from "../components/TextHighlighter";
+import { usePageHighlights } from "../highlights";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -313,17 +312,17 @@ export function AwsNeed() {
 }
 
 // Subratllador d'una pàgina d'AWS: selecciona una frase i prem «Subratlla»; d'aquí surten els tests de repàs.
-function Highlightable({ page, children }: { page: string; children: ReactNode }) {
-  const hl = useAwsHighlights();
-  const mine = hl.items.filter((item) => item.topic === page);
+// Recordatori del subratllador (que funciona a totes les pàgines) i enllaç al test dels subratllats.
+function Highlightable({ children }: { page?: string; children: ReactNode }) {
+  const mine = usePageHighlights();
   return (
-    <HighlightZone items={mine} onAdd={(texts) => hl.add(page, texts)} onRemove={(id) => void hl.remove(id)}>
+    <>
       {children}
-      <p className="hl-tip" data-no-hl="">
+      <p className="hl-tip aws" data-no-hl="">
         <span className="gci-hl-swatch" aria-hidden="true" /> Selecciona una frase i prem <b>Subratlla</b> per repassar-la als tests.{" "}
-        {mine.length > 0 ? <Link to={`/aws/subratllats?pagina=${encodeURIComponent(page)}`}>{mine.length} subratllats aquí: fes-me un test →</Link> : <Link to="/aws/subratllats">Els meus subratllats →</Link>}
+        {mine.length > 0 ? <Link to="/aws/subratllats">{mine.length} subratllats aquí: fes-me un test →</Link> : <Link to="/aws/subratllats">Els meus subratllats →</Link>}
       </p>
-    </HighlightZone>
+    </>
   );
 }
 

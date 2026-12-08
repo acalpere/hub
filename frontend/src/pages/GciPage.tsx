@@ -8,7 +8,7 @@ import { BLOCKS, EXAMS, META, SOURCES, TOPICS, blockForTopic, sourcesForTopic, t
 import type { GciTopic as GciTopicInfo } from "../gci/content";
 import { summaryFor } from "../gci/summaries";
 import { useAssistContext } from "../gci/assistContext";
-import { HighlightBar, marked, useHighlights } from "../gci/highlights";
+import { usePageHighlights } from "../highlights";
 
 const norm = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const ICONS = {
@@ -145,8 +145,7 @@ export function GciTopic() {
   const topic = topicBySlug(slug);
   const block = blockForTopic(slug);
   const { marks, setMark } = useMarks();
-  const highlights = useHighlights();
-  const [picked, setPicked] = useState<number | null>(null);
+  const mine = usePageHighlights();
   const summary = topic ? summaryFor(topic.slug) : undefined;
   useAssistContext(topic && block ? {
     service: `Bloc ${block.number} · Tema ${topic.number} · ${topic.title}`,
@@ -160,13 +159,12 @@ export function GciTopic() {
   const index = TOPICS.findIndex((item) => item.slug === topic.slug);
   const prev = TOPICS[index - 1];
   const next = TOPICS[index + 1];
-  const mine = highlights.items.filter((item) => item.topic === topic.slug);
   return <section className="aws gci aws-page gci-topic" key={topic.slug}>
     <p className="aws-cat"><Link to="/gci/temari">Temari</Link> · Bloc {block.number} · Tema {topic.number}</p>
     <h1>{topic.title}</h1>
     <p className="lead">{summary?.idea ?? topic.summary}</p>
     <Progress {...progress} />
-    <p className="gci-hl-tip"><span className="gci-hl-swatch" aria-hidden="true" /> Selecciona qualsevol frase dels resums i prem <b>Subratlla</b>: és el que després et preguntaré als tests. {mine.length > 0 && <Link to={`/gci/subratllats?tema=${topic.slug}`}>{mine.length} subratllats en aquest tema →</Link>}</p>
+    <p className="gci-hl-tip" data-no-hl=""><span className="gci-hl-swatch" aria-hidden="true" /> Selecciona qualsevol frase i prem <b>Subratlla</b>: és el que després et preguntaré als tests. {mine.length > 0 && <Link to={`/gci/subratllats?tema=${topic.slug}`}>{mine.length} subratllats en aquest tema →</Link>}</p>
 
     <h2>Punts a estudiar</h2>
     <ol className="gci-points">
@@ -174,11 +172,10 @@ export function GciTopic() {
         const key = pointKey(topic.slug, i);
         const value = pointState(marks[key]);
         const part = summary?.parts[i];
-        const partHighlights = mine.filter((item) => item.part === i);
         return <li key={key} className={`gci-point st-${value}`}>
           <details open={value < 4}>
             <summary><span className="gci-point-num">{i + 1}</span><span className="gci-point-title">{subtopic}</span></summary>
-            {part ? <ul className="gci-point-summary" data-hl-zone="">{part.points.map((point) => <li key={point}>{marked(point, partHighlights, setPicked)}</li>)}</ul> : <p className="muted">Encara no hi ha resum d'aquest punt.</p>}
+            {part ? <ul className="gci-point-summary">{part.points.map((point) => <li key={point}>{point}</li>)}</ul> : <p className="muted">Encara no hi ha resum d'aquest punt.</p>}
             {part?.refs && <LawRefButtons refs={part.refs} />}
           </details>
           <PointStatus value={value} onChange={(level) => setMark(key, level)} />
@@ -203,7 +200,6 @@ export function GciTopic() {
       {prev ? <Link to={`/gci/temari/${prev.slug}`}>← {prev.title}</Link> : <span />}
       {next ? <Link to={`/gci/temari/${next.slug}`}>{next.title} →</Link> : <span />}
     </nav>
-    <HighlightBar topic={topic.slug} picked={picked} onAdd={async (fragments) => { for (const fragment of fragments) await highlights.add(topic.slug, fragment.part, fragment.text); }} onRemove={(id) => void highlights.remove(id)} onClearPick={() => setPicked(null)} />
   </section>;
 }
 

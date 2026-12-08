@@ -1926,3 +1926,5 @@ mark.gci-hl { padding: 0.05em 0.1em; border-radius: 3px; background: var(--g-hl)
 .gci-hl-bar button { background: var(--g-accent, var(--wine)); }
 .hl-tip { margin: 0.2rem 0 1rem; color: var(--muted); font: 0.82rem/1.45 var(--sans); }
 .hl-tip a { color: var(--wine); font-weight: 600; }
+.talk-btn { width: auto; gap: 0.3rem; padding: 0 0.6rem 0 0.5rem; border-radius: 999px; font: 600 0.78rem var(--sans); display: inline-flex; align-items: center; }
+.hl-tip.aws { max-width: 46rem; margin: 0.5rem auto 1rem; }

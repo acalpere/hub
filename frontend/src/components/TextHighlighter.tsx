@@ -12,28 +12,21 @@ const supported = typeof CSS !== "undefined" && "highlights" in CSS && typeof (w
 
 interface Flat { text: string; map: { node: Text; offset: number }[] }
 
+// Tot el text de la zona sense espais, amb la posició de cada lletra: així una frase es troba encara que travessi
+// negretes, enllaços o salts de línia.
 function flatten(root: HTMLElement): Flat {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => (n.parentElement?.closest("button, script, style, [data-no-hl]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   let text = "";
   const map: Flat["map"] = [];
-  let lastSpace = true;
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     const value = node.data;
     for (let i = 0; i < value.length; i++) {
-      const ch = value[i]!;
-      if (/\s/.test(ch)) {
-        if (lastSpace) continue;
-        text += " ";
-        lastSpace = true;
-      } else {
-        text += ch;
-        lastSpace = false;
-      }
+      if (/\s/.test(value[i]!)) continue;
+      text += value[i];
       map.push({ node, offset: i });
     }
-    if (!lastSpace) { text += " "; map.push({ node, offset: value.length }); lastSpace = true; }
   }
   return { text, map };
 }
@@ -42,7 +35,7 @@ function rangesFor(root: HTMLElement, items: GciHighlight[]): { range: Range; id
   const flat = flatten(root);
   const out: { range: Range; id: number }[] = [];
   for (const item of items) {
-    const needle = item.text.replace(/\s+/g, " ").trim();
+    const needle = item.text.replace(/\s+/g, "");
     if (!needle) continue;
     let from = 0;
     while ((from = flat.text.indexOf(needle, from)) >= 0) {
@@ -96,7 +89,9 @@ export function HighlightZone({ items, onAdd, onRemove, children }: {
     function onChange() {
       const sel = window.getSelection();
       const node = sel?.anchorNode;
-      const inside = node && zone.current?.contains(node);
+      const el = node && (node.nodeType === 1 ? (node as Element) : node.parentElement);
+      const editable = el?.closest("input, textarea, [contenteditable=''], [contenteditable='true'], [data-no-hl]");
+      const inside = node && !editable && zone.current?.contains(node);
       const text = sel && !sel.isCollapsed && inside ? sel.toString() : "";
       window.clearTimeout(hide.current);
       if (text.trim().length >= 2) { last.current = text; setSelection(text); setPicked(null); }

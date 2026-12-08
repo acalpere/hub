@@ -1,24 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, type GciHighlight } from "../api";
+import { useMemo } from "react";
+import type { GciHighlight } from "../api";
+import { useHighlightStore } from "../highlights";
 import { architectureBySlug, serviceBySlug } from "./content";
 import { NEEDS } from "./needs";
 
-/** Subratllats dels apunts d'AWS. La clau de pàgina és «service:ec2», «arch:…» o «need:…». */
+/** Subratllats dels apunts d'AWS (dels de qualsevol pàgina), amb la clau «service:ec2», «arch:…» o «need:…». */
 export function useAwsHighlights() {
-  const [items, setItems] = useState<GciHighlight[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => { api.awsHighlights().then(setItems).catch(() => undefined).finally(() => setLoaded(true)); }, []);
-  const add = useCallback(async (page: string, texts: string[]) => {
-    for (const text of texts) {
-      const created = await api.addAwsHighlight(page, 0, text);
-      setItems((current) => [...current, created]);
-    }
-  }, []);
-  const remove = useCallback(async (id: number) => {
-    setItems((current) => current.filter((item) => item.id !== id));
-    await api.deleteAwsHighlight(id).catch(() => undefined);
-  }, []);
-  return { items, loaded, add, remove };
+  const store = useHighlightStore();
+  const items = useMemo(() => store.items.flatMap((item) => {
+    const key = pageKey(item.topic);
+    return key ? [{ ...item, topic: key }] : [];
+  }), [store.items]);
+  return { items, loaded: store.loaded, remove: store.remove };
+}
+
+const KINDS: Record<string, string> = { serveis: "service", arquitectures: "arch", necessitats: "need" };
+function pageKey(path: string): string | null {
+  const [, root, section, slug] = path.split("/");
+  const kind = section ? KINDS[section] : undefined;
+  return root === "aws" && kind && slug ? `${kind}:${slug}` : null;
 }
 
 export function awsPage(key: string): { name: string; link: string; context: string } {

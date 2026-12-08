@@ -4,6 +4,7 @@ import { api } from "./api";
 import { POEMES_URL, QuickMenu } from "./components/QuickMenu";
 import { useAuth } from "./auth";
 import { FadingVerse } from "./components/FadingVerse";
+import { HighlightsProvider, PageHighlighter } from "./highlights";
 
 // Cada lloc on surt un vers (capçalera i peu) en tria un a l'atzar pel seu compte i el canvia al seu ritme: poden coincidir o no.
 const SLOTS = {
@@ -124,9 +125,11 @@ export function Layout() {
           }}
         />
       )}
-      <main className={framed ? "framed" : undefined}>
-        <Outlet />
-      </main>
+      <HighlightsProvider active={!!user}>
+        <main className={framed ? "framed" : undefined}>
+          {user && !framed ? <PageHighlighter><Outlet /></PageHighlighter> : <Outlet />}
+        </main>
+      </HighlightsProvider>
       {!framed && (
         <footer className="foot">
           <div className="foot-in">

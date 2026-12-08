@@ -926,6 +926,18 @@ def test_aws_highlights_and_review_test(admin, client, container):
     assert client.delete(f"/api/v1/aws/highlights/{item['id']}").status_code == 204
 
 
+def test_highlights_work_on_any_page_for_any_user(germa, client):
+    created = client.post("/api/v1/highlights", json={"page": "/cyrano", "text": " Mon  panache "})
+    assert created.status_code == 201
+    item = created.json()
+    assert (item["topic"], item["text"]) == ("/cyrano", "Mon panache")
+    assert [h["id"] for h in client.get("/api/v1/highlights").json()] == [item["id"]]
+    bad = client.post("/api/v1/highlights", json={"page": "http://x", "text": "abc"})
+    assert bad.status_code == 400
+    assert client.delete(f"/api/v1/highlights/{item['id']}").status_code == 204
+    assert client.get("/api/v1/highlights").json() == []
+
+
 def test_gci_is_closed_to_non_admins(germa, client):
     assert client.get("/api/v1/gci/marks").status_code == 403
     assert client.post("/api/v1/gci/tutor", json={"question": "Què és TCP?"}).status_code == 403

@@ -22,6 +22,7 @@ from .adapters.persistence.repos import (
     SqlGciHighlightRepository,
     SqlGciMarkRepository,
     SqlGciSavedRepository,
+    SqlHighlightRepository,
     SqlInheritanceRepository,
     SqlMarkRepository,
     SqlNeedRepository,
@@ -40,6 +41,7 @@ from .application.calendar import CalendarService
 from .application.cyrano import CyranoService
 from .application.gci_notes import GciNotesService
 from .application.gci_tutor import GciTutorService
+from .application.highlights import HighlightService
 from .application.hub import HubService
 from .application.inheritance import InheritanceService
 from .application.menu import MenuService
@@ -70,6 +72,7 @@ class Container:
     tfm_notes: TfmNotesService
     gci_tutor: GciTutorService
     gci_notes: GciNotesService
+    highlights: HighlightService
     session_factory: sessionmaker
 
 
@@ -152,5 +155,6 @@ def build_container(settings: Settings) -> Container:
         gci_notes=GciNotesService(
             SqlGciMarkRepository(sf), SqlGciSavedRepository(sf), SqlGciHighlightRepository(sf)
         ),
+        highlights=HighlightService(SqlHighlightRepository(sf)),
         session_factory=sf,
     )

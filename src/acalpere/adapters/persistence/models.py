@@ -398,6 +398,23 @@ class AwsHighlightRow(Base):
     )
 
 
+class HighlightRow(Base):
+    """Subratllats de qualsevol pàgina del hub; `topic` és el camí de la pàgina."""
+
+    __tablename__ = "highlights"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    topic: Mapped[str] = mapped_column(String(200), nullable=False)
+    part: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    text: Mapped[str] = mapped_column(String(600), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now, server_default=func.now()
+    )
+
+
 class AgentRow(Base):
     __tablename__ = "agents"
 
