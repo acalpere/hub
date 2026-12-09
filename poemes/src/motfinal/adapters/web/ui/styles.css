@@ -281,3 +281,14 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
 .poem-play:hover { color: #fff; background: var(--action); transform: none; }
 .poem-play.playing { color: #fff; background: var(--accent); border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .voice-dot, .voice-meter .voice-bars span, .poem-mic.on, .recite-button.on { animation: none !important; } }
+
+/* Esborrar des de la llista */
+.poem-delete { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; color: var(--muted); background: transparent; border: 0; border-radius: 50%; opacity: .55; }
+.poem-delete:hover { color: #c0392b; background: rgba(192, 57, 43, .1); opacity: 1; transform: none; }
+.poem-row { flex-wrap: wrap; }
+.poem-confirm { flex: 1 0 100%; display: flex; justify-content: flex-end; align-items: center; gap: 6px; padding: 0 4px 9px; font-size: .78rem; color: var(--ink); }
+.poem-confirm button { padding: 5px 10px; font-size: .75rem; }
+.poem-confirm-yes { color: #fff; background: #c0392b; }
+.poem-confirm-yes:hover { background: #a93226; }
+.poem-confirm-no { color: var(--muted); background: transparent; border: 1px solid var(--line); }
+.poem-confirm-no:hover { color: var(--ink); background: transparent; }

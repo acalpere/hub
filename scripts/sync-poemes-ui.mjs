@@ -111,6 +111,12 @@ writeFileSync(
 /* La paraula d'exemple de «Paraula de referència» és només una pista: pàl·lida, sense negreta */
 :root[data-theme="dark"] #word::placeholder { color: rgba(243, 230, 208, .24); }
 :root[data-theme="dark"] .hub-home { background: rgba(14, 12, 10, .92); }
+/* Incrustat al hub: fons transparent perquè es vegin la lluna i les estrelles del hub, com a la resta de la web */
+html, body { background: transparent !important; }
+:root[data-theme="dark"] .poem-delete { color: #a99a85; background: transparent; border: 0; }
+:root[data-theme="dark"] .poem-delete:hover { color: #ee9a86; background: rgba(238, 154, 134, .1); }
+:root[data-theme="dark"] .poem-confirm-yes { color: #fff; background: #b8432f; border: 0; box-shadow: none; }
+:root[data-theme="dark"] .poem-confirm-no { color: #a99a85; background: transparent; border: 1px solid #3a2a1b; }
 `,
 );
 writeFileSync(

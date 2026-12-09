@@ -160,6 +160,8 @@ function renderDates() {
 }
 
 const PLAY_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>';
+const TRASH_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>';
+let confirmingId = null; // fila on es demana confirmació per esborrar
 const PAUSE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
 
 function renderList(poems) {
@@ -175,7 +177,9 @@ function renderList(poems) {
         <span class="badge ${p.status}">${STATUS_LABELS[p.status]}</span><small>${formatDate(p.updated_at)}</small>
       </button>${p.recited_at
         ? `<button type="button" class="poem-play${playingId === p.id ? " playing" : ""}" data-play="${p.id}" aria-label="Escolta el recitat de «${esc(p.title)}»" title="Escolta el recitat (${formatDate(p.recited_at)})">${playingId === p.id ? PAUSE_ICON : PLAY_ICON}</button>`
-        : ""}</li>`,
+        : ""}${confirmingId === p.id
+        ? `<span class="poem-confirm" role="alert">Esborrar-lo${p.recited_at ? " amb el recitat" : ""}? <button type="button" class="poem-confirm-yes" data-delete-yes="${p.id}">Esborra</button><button type="button" class="poem-confirm-no" data-delete-no="${p.id}">No</button></span>`
+        : `<button type="button" class="poem-delete" data-delete="${p.id}" aria-label="Esborra «${esc(p.title)}»" title="Esborra el poema">${TRASH_ICON}</button>`}</li>`,
     )
     .join("");
 }
@@ -243,6 +247,11 @@ newPoemButton.addEventListener("click", () => {
 poemList.addEventListener("click", async (event) => {
   const play = event.target.closest("[data-play]");
   if (play) return togglePlay(Number(play.dataset.play));
+  const ask = event.target.closest("[data-delete]");
+  if (ask) { confirmingId = Number(ask.dataset.delete); return renderList(lastList); }
+  if (event.target.closest("[data-delete-no]")) { confirmingId = null; return renderList(lastList); }
+  const yes = event.target.closest("[data-delete-yes]");
+  if (yes) return deletePoem(Number(yes.dataset.deleteYes));
   const item = event.target.closest("[data-id]");
   if (!item) return;
   const response = await api(`${window.MOTFINAL.api}/poems/${item.dataset.id}`);
@@ -253,6 +262,21 @@ poemList.addEventListener("click", async (event) => {
 
 updateGutter();
 checkSession();
+
+// Esborrar un poema des de la llista (amb el seu recitat). Es demana confirmació a la mateixa fila.
+async function deletePoem(id) {
+  confirmingId = null;
+  if (playingId === id) listAudio.pause();
+  try {
+    const response = await api(`${window.MOTFINAL.api}/poems/${id}`, { method: "DELETE" });
+    if (!response.ok && response.status !== 404) throw new Error();
+    if (currentPoem?.id === id) fill(null);
+    showMessage("Poema esborrat.");
+  } catch {
+    showMessage("No s'ha pogut esborrar el poema.", true);
+  }
+  await loadList();
+}
 
 // ---- Dictat dels versos: el micròfon de l'editor escriu on hi ha el cursor (també es pot seguir escrivint) ----
 window.MotVoice?.attach({
