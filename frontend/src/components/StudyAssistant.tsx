@@ -330,7 +330,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
   );
 }
 
-const DOCK_KEY = "study-fab-pos";
+
 const EDGE = 10;
 
 /**
@@ -340,18 +340,17 @@ const EDGE = 10;
 function FloatingDock({ children }: { children: ReactNode }) {
   const anchor = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
-  const [saved, setSaved] = useState<{ x: number; y: number } | null>(() => {
-    try { const v = JSON.parse(localStorage.getItem(DOCK_KEY) || "null"); return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? v : null; } catch { return null; }
-  });
+  // On l'arrossegues no es recorda: en tornar a obrir la web, torna al seu lloc (a baix a la dreta).
+  const [saved, setSaved] = useState<{ x: number; y: number } | null>(null);
   const [home, setHome] = useState<{ x: number; y: number } | null>(null);
   const [, setTick] = useState(0);
   const drag = useRef<{ id: number; dx: number; dy: number; x0: number; y0: number; moved: boolean } | null>(null);
   const swallow = useRef(false);
 
-  // Lloc per defecte: la vora dreta del contingut (la marca l'element ocult `anchor`), a baix de la pantalla.
+  // Lloc per defecte: a baix de la pantalla, alineat amb l'extrem dret de la línia de la capçalera (i del peu).
   useLayoutEffect(() => {
     function place() {
-      const a = anchor.current?.getBoundingClientRect();
+      const a = (document.querySelector(".top") ?? anchor.current)?.getBoundingClientRect();
       const d = dock.current?.getBoundingClientRect();
       if (!a || !d) return;
       const vw = document.documentElement.clientWidth;
@@ -398,7 +397,6 @@ function FloatingDock({ children }: { children: ReactNode }) {
       if (!g.moved) return;
       swallow.current = true; // el clic que ve després d'arrossegar no ha d'obrir res
       window.setTimeout(() => { swallow.current = false; }, 50);
-      setSaved((p) => { if (p) try { localStorage.setItem(DOCK_KEY, JSON.stringify(p)); } catch { /* sense emmagatzematge */ } return p; });
     };
     window.addEventListener("pointermove", move, { passive: false });
     window.addEventListener("pointerup", up);
