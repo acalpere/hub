@@ -106,6 +106,8 @@ writeFileSync(
 :root[data-theme="dark"] .status-field select { border-radius: 999px; padding: 8px 14px; border-color: rgba(224, 170, 96, .26); }
 :root[data-theme="dark"] .recitation { border-color: #3a2a1b; background: rgba(255, 240, 215, .02); }
 :root[data-theme="dark"] .voice-meter { background: rgba(217, 48, 37, .12); }
+:root[data-theme="dark"] :is(.recitation-toggle, .recitation-toggle:hover) { color: #a99a85; background: transparent; border: 0; box-shadow: none; }
+:root[data-theme="dark"] .recitation-toggle:hover, :root[data-theme="dark"] .recitation-toggle[aria-expanded="true"] { color: #ecc98f; }
 /* La paraula d'exemple de «Paraula de referència» és només una pista: pàl·lida, sense negreta */
 :root[data-theme="dark"] #word::placeholder { color: rgba(243, 230, 208, .24); }
 :root[data-theme="dark"] .hub-home { background: rgba(14, 12, 10, .92); }

@@ -248,7 +248,8 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
 .voice-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #d93025; animation: voice-blink 1s ease-in-out infinite; }
 .voice-bars { flex: none; display: flex; align-items: center; gap: 3px; height: 20px; }
 .voice-bars span { width: 4px; height: 100%; border-radius: 2px; background: #d93025; transform: scaleY(.2); transition: transform .07s linear; }
-.voice-meter:not(.live) .voice-bars span { animation: voice-wave .9s ease-in-out infinite; }
+.voice-meter:not(.live) .voice-bars span { animation: voice-wave 1.6s ease-in-out infinite; opacity: .55; }
+.voice-meter.speaking:not(.live) .voice-bars span { animation-duration: .5s; opacity: 1; }
 .voice-meter:not(.live) .voice-bars span:nth-child(2n) { animation-delay: .15s; }
 .voice-meter:not(.live) .voice-bars span:nth-child(3n) { animation-delay: .3s; }
 .voice-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -264,7 +265,11 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
 .recite-button.on { color: #fff; background: #d93025; border-color: #d93025; animation: mic-pulse 1.2s ease-in-out infinite; }
 .recite-button.on svg { color: #fff; }
 .recite-button.on svg circle { r: 5; }
-.recitation { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.recitation-toggle { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 4px 10px; color: var(--muted); background: transparent; border: 0; border-radius: 999px; font-size: .76rem; font-weight: 500; }
+.recitation-toggle span { margin: 0; font-size: inherit; }
+.recitation-toggle:hover { color: var(--ink); background: var(--accent-soft); transform: none; }
+.recitation-toggle[aria-expanded="true"] { color: var(--accent); }
+.recitation { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .recitation-label { margin: 0 0 6px; font-size: .78rem; font-weight: 600; color: var(--muted); }
 .recitation-label small { font-weight: 400; }
 .recitation audio { display: block; width: 100%; height: 36px; }

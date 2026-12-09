@@ -67,36 +67,55 @@ window.MotVoice = (() => {
     button.hidden = false;
     let recognizer = null;
     let wanted = false;
-    let level = null;
+    let heardAny = false;
+    let interim = ""; // el que encara no és definitiu
     let before = ""; // text abans del cursor (amb el que ja s'ha dictat)
     let after = ""; // text després del cursor
+    let hint = 0;
     const label = button.getAttribute("aria-label") || "Dictar per veu";
+    const meterLabel = meterEl?.querySelector(".voice-label");
+    const meterText = meterLabel?.textContent || "";
 
     const glue = (a, b) => {
       if (!b) return a;
       if (!a || /[\s\n]$/.test(a) || /^\n/.test(b)) return a + b;
       return `${a} ${b}`;
     };
-    function show(interim = "") {
+    const say = (text) => { if (meterLabel) meterLabel.textContent = text; };
+    function show() {
       const live = interim ? glue(before, verses ? spoken(interim) : interim) : before;
       const tail = after && !/^[\s\n]/.test(after) && live && !/[\s\n]$/.test(live) ? ` ${after}` : after;
-      field.value = (live + tail).slice(0, field.maxLength > 0 ? field.maxLength : undefined);
+      field.value = live + tail;
       const caret = Math.min(live.length, field.value.length);
       try { field.setSelectionRange(caret, caret); } catch { /* camp sense cursor */ }
+      field.dispatchEvent(new Event("input", { bubbles: true }));
       onChange();
     }
+    // Mentre es dicta no s'obre cap altre canal del micròfon (en alguns mòbils i Safari el reconeixement es
+    // quedava sense so i no transcrivia res): l'equalitzador es mou quan el navegador detecta veu.
     function setActive(on) {
       button.setAttribute("aria-pressed", String(on));
       button.classList.toggle("on", on);
       button.title = on ? "Atura el dictat" : label;
-      if (on && meterEl) level = meter(meterEl);
-      if (!on) { level?.stop(); level = null; }
+      if (meterEl) {
+        meterEl.hidden = !on;
+        meterEl.classList.remove("live", "speaking");
+        if (on) say(meterText);
+      }
+      clearTimeout(hint);
+    }
+    function finish() {
+      // El que s'estava dient quan s'ha tocat el micròfon també es queda escrit.
+      if (interim) { before = glue(before, verses ? spoken(interim) : interim); interim = ""; }
+      show();
     }
     function stop() {
       wanted = false;
       setActive(false);
-      show();
-      recognizer?.stop();
+      finish();
+      const r = recognizer;
+      recognizer = null;
+      try { r?.abort(); } catch { /* ja aturat */ }
     }
     function begin() {
       const r = new Recognition();
@@ -104,7 +123,12 @@ window.MotVoice = (() => {
       r.lang = "ca-ES";
       r.continuous = true;
       r.interimResults = true;
+      r.maxAlternatives = 1;
+      r.onspeechstart = () => meterEl?.classList.add("speaking");
+      r.onspeechend = () => meterEl?.classList.remove("speaking");
       r.onresult = (event) => {
+        if (recognizer !== r) return;
+        heardAny = true;
         // Només el que és definitiu i nou s'afegeix (als mòbils els resultats es repeteixen).
         let heard = "";
         for (let i = event.resultIndex; i < event.results.length; i += 1) {
@@ -112,22 +136,28 @@ window.MotVoice = (() => {
           if (event.results[i].isFinal) before = glue(before, verses ? spoken(said) : said);
           else heard += ` ${said}`;
         }
-        show(heard.trim());
+        interim = heard.trim();
+        show();
       };
       r.onerror = (event) => {
-        if (event.error === "no-speech" || event.error === "aborted") return;
-        if (event.error === "audio-capture" && !meterBlocked) {
-          meterBlocked = true; // l'equalitzador deixa anar el micròfon i el reconeixement torna a començar
-          level?.release();
-          return;
-        }
+        if (recognizer !== r) return;
+        if (event.error === "no-speech" || event.error === "aborted") return; // es torna a engegar a onend
         wanted = false;
+        recognizer = null;
         setActive(false);
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          alert("No tinc permís per usar el micròfon. Permet-ho a la configuració del navegador.");
-        }
+        finish();
+        const why = {
+          "not-allowed": "No tinc permís per usar el micròfon. Permet-ho a la configuració del navegador.",
+          "service-not-allowed": "Aquest navegador no deixa fer servir el dictat. Prova-ho amb Google Chrome.",
+          "audio-capture": "No trobo el micròfon (potser el fa servir una altra aplicació).",
+          network: "El dictat necessita connexió amb el servei de veu del navegador (Google Chrome).",
+          "language-not-supported": "Aquest navegador no entén el català per dictar.",
+        }[event.error] || `El dictat ha fallat (${event.error}).`;
+        alert(why);
       };
       r.onend = () => {
+        if (recognizer !== r) return;
+        if (interim) { before = glue(before, verses ? spoken(interim) : interim); interim = ""; show(); }
         if (!wanted) return;
         setTimeout(() => {
           if (!wanted) return;
@@ -141,8 +171,11 @@ window.MotVoice = (() => {
       const caret = typeof field.selectionStart === "number" && document.activeElement === field ? field.selectionStart : field.value.length;
       before = field.value.slice(0, caret);
       after = field.value.slice(caret);
+      interim = "";
+      heardAny = false;
       wanted = true;
       setActive(true);
+      hint = setTimeout(() => { if (wanted && !heardAny) say("Encara no t'entenc… parla a prop del micròfon; si no surt res, mira que el navegador tingui permís de micròfon."); }, 7000);
       try { begin(); } catch { stop(); }
     });
     return { stop, get listening() { return wanted; } };

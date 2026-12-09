@@ -277,17 +277,34 @@ let playingId = null;
 
 const recitationUrl = (id, at) => `${window.MOTFINAL.api}/poems/${id}/recitation?v=${encodeURIComponent(at || "")}`;
 
+// El reproductor del recitat es pot amagar i tornar a mostrar; es recorda en aquest dispositiu (per defecte, amagat).
+const recitationToggle = document.querySelector("#recitation-toggle");
+const recitationToggleText = document.querySelector("#recitation-toggle-text");
+let recitationOpen = localStorage.getItem("poemes-recitat-visible") === "1";
+
 function renderRecitation() {
   if (!currentPoem?.recited_at) {
     recitationBox.hidden = true;
+    recitationToggle.hidden = true;
+    recitationAudio.pause();
     recitationAudio.removeAttribute("src");
     return;
   }
   recitationDate.textContent = formatDate(currentPoem.recited_at);
   const url = recitationUrl(currentPoem.id, currentPoem.recited_at);
   if (recitationAudio.getAttribute("src") !== url) recitationAudio.src = url;
-  recitationBox.hidden = false;
+  recitationToggle.hidden = false;
+  recitationToggle.setAttribute("aria-expanded", String(recitationOpen));
+  recitationToggleText.textContent = recitationOpen ? "Amaga el recitat" : "Mostra el recitat";
+  recitationBox.hidden = !recitationOpen;
+  if (!recitationOpen) recitationAudio.pause();
 }
+
+recitationToggle.addEventListener("click", () => {
+  recitationOpen = !recitationOpen;
+  try { localStorage.setItem("poemes-recitat-visible", recitationOpen ? "1" : "0"); } catch { /* sense emmagatzematge */ }
+  renderRecitation();
+});
 
 function pickMime() {
   const options = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"];
