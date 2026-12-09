@@ -51,11 +51,14 @@ window.MotVoice = (() => {
     };
   }
 
-  // Ordres dites en veu dins del poema.
+  // Ordres dites en veu dins del poema. «Nova línia» (o «salt de línia», «punt i a part») canvia de vers;
+  // «nova estrofa» deixa una línia en blanc. També s'accepten «nou vers» i com el reconeixedor l'acostuma a sentir.
+  const W = "(?<![\\p{L}])"; // inici de paraula (també amb accents)
+  const E = "(?![\\p{L}])"; // final de paraula
+  const STANZA = new RegExp(`[\\s,.;:]*${W}nova estrofa${E}[\\s,.;:]*`, "giu");
+  const LINE = new RegExp(`[\\s,.;:]*${W}(?:nova l[ií]nia|l[ií]nia nova|salt de l[ií]nia|punt i a part|nou? [bv]ers|now [bv]ers|nou [bv]es)${E}[\\s,.;:]*`, "giu");
   function spoken(text) {
-    return text
-      .replace(/\s*\b(nova estrofa)\b\s*/giu, "\n\n")
-      .replace(/\s*\b(nou vers|nova línia|salt de línia)\b\s*/giu, "\n");
+    return text.replace(STANZA, "\n\n").replace(LINE, "\n").replace(/\n\n\n+/g, "\n\n");
   }
 
   /**
