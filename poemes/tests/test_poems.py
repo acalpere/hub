@@ -59,3 +59,35 @@ def test_marked_verses_are_saved_and_kept() -> None:
         # sense indicar marques, es conserven; amb una llista buida, s'esborren
         assert poems.save(poem.id, "Mar", "a\nb\nc", PoemStatus.IN_PROGRESS).marks == (1, 3)
         assert poems.save(poem.id, "Mar", "a\nb\nc", PoemStatus.IN_PROGRESS, ()).marks == ()
+
+
+def test_only_the_latest_recitation_is_kept() -> None:
+    import pytest
+
+    from motfinal.application.poems import InvalidRecitation, PoemNotFound
+
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        poems = ManagePoems(SqlAlchemyPoemRepository(session))
+        poem = poems.create("Mar", "a\nb", PoemStatus.IN_PROGRESS)
+        assert poem.recited_at is None
+        with pytest.raises(InvalidRecitation):
+            poems.recite(poem.id, "text/plain", b"x")
+        assert poems.recite(poem.id, "audio/webm;codecs=opus", b"u").recited_at is not None
+        poems.recite(poem.id, "audio/webm", b"dos")
+        assert poems.recitation(poem.id).audio == b"dos"
+        assert poems.recitation(poem.id).mime == "audio/webm"
+        assert poems.list()[0].recited_at is not None
+        # desar el text no esborra el recitat
+        assert poems.save(poem.id, "Mar", "a", PoemStatus.FINISHED).recited_at is not None
+        poems.forget_recitation(poem.id)
+        assert poems.get(poem.id).recited_at is None
+        with pytest.raises(PoemNotFound):
+            poems.recitation(poem.id)
+        poems.recite(poem.id, "audio/webm", b"tres")
+        poems.delete(poem.id)
+        with pytest.raises(PoemNotFound):
+            poems.recite(poem.id, "audio/webm", b"x")

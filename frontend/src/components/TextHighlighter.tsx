@@ -4,77 +4,122 @@ import type { GciHighlight } from "../api";
 /**
  * Subratllador que funciona sobre qualsevol text d'una pàgina (també el que arriba del servidor): pinta els trossos
  * desats amb l'API de ressaltats del navegador (CSS Custom Highlight), sense tocar l'HTML.
+ * Cada subratllat es queda només allà on s'ha fet: es desa el text i quina aparició és (`part`, comptant des d'1),
+ * de manera que si la mateixa frase surt més avall no es pinta. Els antics (`part` 0) es pinten a la primera aparició.
  * La barra «Subratlla» surt a dalt de la pantalla perquè el menú de selecció del mòbil (a baix) no la tapi.
  */
 
 const HL_NAME = "study-hl";
 const supported = typeof CSS !== "undefined" && "highlights" in CSS && typeof (window as any).Highlight === "function";
+const MAX = 600;
 
-interface Flat { text: string; map: { node: Text; offset: number }[] }
+interface Flat { text: string; map: { node: Text; offset: number }[]; gap: boolean[] }
+interface Span { start: number; end: number } // posicions dins de Flat.text, `end` exclosa
+interface Painted extends Span { id: number; range: Range }
 
 // Tot el text de la zona sense espais, amb la posició de cada lletra: així una frase es troba encara que travessi
-// negretes, enllaços o salts de línia.
+// negretes, enllaços o salts de línia. `gap` diu si abans de la lletra hi havia un espai (per refer el text llegible).
 function flatten(root: HTMLElement): Flat {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => (n.parentElement?.closest("button, script, style, [data-no-hl]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   let text = "";
   const map: Flat["map"] = [];
+  const gap: boolean[] = [];
+  let space = false;
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     const value = node.data;
     for (let i = 0; i < value.length; i++) {
-      if (/\s/.test(value[i]!)) continue;
+      if (/\s/.test(value[i]!)) { space = true; continue; }
       text += value[i];
       map.push({ node, offset: i });
+      gap.push(space);
+      space = false;
     }
   }
-  return { text, map };
+  return { text, map, gap };
 }
 
-function rangesFor(root: HTMLElement, items: GciHighlight[]): { range: Range; id: number }[] {
-  const flat = flatten(root);
-  const out: { range: Range; id: number }[] = [];
+function occurrences(flat: Flat, needle: string): number[] {
+  const out: number[] = [];
+  if (!needle) return out;
+  for (let from = flat.text.indexOf(needle); from >= 0; from = flat.text.indexOf(needle, from + 1)) out.push(from);
+  return out;
+}
+
+function rangeOf(flat: Flat, span: Span): Range | null {
+  const start = flat.map[span.start];
+  const end = flat.map[span.end - 1];
+  if (!start || !end) return null;
+  const range = document.createRange();
+  range.setStart(start.node, start.offset);
+  range.setEnd(end.node, Math.min(end.offset + 1, end.node.data.length));
+  return range;
+}
+
+function paintedFor(flat: Flat, items: GciHighlight[]): Painted[] {
+  const out: Painted[] = [];
   for (const item of items) {
     const needle = item.text.replace(/\s+/g, "");
-    if (!needle) continue;
-    let from = 0;
-    while ((from = flat.text.indexOf(needle, from)) >= 0) {
-      const start = flat.map[from];
-      const end = flat.map[from + needle.length - 1];
-      if (start && end) {
-        const range = document.createRange();
-        range.setStart(start.node, start.offset);
-        range.setEnd(end.node, Math.min(end.offset + 1, end.node.data.length));
-        out.push({ range, id: item.id });
-      }
-      from += needle.length;
-    }
+    const found = occurrences(flat, needle);
+    if (!found.length) continue;
+    const start = found[Math.max(0, Math.min((item.part || 1) - 1, found.length - 1))]!;
+    const span = { start, end: start + needle.length };
+    const range = rangeOf(flat, span);
+    if (range) out.push({ ...span, id: item.id, range });
   }
   return out;
 }
 
+// Quines lletres de la zona cobreix la selecció (cerca binària: les posicions van en ordre dins del document).
+function spanOf(flat: Flat, sel: Range): Span | null {
+  const n = flat.map.length;
+  const cmp = (i: number, offset: number) => {
+    const at = flat.map[i]!;
+    try { return sel.comparePoint(at.node, at.offset + offset); } catch { return -1; }
+  };
+  let lo = 0, hi = n;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (cmp(mid, 0) >= 0) hi = mid; else lo = mid + 1; }
+  const start = lo;
+  lo = start; hi = n;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (cmp(mid, 1) <= 0) lo = mid + 1; else hi = mid; }
+  const end = lo;
+  return end - start >= 2 ? { start, end } : null;
+}
+
+function readable(flat: Flat, span: Span): string {
+  let out = "";
+  for (let i = span.start; i < span.end; i++) out += (i > span.start && flat.gap[i] ? " " : "") + flat.text[i];
+  return out;
+}
+
+const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
+
 export function HighlightZone({ items, onAdd, onRemove, children }: {
   items: GciHighlight[];
-  onAdd: (texts: string[]) => Promise<void>;
+  onAdd: (text: string, part: number) => Promise<void>;
   onRemove: (id: number) => void;
   children: ReactNode;
 }) {
   const zone = useRef<HTMLDivElement>(null);
-  const painted = useRef<{ range: Range; id: number }[]>([]);
-  const [selection, setSelection] = useState("");
+  const painted = useRef<Painted[]>([]);
+  const [pending, setPending] = useState<{ text: string; part: number; already: number | null } | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const last = useRef("");
+  const [error, setError] = useState("");
+  const keep = useRef<{ text: string; part: number; already: number | null } | null>(null);
   const hide = useRef<number>(undefined);
 
   const paint = useCallback(() => {
     const root = zone.current;
     if (!root || !supported) return;
-    painted.current = rangesFor(root, items);
+    painted.current = paintedFor(flatten(root), items);
     (CSS as any).highlights.set(HL_NAME, new (window as any).Highlight(...painted.current.map((p) => p.range)));
   }, [items]);
 
   useLayoutEffect(() => { paint(); }, [paint]);
+  // Quan la zona desapareix, es treu la pintura (abans es treia a cada canvi i el subratllat nou s'esborrava).
+  useEffect(() => () => { if (supported) (CSS as any).highlights.delete(HL_NAME); }, []);
   useEffect(() => {
     const root = zone.current;
     if (!root || !supported) return;
@@ -82,7 +127,7 @@ export function HighlightZone({ items, onAdd, onRemove, children }: {
     let timer = 0;
     const obs = new MutationObserver(() => { window.clearTimeout(timer); timer = window.setTimeout(paint, 120); });
     obs.observe(root, { childList: true, subtree: true, characterData: true });
-    return () => { obs.disconnect(); window.clearTimeout(timer); (CSS as any).highlights.delete(HL_NAME); };
+    return () => { obs.disconnect(); window.clearTimeout(timer); };
   }, [paint]);
 
   useEffect(() => {
@@ -91,11 +136,26 @@ export function HighlightZone({ items, onAdd, onRemove, children }: {
       const node = sel?.anchorNode;
       const el = node && (node.nodeType === 1 ? (node as Element) : node.parentElement);
       const editable = el?.closest("input, textarea, [contenteditable=''], [contenteditable='true'], [data-no-hl]");
-      const inside = node && !editable && zone.current?.contains(node);
-      const text = sel && !sel.isCollapsed && inside ? sel.toString() : "";
+      const root = zone.current;
+      const inside = root && node && !editable && root.contains(node);
       window.clearTimeout(hide.current);
-      if (text.trim().length >= 2) { last.current = text; setSelection(text); setPicked(null); }
-      else hide.current = window.setTimeout(() => setSelection(""), 400);
+      if (sel && !sel.isCollapsed && sel.rangeCount && inside) {
+        const flat = flatten(root);
+        let span = spanOf(flat, sel.getRangeAt(0));
+        if (span) {
+          if (span.end - span.start > MAX) span = { start: span.start, end: span.start + MAX };
+          const needle = flat.text.slice(span.start, span.end);
+          const part = occurrences(flat, needle).findIndex((at) => at === span!.start) + 1;
+          const hit = painted.current.find((p) => overlaps(p, span!));
+          const next = { text: readable(flat, span), part: Math.max(1, part), already: hit ? hit.id : null };
+          keep.current = next;
+          setPending(next);
+          setPicked(null);
+          setError("");
+          return;
+        }
+      }
+      hide.current = window.setTimeout(() => setPending(null), 400);
     }
     document.addEventListener("selectionchange", onChange);
     return () => { document.removeEventListener("selectionchange", onChange); window.clearTimeout(hide.current); };
@@ -113,13 +173,26 @@ export function HighlightZone({ items, onAdd, onRemove, children }: {
   }
 
   async function add() {
-    const texts = (last.current || selection).split(/\n+/).map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t.length >= 2).map((t) => t.slice(0, 600));
-    if (!texts.length) return;
+    const what = keep.current ?? pending;
+    if (!what || what.already !== null) return;
     setBusy(true);
-    try { await onAdd(texts); } finally { setBusy(false); }
+    setError("");
+    try {
+      await onAdd(what.text, what.part);
+      window.getSelection()?.removeAllRanges();
+      keep.current = null;
+      setPending(null);
+    } catch {
+      setError("No s'ha pogut desar el subratllat. Torna-ho a provar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function dismiss() {
     window.getSelection()?.removeAllRanges();
-    last.current = "";
-    setSelection("");
+    keep.current = null;
+    setPending(null);
   }
 
   return <div ref={zone} className="hl-zone" onClick={onClick}>
@@ -127,8 +200,15 @@ export function HighlightZone({ items, onAdd, onRemove, children }: {
     {picked !== null ? <div className="gci-hl-bar" role="toolbar" aria-label="Subratllat">
       <button type="button" onClick={() => { onRemove(picked); setPicked(null); }}>Treu el subratllat</button>
       <button type="button" className="ghost" onClick={() => setPicked(null)}>Deixa'l</button>
-    </div> : selection && <div className="gci-hl-bar" role="toolbar" aria-label="Subratllador">
-      <button type="button" disabled={busy} onPointerDown={(event) => event.preventDefault()} onClick={() => void add()}><span className="gci-hl-swatch" aria-hidden="true" /> Subratlla</button>
-    </div>}
+    </div> : pending && (pending.already !== null
+      ? <div className="gci-hl-bar already" role="alert" aria-label="Subratllador">
+        <span className="gci-hl-note"><span className="gci-hl-swatch" aria-hidden="true" /> Això ja està subratllat.</span>
+        <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => { onRemove(pending.already!); dismiss(); }}>Treu-lo</button>
+        <button type="button" className="ghost" onPointerDown={(event) => event.preventDefault()} onClick={dismiss}>D'acord</button>
+      </div>
+      : <div className="gci-hl-bar" role="toolbar" aria-label="Subratllador">
+        <button type="button" disabled={busy} onPointerDown={(event) => event.preventDefault()} onClick={() => void add()}><span className="gci-hl-swatch" aria-hidden="true" /> Subratlla</button>
+        {error && <span className="gci-hl-note error">{error}</span>}
+      </div>)}
   </div>;
 }

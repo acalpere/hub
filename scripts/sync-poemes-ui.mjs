@@ -41,7 +41,7 @@ writeFileSync(
   resolve(target, "theme.css"),
   `/* Generat per scripts/sync-poemes-ui.mjs: no editar. */
 :root[data-theme="dark"] {
-  --ink: #f3e6d0; --muted: #a99a85; --paper: #120d09; --card: #1c140d; --accent: #e0aa60; --accent-soft: #2a1d10;
+  --ink: #f3e6d0; --muted: #a99a85; --paper: #0b0a09; --card: #1c140d; --accent: #e0aa60; --accent-soft: #2a1d10;
   --action: #c98f4e; --action-dark: #dca565; --line: #3a2a1b; --sage: #a99a85;
   color-scheme: dark;
 }
@@ -82,6 +82,33 @@ writeFileSync(
 :root[data-theme="dark"] input { border-bottom-color: #6b5a45; }
 :root[data-theme="dark"] .poem-editor, :root[data-theme="dark"] .status-field select, :root[data-theme="dark"] .view-mode input:checked + span { background: #1c140d; color: #f3e6d0; }
 :root[data-theme="dark"] .mode-toggle[aria-pressed="true"], :root[data-theme="dark"] .badge.published { color: #1a0f06; background: #c98f4e; border-color: #c98f4e; }
+/* Botons del tema fosc: píndoles, el principal daurat amb degradat i la resta translúcids amb vora fina */
+:root[data-theme="dark"] button { border-radius: 999px; letter-spacing: .02em; transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, filter .18s ease; }
+:root[data-theme="dark"] button:hover { transform: none; }
+:root[data-theme="dark"] #save-poem, :root[data-theme="dark"] .form-buttons button[type="submit"], :root[data-theme="dark"] .login-card button[type="submit"] {
+  padding: 10px 20px; color: #1a1006; background: linear-gradient(180deg, #ecc27e 0%, #c9904f 100%); border: 1px solid rgba(255, 222, 170, .35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 8px 18px -10px rgba(224, 170, 96, .7);
+}
+:root[data-theme="dark"] #save-poem:hover, :root[data-theme="dark"] .form-buttons button[type="submit"]:hover, :root[data-theme="dark"] .login-card button[type="submit"]:hover { filter: brightness(1.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 10px 22px -10px rgba(224, 170, 96, .85); }
+:root[data-theme="dark"] .secondary, :root[data-theme="dark"] .secondary-small, :root[data-theme="dark"] .mode-toggle, :root[data-theme="dark"] .mic-button,
+:root[data-theme="dark"] .recite-button, :root[data-theme="dark"] .poem-play, :root[data-theme="dark"] .synonyms-main {
+  color: #ecc98f; background: rgba(224, 170, 96, .06); border: 1px solid rgba(224, 170, 96, .26);
+}
+:root[data-theme="dark"] .secondary:hover, :root[data-theme="dark"] .secondary-small:hover, :root[data-theme="dark"] .mode-toggle:hover, :root[data-theme="dark"] .mic-button:hover,
+:root[data-theme="dark"] .recite-button:hover, :root[data-theme="dark"] .poem-play:hover, :root[data-theme="dark"] .synonyms-main:hover {
+  color: #f6ddb0; background: rgba(224, 170, 96, .14); border-color: rgba(224, 170, 96, .5);
+}
+:root[data-theme="dark"] .mode-toggle[aria-pressed="true"] { color: #1a1006; background: linear-gradient(180deg, #ecc27e, #c9904f); border-color: transparent; }
+:root[data-theme="dark"] .mic-button[aria-pressed="true"], :root[data-theme="dark"] .recite-button.on { color: #fff; background: #d93025; border-color: #d93025; }
+:root[data-theme="dark"] .recite-button.on svg { color: #fff; }
+:root[data-theme="dark"] .poem-mic { background: #1c140d; }
+:root[data-theme="dark"] .poem-play.playing { color: #1a1006; background: #e0aa60; border-color: #e0aa60; }
+:root[data-theme="dark"] .status-field select { border-radius: 999px; padding: 8px 14px; border-color: rgba(224, 170, 96, .26); }
+:root[data-theme="dark"] .recitation { border-color: #3a2a1b; background: rgba(255, 240, 215, .02); }
+:root[data-theme="dark"] .voice-meter { background: rgba(217, 48, 37, .12); }
+/* La paraula d'exemple de «Paraula de referència» és només una pista: pàl·lida, sense negreta */
+:root[data-theme="dark"] #word::placeholder { color: rgba(243, 230, 208, .24); }
+:root[data-theme="dark"] .hub-home { background: rgba(14, 12, 10, .92); }
 `,
 );
 writeFileSync(

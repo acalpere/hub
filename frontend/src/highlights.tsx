@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useLocation } from "react-router";
+import { createPortal } from "react-dom";
+import { Link, useLocation } from "react-router";
 import { api, type GciHighlight } from "./api";
 import { HighlightZone } from "./components/TextHighlighter";
 
@@ -10,7 +11,7 @@ import { HighlightZone } from "./components/TextHighlighter";
 interface Store {
   items: GciHighlight[];
   loaded: boolean;
-  add: (page: string, texts: string[]) => Promise<void>;
+  add: (page: string, text: string, part: number) => Promise<void>;
   remove: (id: number) => Promise<void>;
 }
 
@@ -29,11 +30,9 @@ export function HighlightsProvider({ active, children }: { active: boolean; chil
     api.highlights().then(setItems).catch(() => undefined).finally(() => setLoaded(true));
   }, [active]);
   useEffect(() => { try { localStorage.setItem(CACHE, JSON.stringify(items)); } catch { /* sense emmagatzematge */ } }, [items]);
-  const add = useCallback(async (page: string, texts: string[]) => {
-    for (const text of texts) {
-      const created = await api.addHighlight(page, text);
-      setItems((current) => [...current, created]);
-    }
+  const add = useCallback(async (page: string, text: string, part: number) => {
+    const created = await api.addHighlight(page, text, part);
+    setItems((current) => [...current, created]);
   }, []);
   const remove = useCallback(async (id: number) => {
     setItems((current) => current.filter((item) => item.id !== id));
@@ -58,5 +57,78 @@ export function PageHighlighter({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const store = useHighlightStore();
   const mine = useMemo(() => store.items.filter((item) => item.topic === pathname), [store.items, pathname]);
-  return <HighlightZone items={mine} onAdd={(texts) => store.add(pathname, texts)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
+  return <HighlightZone items={mine} onAdd={(text, part) => store.add(pathname, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
+}
+
+// Nom llegible de la pàgina on és el subratllat, a partir del camí (p. ex. /gci/temari/xarxes → «GSI · Temari · Xarxes»).
+const SECTIONS: Record<string, string> = { gci: "GSI", aws: "AWS", tfm: "TFM", cyrano: "Cyrano" };
+export function pageLabel(path: string): string {
+  const parts = path.split("/").filter(Boolean).map((part) => decodeURIComponent(part));
+  if (!parts.length) return "Inici";
+  const words = parts.map((part, i) => (i === 0 && SECTIONS[part]) || part.replace(/[-_]+/g, " ").replace(/^\p{L}/u, (c) => c.toUpperCase()));
+  return words.join(" · ");
+}
+
+/** Finestra amb tots els subratllats: es poden revisar, anar-hi i treure (s'esborren també del text). */
+export function HighlightsDialog({ onClose }: { onClose: () => void }) {
+  const { pathname } = useLocation();
+  const { items, remove } = useHighlightStore();
+  const here = items.filter((item) => item.topic === pathname);
+  const [scope, setScope] = useState<"here" | "all">(here.length ? "here" : "all");
+  const shown = scope === "here" ? here : items;
+  const groups = useMemo(() => {
+    const byPage = new Map<string, GciHighlight[]>();
+    for (const item of shown) byPage.set(item.topic, [...(byPage.get(item.topic) ?? []), item]);
+    // La pàgina on ets, primer; després, la resta per ordre alfabètic.
+    return [...byPage.entries()].sort(([a], [b]) => (a === pathname ? -1 : b === pathname ? 1 : pageLabel(a).localeCompare(pageLabel(b), "ca")));
+  }, [shown, pathname]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return createPortal(
+    <div className="dlg-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <div className="dlg hl-list-dlg" role="dialog" aria-modal="true" aria-label="Els meus subratllats" data-no-hl="">
+        <div className="concept-head">
+          <strong className="hl-list-title"><span className="gci-hl-swatch" aria-hidden="true" /> Els meus subratllats</strong>
+          <button type="button" className="concept-x" aria-label="Tanca" onClick={onClose}>×</button>
+        </div>
+        <div className="hl-list-scope" role="group" aria-label="Quins subratllats">
+          <button type="button" aria-pressed={scope === "here"} onClick={() => setScope("here")}>Aquesta pàgina ({here.length})</button>
+          <button type="button" aria-pressed={scope === "all"} onClick={() => setScope("all")}>Tots ({items.length})</button>
+        </div>
+        <div className="hl-list-body">
+          {groups.length === 0 && <p className="muted">{scope === "here" ? "En aquesta pàgina encara no has subratllat res." : "Encara no has subratllat res."} Selecciona una frase i prem <b>Subratlla</b>.</p>}
+          {groups.map(([page, list]) => (
+            <section key={page} className="hl-list-group">
+              {scope === "all" && <h3>{page === pathname ? "Aquesta pàgina" : <Link to={page} onClick={onClose}>{pageLabel(page)} →</Link>}</h3>}
+              <ul>
+                {list.map((item) => (
+                  <li key={item.id}>
+                    <span className="hl-list-text">{item.text}{item.part > 1 && <small className="hl-list-nth"> · {item.part}a vegada a la pàgina</small>}</span>
+                    <button type="button" className="hl-list-remove" aria-label={`Treu el subratllat «${item.text.slice(0, 40)}»`} title="Treu el subratllat" onClick={() => void remove(item.id)}>Treu</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Botó flotant (al costat del «?») que obre la llista de subratllats. */
+export function HighlightsButton() {
+  const { items } = useHighlightStore();
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className="hl-fab" aria-label={`Els meus subratllats (${items.length})`} title="Els meus subratllats" onClick={() => setOpen(true)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h7M14.5 4.5l5 5L10 19l-5 .5.5-5z" /></svg>
+      {items.length > 0 && <span className="hl-fab-count">{items.length > 99 ? "99+" : items.length}</span>}
+    </button>
+    {open && <HighlightsDialog onClose={() => setOpen(false)} />}
+  </>;
 }

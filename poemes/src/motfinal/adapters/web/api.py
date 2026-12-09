@@ -7,7 +7,7 @@ sessions de base de dades, quina comprovació d'accés exigeix i quins serveis f
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from motfinal.adapters.linguistics.catalan import CatalanWordAnalyzer
@@ -24,7 +24,12 @@ from motfinal.adapters.web.schemas import (
     SynonymsResponse,
     WordsInfoResponse,
 )
-from motfinal.application.poems import ManagePoems, PoemNotFound
+from motfinal.application.poems import (
+    MAX_RECITATION_BYTES,
+    InvalidRecitation,
+    ManagePoems,
+    PoemNotFound,
+)
 from motfinal.application.search_words import InvalidSearch, SearchWords
 from motfinal.bootstrap import Services
 from motfinal.domain.models import Poem, SearchQuery, StressFilter
@@ -218,6 +223,42 @@ def build_router(
         except PoemNotFound as exc:
             raise HTTPException(status_code=404, detail="Poema no trobat.") from exc
 
+
+    # Recitat: l'àudio va en brut al cos (Content-Type audio/...). Només es guarda el darrer.
+    @poems_router.put("/poems/{poem_id}/recitation", response_model=PoemResponse)
+    async def save_recitation(poem_id: int, request: Request, poems: PoemsUseCase) -> PoemResponse:
+        declared = request.headers.get("content-length")
+        if declared and declared.isdigit() and int(declared) > MAX_RECITATION_BYTES:
+            raise HTTPException(status_code=413, detail="La gravació és massa llarga.")
+        audio = await request.body()
+        try:
+            poem = poems.recite(poem_id, request.headers.get("content-type", ""), audio)
+        except PoemNotFound as exc:
+            raise HTTPException(status_code=404, detail="Poema no trobat.") from exc
+        except InvalidRecitation as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return _poem_response(poem)
+
+
+    @poems_router.get("/poems/{poem_id}/recitation")
+    def get_recitation(poem_id: int, poems: PoemsUseCase) -> Response:
+        try:
+            recitation = poems.recitation(poem_id)
+        except PoemNotFound as exc:
+            raise HTTPException(status_code=404, detail="Aquest poema no té cap recitat.") from exc
+        return Response(
+            recitation.audio,
+            media_type=recitation.mime,
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+
+    @poems_router.delete("/poems/{poem_id}/recitation", status_code=204)
+    def delete_recitation(poem_id: int, poems: PoemsUseCase) -> None:
+        try:
+            poems.forget_recitation(poem_id)
+        except PoemNotFound as exc:
+            raise HTTPException(status_code=404, detail="Aquest poema no té cap recitat.") from exc
 
 
     router = APIRouter()

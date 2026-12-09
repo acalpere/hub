@@ -36,3 +36,19 @@ def test_poems_writes_need_the_hub_csrf_header(admin, client):
 def test_synonyms_come_from_the_packaged_dictionary(admin, client):
     data = client.get(f"{API}/words/synonyms?word=feina").json()
     assert "tasca" in data["synonyms"]
+
+
+def test_admin_records_and_plays_the_latest_recitation(admin, client):
+    poem = client.post(f"{API}/poems", json={"title": "Mar", "body": "vers"}).json()
+    url = f"{API}/poems/{poem['id']}/recitation"
+    assert client.get(url).status_code == 404
+    saved = client.put(url, content=b"OggS-u", headers={"Content-Type": "audio/ogg"})
+    assert saved.status_code == 200 and saved.json()["recited_at"]
+    client.put(url, content=b"OggS-dos", headers={"Content-Type": "audio/ogg"})
+    played = client.get(url)
+    assert played.content == b"OggS-dos" and played.headers["content-type"] == "audio/ogg"
+    assert client.get(f"{API}/poems").json()[0]["recited_at"]
+    bad = client.put(url, content=b"x", headers={"Content-Type": "text/plain"})
+    assert bad.status_code == 422
+    assert client.delete(url).status_code == 204
+    assert client.get(url).status_code == 404

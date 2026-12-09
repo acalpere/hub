@@ -934,6 +934,12 @@ def test_highlights_work_on_any_page_for_any_user(germa, client):
     assert [h["id"] for h in client.get("/api/v1/highlights").json()] == [item["id"]]
     bad = client.post("/api/v1/highlights", json={"page": "http://x", "text": "abc"})
     assert bad.status_code == 400
+    # la mateixa frase pot sortir més avall: cada aparició és un subratllat diferent, però no es repeteix
+    second = client.post("/api/v1/highlights", json={"page": "/cyrano", "text": "Mon panache", "part": 2})
+    assert second.status_code == 201 and second.json()["part"] == 2
+    again = client.post("/api/v1/highlights", json={"page": "/cyrano", "text": "Mon panache", "part": 2})
+    assert again.status_code == 400
+    client.delete(f"/api/v1/highlights/{second.json()['id']}")
     assert client.delete(f"/api/v1/highlights/{item['id']}").status_code == 204
     assert client.get("/api/v1/highlights").json() == []
 

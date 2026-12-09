@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Protocol
 
-from motfinal.domain.models import Poem, Word
+from motfinal.domain.models import Poem, Recitation, Word
 
 
 class WordRepository(Protocol):
@@ -50,6 +50,12 @@ class PoemRepository(Protocol):
     def update(self, poem: Poem) -> Poem | None: ...
 
     def delete(self, poem_id: int) -> bool: ...
+
+    def save_recitation(self, poem_id: int, recitation: Recitation) -> bool: ...
+
+    def recitation(self, poem_id: int) -> Recitation | None: ...
+
+    def delete_recitation(self, poem_id: int) -> bool: ...
 
 
 class SynonymProvider(Protocol):

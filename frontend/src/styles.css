@@ -867,7 +867,8 @@ details.aws-group .aws-list { margin-bottom: 0.6rem; }
 /* Assistent d'AWS: botó rodó negre amb interrogant groc a baix a la dreta i pop-up gran al centre */
 .aws-shell { margin: 0; }
 .aws-shell > .aws { margin: 0 auto; padding: 0; }
-.aws-fab-dock { position: sticky; bottom: 1rem; z-index: 50; height: 2.2rem; max-width: 46rem; margin: 1rem auto 0; display: flex; justify-content: flex-end; align-items: flex-end; pointer-events: none; }
+/* Marca invisible de la vora dreta del contingut: el «?» flotant hi va per defecte (vegeu .study-dock). */
+.aws-fab-dock { height: 0; max-width: 46rem; margin: 0 auto; pointer-events: none; }
 .aws-fab { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 50%; background: #16110f; color: #f5c518; font: 700 1.1rem/1 var(--serif); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.55); cursor: pointer; pointer-events: auto; transition: transform 0.15s; }
 .aws-fab:hover { transform: scale(1.07); filter: none; }
 .dlg.aws-assist { position: relative; display: flex; flex-direction: column; width: min(46rem, 100%); height: min(88vh, 46rem); padding: 1.4rem 1.5rem 1rem; text-align: left; }
@@ -1962,3 +1963,63 @@ mark.gci-hl { padding: 0.05em 0.1em; border-radius: 3px; background: var(--g-hl)
 .aws-exam-history { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; font: 0.9rem var(--sans); }
 .aws-exam-history li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.8rem; align-items: baseline; padding: 0.45rem 0.2rem; border-bottom: 1px solid var(--g-line); }
 @media (max-width: 30rem) { .aws-exam-sizes { grid-template-columns: 1fr; } }
+
+/* Botons flotants de les apps d'estudi («?» i subratllats): fixos a la pantalla i arrossegables. */
+.study-dock { position: fixed; z-index: 55; display: flex; flex-direction: column; align-items: center; gap: 0.55rem; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.study-dock:active { cursor: grabbing; }
+.study-dock .aws-fab { touch-action: none; }
+.hl-fab { position: relative; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 1px solid color-mix(in srgb, var(--g-hl-line) 55%, transparent); border-radius: 50%; background: var(--card); color: var(--g-hl-line); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.45); touch-action: none; transition: transform 0.15s; }
+.hl-fab svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hl-fab:hover { transform: scale(1.07); filter: none; }
+.hl-fab-count { position: absolute; top: -0.35rem; right: -0.45rem; min-width: 1.15rem; height: 1.15rem; padding: 0 0.25rem; border-radius: 999px; background: var(--g-hl-line); color: #1a1206; font: 700 0.62rem/1.15rem var(--sans); text-align: center; }
+
+/* Finestra amb tots els subratllats */
+.dlg.hl-list-dlg { width: min(36rem, 100%); max-height: min(80vh, 44rem); display: flex; flex-direction: column; padding: 1.1rem 1.2rem 1rem; text-align: left; }
+.hl-list-title { display: inline-flex; align-items: center; gap: 0.5rem; font: 600 1.05rem var(--sans); }
+.hl-list-scope { display: inline-flex; align-self: flex-start; gap: 0.2rem; margin: 0.2rem 0 0.8rem; padding: 0.2rem; border: 1px solid var(--rule); border-radius: 999px; }
+.hl-list-scope button { padding: 0.3rem 0.85rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 500 0.82rem var(--sans); box-shadow: none; }
+.hl-list-scope button[aria-pressed="true"] { background: color-mix(in srgb, var(--g-hl-line) 22%, transparent); color: var(--fg); }
+.hl-list-body { overflow-y: auto; overscroll-behavior: contain; margin: 0 -0.3rem; padding: 0 0.3rem; }
+.hl-list-group + .hl-list-group { margin-top: 1rem; }
+.hl-list-group h3 { margin: 0 0 0.35rem; font: 600 0.8rem var(--sans); letter-spacing: 0.03em; color: var(--muted); }
+.hl-list-group h3 a { color: inherit; text-decoration: none; }
+.hl-list-group h3 a:hover { color: var(--accent); }
+.hl-list-group ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+.hl-list-group li { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.55rem 0.7rem; border-radius: 10px; background: color-mix(in srgb, var(--g-hl) 45%, transparent); box-shadow: inset 3px 0 0 var(--g-hl-line); }
+.hl-list-nth { color: var(--muted); font: 0.75rem var(--sans); white-space: nowrap; }
+.hl-list-text { flex: 1; min-width: 0; font: 0.95rem/1.45 var(--serif); overflow-wrap: anywhere; }
+button.hl-list-remove { flex: none; padding: 0.2rem 0.7rem; border: 1px solid var(--rule); border-radius: 999px; background: transparent; color: var(--muted); font: 500 0.78rem var(--sans); box-shadow: none; }
+button.hl-list-remove:hover { border-color: #d9534f; color: #d9534f; filter: none; }
+.gci-hl-bar.already { align-items: center; padding-left: 0.9rem; }
+.gci-hl-note { display: inline-flex; align-items: center; gap: 0.45rem; font: 500 0.88rem var(--sans); color: var(--fg); white-space: nowrap; }
+.gci-hl-note.error { padding: 0 0.6rem 0 0.2rem; color: #d9534f; white-space: normal; }
+
+/* ===== Tema fosc 2026-12-09: fons gairebé negre i botons més elegants (les caixes no canvien) ===== */
+:root[data-theme="dark"] { --bg: #0b0a09; --rule: #2f261d; }
+:root[data-theme="dark"] .top { background: rgba(11, 10, 9, 0.9); }
+:root[data-theme="dark"] .dlg-backdrop { background: rgba(0, 0, 0, 0.6); }
+/* Botons «normals» (sense classe pròpia) i .btn: píndola daurada amb degradat suau i llum a dalt. */
+:where(:root[data-theme="dark"]) button:where(:not([class])), :where(:root[data-theme="dark"]) button:where([type="submit"]:not(.link)), :where(:root[data-theme="dark"]) .btn:where(:not(.ghost)) {
+  padding: 0.5rem 1.15rem; border: 1px solid rgba(255, 220, 160, 0.3); border-radius: 999px;
+  background: linear-gradient(180deg, #ebc382 0%, #c8904f 100%); color: #1a1006; font-weight: 600; letter-spacing: 0.015em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 18px -12px rgba(224, 170, 96, 0.8);
+  transition: filter 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+:where(:root[data-theme="dark"]) button:where(:not([class])):hover, :where(:root[data-theme="dark"]) button:where([type="submit"]:not(.link)):hover, :where(:root[data-theme="dark"]) .btn:where(:not(.ghost)):hover {
+  filter: brightness(1.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 22px -10px rgba(224, 170, 96, 0.9); transform: translateY(-1px);
+}
+:where(:root[data-theme="dark"]) button:where(:not([class])):active, :where(:root[data-theme="dark"]) button:where([type="submit"]:not(.link)):active { transform: none; filter: brightness(0.97); }
+/* Botons secundaris: translúcids, vora fina daurada */
+:root[data-theme="dark"] button.ghost, :root[data-theme="dark"] .btn.ghost, :root[data-theme="dark"] .dlg-actions button.no {
+  border: 1px solid rgba(224, 170, 96, 0.28); border-radius: 999px; background: rgba(224, 170, 96, 0.06); color: #ecc98f; box-shadow: none;
+}
+:root[data-theme="dark"] button.ghost:hover, :root[data-theme="dark"] .btn.ghost:hover { background: rgba(224, 170, 96, 0.14); border-color: rgba(224, 170, 96, 0.5); color: #f6ddb0; filter: none; }
+:root[data-theme="dark"] .dlg-actions button { border-radius: 999px; }
+/* Botons de colors de les apps d'estudi: mateix llenguatge (vora fina, fons translúcid del seu to) */
+:root[data-theme="dark"] .gci .quiz-cta, :root[data-theme="dark"] .quiz-cta { border-radius: 999px; border-color: rgba(227, 180, 108, 0.35); background: rgba(227, 180, 108, 0.07); color: #efcb8e; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+:root[data-theme="dark"] .gci .quiz-cta:hover, :root[data-theme="dark"] .quiz-cta:hover { background: linear-gradient(180deg, #ebc382, #c8904f); border-color: transparent; color: #1a1006; }
+:root[data-theme="dark"] .gci-hl-bar { background: rgba(20, 17, 14, 0.96); border-color: rgba(224, 170, 96, 0.25); backdrop-filter: blur(8px); }
+:root[data-theme="dark"] .gci-hl-bar button:not(.ghost) { background: linear-gradient(180deg, #ebc382, #c8904f); color: #1a1006; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+:root[data-theme="dark"] .gci-hl-bar button.ghost { background: transparent; border: 0; color: #ecc98f; }
+:root[data-theme="dark"] .aws-fab { background: radial-gradient(circle at 35% 30%, #2a2420, #0f0d0b 70%); border: 1px solid rgba(245, 197, 24, 0.35); }
+:root[data-theme="dark"] .hl-fab { background: radial-gradient(circle at 35% 30%, #2a2420, #0f0d0b 70%); }

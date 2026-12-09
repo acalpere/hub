@@ -120,7 +120,7 @@ export const api = {
   saveGciAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/gci/saved", { question, answer }),
   deleteGciSaved: (id: number) => request<void>("DELETE", `/gci/saved/${id}`),
   highlights: () => request<GciHighlight[]>("GET", "/highlights"),
-  addHighlight: (page: string, text: string) => request<GciHighlight>("POST", "/highlights", { page, text }),
+  addHighlight: (page: string, text: string, part = 0) => request<GciHighlight>("POST", "/highlights", { page, text, part }),
   deleteHighlight: (id: number) => request<void>("DELETE", `/highlights/${id}`),
   awsHighlights: () => request<GciHighlight[]>("GET", "/aws/highlights"),
   addAwsHighlight: (topic: string, part: number, text: string) => request<GciHighlight>("POST", "/aws/highlights", { topic, part, text }),

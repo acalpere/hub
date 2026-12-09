@@ -66,6 +66,7 @@ class PoemResponse(BaseModel):
     finished_at: datetime | None
     published_at: datetime | None
     marks: list[int] = []
+    recited_at: datetime | None = None
 
 
 class WordInfo(BaseModel):

@@ -2,7 +2,17 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, Index, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -53,3 +63,16 @@ class PoemRecord(Base):
     marks: Mapped[str] = mapped_column(Text, nullable=False, default="[]", server_default="[]")
 
     __table_args__ = (Index("ix_poems_updated_at", "updated_at"),)
+
+
+class PoemRecitationRecord(Base):
+    """Darrer recitat gravat d'un poema (un per poema: el nou substitueix l'anterior)."""
+
+    __tablename__ = "poem_recitations"
+
+    poem_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("poems.id", ondelete="CASCADE"), primary_key=True
+    )
+    mime: Mapped[str] = mapped_column(String(80), nullable=False)
+    audio: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

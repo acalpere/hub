@@ -10,6 +10,7 @@ const newPoemButton = document.querySelector("#new-poem");
 
 const STATUS_LABELS = { in_progress: "En procés", finished: "Acabat", published: "Publicat" };
 let currentPoem = null;
+let lastList = [];
 let marks = new Set(); // números dels versos marcats
 const markButton = document.querySelector("#mark-mode");
 const poemMarks = document.querySelector("#poem-marks");
@@ -158,17 +159,23 @@ function renderDates() {
   poemDates.hidden = false;
 }
 
+const PLAY_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>';
+const PAUSE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+
 function renderList(poems) {
   if (!poems.length) {
     poemList.innerHTML = '<li class="poem-empty">Encara no n\'hi ha cap.</li>';
     return;
   }
+  // Cada fila: títol, estat i, si hi ha recitat, el botó per escoltar-lo a la dreta.
   poemList.innerHTML = poems
     .map(
-      (p) => `<li><button type="button" class="poem-item ${currentPoem?.id === p.id ? "current" : ""}" data-id="${p.id}">
+      (p) => `<li class="poem-row"><button type="button" class="poem-item ${currentPoem?.id === p.id ? "current" : ""}" data-id="${p.id}">
         <strong>${esc(p.title) || "<em>Sense títol</em>"}</strong>
         <span class="badge ${p.status}">${STATUS_LABELS[p.status]}</span><small>${formatDate(p.updated_at)}</small>
-      </button></li>`,
+      </button>${p.recited_at
+        ? `<button type="button" class="poem-play${playingId === p.id ? " playing" : ""}" data-play="${p.id}" aria-label="Escolta el recitat de «${esc(p.title)}»" title="Escolta el recitat (${formatDate(p.recited_at)})">${playingId === p.id ? PAUSE_ICON : PLAY_ICON}</button>`
+        : ""}</li>`,
     )
     .join("");
 }
@@ -181,6 +188,7 @@ function fill(poem) {
   marks = new Set(poem?.marks ?? []);
   updateGutter();
   renderDates();
+  renderRecitation();
   showMessage("");
 }
 
@@ -188,7 +196,8 @@ async function loadList() {
   try {
     const response = await api(`${window.MOTFINAL.api}/poems`);
     if (!response.ok) throw new Error();
-    renderList(await response.json());
+    lastList = await response.json();
+    renderList(lastList);
   } catch {
     showMessage("No s'ha pogut carregar la llista de poemes.", true);
   }
@@ -209,8 +218,10 @@ async function savePoem() {
     renderDates();
     showMessage(`Desat el ${formatDate(currentPoem.updated_at)}.`);
     await loadList();
+    return true;
   } catch {
     showMessage("No s'ha pogut desar el poema.", true);
+    return false;
   } finally {
     savePoemButton.disabled = false;
   }
@@ -230,6 +241,8 @@ newPoemButton.addEventListener("click", () => {
   poemTitle.focus();
 });
 poemList.addEventListener("click", async (event) => {
+  const play = event.target.closest("[data-play]");
+  if (play) return togglePlay(Number(play.dataset.play));
   const item = event.target.closest("[data-id]");
   if (!item) return;
   const response = await api(`${window.MOTFINAL.api}/poems/${item.dataset.id}`);
@@ -240,6 +253,139 @@ poemList.addEventListener("click", async (event) => {
 
 updateGutter();
 checkSession();
+
+// ---- Dictat dels versos: el micròfon de l'editor escriu on hi ha el cursor (també es pot seguir escrivint) ----
+window.MotVoice?.attach({
+  button: document.querySelector("#poem-mic"),
+  field: poemBody,
+  meterEl: document.querySelector("#poem-meter"),
+  verses: true,
+  onChange: updateGutter,
+});
+
+// ---- Recitar: grava el poema en veu; només es guarda el darrer recitat de cada poema ----
+const reciteButton = document.querySelector("#recite-poem");
+const reciteMeterEl = document.querySelector("#recite-meter");
+const recitationBox = document.querySelector("#recitation");
+const recitationAudio = document.querySelector("#recitation-audio");
+const recitationDate = document.querySelector("#recitation-date");
+const listAudio = document.querySelector("#list-audio");
+let recorder = null;
+let reciteLevel = null;
+let reciteTimer = 0;
+let playingId = null;
+
+const recitationUrl = (id, at) => `${window.MOTFINAL.api}/poems/${id}/recitation?v=${encodeURIComponent(at || "")}`;
+
+function renderRecitation() {
+  if (!currentPoem?.recited_at) {
+    recitationBox.hidden = true;
+    recitationAudio.removeAttribute("src");
+    return;
+  }
+  recitationDate.textContent = formatDate(currentPoem.recited_at);
+  const url = recitationUrl(currentPoem.id, currentPoem.recited_at);
+  if (recitationAudio.getAttribute("src") !== url) recitationAudio.src = url;
+  recitationBox.hidden = false;
+}
+
+function pickMime() {
+  const options = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"];
+  return options.find((type) => window.MediaRecorder?.isTypeSupported?.(type)) || "";
+}
+
+function setReciting(on) {
+  reciteButton.setAttribute("aria-pressed", String(on));
+  reciteButton.classList.toggle("on", on);
+  reciteButton.querySelector("span").textContent = on ? "Atura" : "Recitar";
+  if (!on) {
+    clearInterval(reciteTimer);
+    reciteLevel?.stop();
+    reciteLevel = null;
+  }
+}
+
+async function startRecitation() {
+  if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) {
+    return showMessage("Aquest navegador no pot gravar àudio.", true);
+  }
+  // Cal que el poema existeixi per desar-hi el recitat.
+  if (!currentPoem && !(await savePoem())) return;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch {
+    return showMessage("No tinc permís per usar el micròfon.", true);
+  }
+  const mime = pickMime();
+  const chunks = [];
+  recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
+  const poemId = currentPoem.id;
+  recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+  recorder.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    setReciting(false);
+    recorder = null;
+    const blob = new Blob(chunks, { type: (mime || chunks[0]?.type || "audio/webm").split(";")[0] });
+    if (!blob.size) return showMessage("La gravació ha quedat buida.", true);
+    showMessage("Desant el recitat…");
+    try {
+      const response = await api(`${window.MOTFINAL.api}/poems/${poemId}/recitation`, {
+        method: "PUT",
+        headers: { "Content-Type": blob.type || "audio/webm" },
+        body: blob,
+      });
+      if (!response.ok) {
+        const detail = (await response.json().catch(() => ({}))).detail;
+        throw new Error(typeof detail === "string" ? detail : "");
+      }
+      const saved = await response.json();
+      if (currentPoem?.id === saved.id) {
+        currentPoem = { ...currentPoem, recited_at: saved.recited_at };
+        renderRecitation();
+      }
+      showMessage("Recitat desat. Només es guarda el darrer.");
+      await loadList();
+    } catch (error) {
+      showMessage(error.message || "No s'ha pogut desar el recitat.", true);
+    }
+  };
+  recorder.start(1000);
+  setReciting(true);
+  reciteLevel = window.MotVoice?.meter(reciteMeterEl);
+  const label = reciteMeterEl.querySelector(".voice-label");
+  const started = Date.now();
+  const tick = () => {
+    const s = Math.floor((Date.now() - started) / 1000);
+    label.textContent = `Gravant el recitat · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} · toca «Atura» per acabar.`;
+    if (s >= 15 * 60) recorder?.stop(); // límit d'uns 15 minuts
+  };
+  tick();
+  reciteTimer = setInterval(tick, 500);
+  showMessage("");
+}
+
+reciteButton.addEventListener("click", () => {
+  if (recorder) recorder.stop();
+  else startRecitation();
+});
+
+// Escoltar des de la llista, sense obrir el poema.
+function togglePlay(id) {
+  if (playingId === id && !listAudio.paused) {
+    listAudio.pause();
+    return;
+  }
+  const poem = lastList.find((p) => p.id === id);
+  listAudio.src = recitationUrl(id, poem?.recited_at);
+  playingId = id;
+  listAudio.play().catch(() => showMessage("No s'ha pogut reproduir el recitat.", true));
+  renderList(lastList);
+}
+listAudio.addEventListener("pause", () => { playingId = null; renderList(lastList); });
+listAudio.addEventListener("ended", () => { playingId = null; renderList(lastList); });
+recitationAudio.addEventListener("play", () => listAudio.pause());
+listAudio.addEventListener("play", () => recitationAudio.pause());
 
 // En seleccionar una paraula del poema, passa a «Paraula de referència».
 const referenceInput = document.querySelector("#word");

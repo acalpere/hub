@@ -19,13 +19,18 @@ class HighlightService:
     def list(self, user_id: int) -> list[Highlight]:
         return self._repo.for_user(user_id)
 
-    def add(self, user_id: int, page: str, text: str) -> Highlight:
+    def add(self, user_id: int, page: str, text: str, part: int = 0) -> Highlight:
         text = " ".join(text.split())
         if not PAGE.fullmatch(page):
             raise InvalidInput("Pàgina no vàlida")
         if len(text) < 2 or len(text) > MAX_TEXT:
             raise InvalidInput(f"Subratlla entre 2 i {MAX_TEXT} caràcters")
-        return self._repo.add(user_id, Highlight(None, page, 0, text))
+        if part < 0:
+            raise InvalidInput("Posició no vàlida")
+        same = [h for h in self._repo.for_user(user_id) if h.topic == page and h.text == text]
+        if any(h.part == part for h in same):
+            raise InvalidInput("Això ja està subratllat")
+        return self._repo.add(user_id, Highlight(None, page, part, text))
 
     def delete(self, user_id: int, highlight_id: int) -> None:
         if not self._repo.delete(user_id, highlight_id):

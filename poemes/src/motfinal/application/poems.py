@@ -5,11 +5,18 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 from motfinal.application.ports import PoemRepository
-from motfinal.domain.models import Poem, PoemStatus
+from motfinal.domain.models import Poem, PoemStatus, Recitation
 
 
 class PoemNotFound(Exception):
     pass
+
+
+class InvalidRecitation(ValueError):
+    pass
+
+
+MAX_RECITATION_BYTES = 4 * 1024 * 1024  # ~15 min d'Opus a 32 kbps; cap dins del límit de la Lambda
 
 
 def _now() -> datetime:
@@ -91,4 +98,27 @@ class ManagePoems:
 
     def delete(self, poem_id: int) -> None:
         if not self._repository.delete(poem_id):
+            raise PoemNotFound(poem_id)
+
+    def recite(self, poem_id: int, mime: str, audio: bytes) -> Poem:
+        """Desa el recitat del poema; substitueix l'anterior (només es guarda el darrer)."""
+        mime = mime.split(";", 1)[0].strip().lower()
+        if not mime.startswith("audio/") or len(mime) > 80:
+            raise InvalidRecitation("El recitat ha de ser un àudio.")
+        if not audio:
+            raise InvalidRecitation("La gravació és buida.")
+        if len(audio) > MAX_RECITATION_BYTES:
+            raise InvalidRecitation("La gravació és massa llarga (màxim uns 15 minuts).")
+        if not self._repository.save_recitation(poem_id, Recitation(mime, audio, self._clock())):
+            raise PoemNotFound(poem_id)
+        return self.get(poem_id)
+
+    def recitation(self, poem_id: int) -> Recitation:
+        recitation = self._repository.recitation(poem_id)
+        if recitation is None:
+            raise PoemNotFound(poem_id)
+        return recitation
+
+    def forget_recitation(self, poem_id: int) -> None:
+        if not self._repository.delete_recitation(poem_id):
             raise PoemNotFound(poem_id)

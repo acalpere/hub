@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { canSpeak, speak, unlockSpeech } from "./speech";
 import { Conversation, MicButton, VoiceMeter, useDictation, useTutor, type Turn } from "./TutorChat";
+import { HighlightsButton } from "../highlights";
 
 // Parelles pregunta → resposta d'una conversa (les que ja tenen resposta).
 function pairs(turns: Turn[]): { q: string; a: string }[] {
@@ -165,9 +166,10 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
 
   return (
     <>
-      <div className="aws-fab-dock">
+      <FloatingDock>
+        <HighlightsButton />
         <button type="button" className={`aws-fab ${fabClassName}`.trim()} aria-label={label} onClick={() => setOpen(true)}>?</button>
-      </div>
+      </FloatingDock>
       {open &&
         createPortal(
           <div className="dlg-backdrop" style={vv ? { top: vv.top, height: vv.height, bottom: "auto" } : undefined} onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
@@ -225,4 +227,94 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
         )}
     </>
   );
+}
+
+const DOCK_KEY = "study-fab-pos";
+const EDGE = 10;
+
+/**
+ * Botons flotants («?» i subratllats): sempre visibles (fixos a la pantalla, encara que facis scroll) i es poden
+ * arrossegar. Per defecte van a baix a la dreta del quadre principal; on els deixes es recorda en aquest dispositiu.
+ */
+function FloatingDock({ children }: { children: ReactNode }) {
+  const anchor = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
+  const [saved, setSaved] = useState<{ x: number; y: number } | null>(() => {
+    try { const v = JSON.parse(localStorage.getItem(DOCK_KEY) || "null"); return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? v : null; } catch { return null; }
+  });
+  const [home, setHome] = useState<{ x: number; y: number } | null>(null);
+  const [, setTick] = useState(0);
+  const drag = useRef<{ id: number; dx: number; dy: number; x0: number; y0: number; moved: boolean } | null>(null);
+  const swallow = useRef(false);
+
+  // Lloc per defecte: la vora dreta del contingut (la marca l'element ocult `anchor`), a baix de la pantalla.
+  useLayoutEffect(() => {
+    function place() {
+      const a = anchor.current?.getBoundingClientRect();
+      const d = dock.current?.getBoundingClientRect();
+      if (!a || !d) return;
+      const vw = document.documentElement.clientWidth;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      setHome({ x: Math.min(a.right, vw - EDGE) - d.width, y: vh - d.height - 16 });
+      setTick((t) => t + 1); // torna a encaixar la posició desada si la pantalla ha canviat
+    }
+    place();
+    const ro = new ResizeObserver(place);
+    if (anchor.current) ro.observe(anchor.current);
+    if (dock.current) ro.observe(dock.current);
+    window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    return () => { ro.disconnect(); window.removeEventListener("resize", place); window.visualViewport?.removeEventListener("resize", place); };
+  }, []);
+
+  function clamp(p: { x: number; y: number }) {
+    const d = dock.current?.getBoundingClientRect();
+    const w = d?.width ?? 40, h = d?.height ?? 40;
+    const vw = document.documentElement.clientWidth;
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    return { x: Math.max(EDGE, Math.min(vw - w - EDGE, p.x)), y: Math.max(EDGE, Math.min(vh - h - EDGE, p.y)) };
+  }
+
+  // Arrossegar: el moviment se segueix a tota la finestra (el dit surt de seguida del botó). Si no s'ha mogut, és un clic.
+  function onPointerDown(event: React.PointerEvent) {
+    if (event.button !== 0) return;
+    const d = dock.current!.getBoundingClientRect();
+    const g = { id: event.pointerId, dx: event.clientX - d.left, dy: event.clientY - d.top, x0: event.clientX, y0: event.clientY, moved: false };
+    drag.current = g;
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== g.id) return;
+      if (!g.moved && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 6) return;
+      g.moved = true;
+      e.preventDefault();
+      setSaved(clamp({ x: e.clientX - g.dx, y: e.clientY - g.dy }));
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== g.id) return;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      drag.current = null;
+      if (!g.moved) return;
+      swallow.current = true; // el clic que ve després d'arrossegar no ha d'obrir res
+      window.setTimeout(() => { swallow.current = false; }, 50);
+      setSaved((p) => { if (p) try { localStorage.setItem(DOCK_KEY, JSON.stringify(p)); } catch { /* sense emmagatzematge */ } return p; });
+    };
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  }
+
+  const at = saved ? clamp(saved) : home;
+  return <>
+    <div ref={anchor} className="aws-fab-dock" aria-hidden="true" />
+    {createPortal(
+      <div ref={dock} className="study-dock" style={at ? { left: at.x, top: at.y } : { right: 16, bottom: 16 }}
+        onPointerDown={onPointerDown}
+        onClickCapture={(event) => { if (swallow.current) { event.stopPropagation(); event.preventDefault(); swallow.current = false; } }}
+        title="Arrossega'l on vulguis">
+        {children}
+      </div>,
+      document.body,
+    )}
+  </>;
 }

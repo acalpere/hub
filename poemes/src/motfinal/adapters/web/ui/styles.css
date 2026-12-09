@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
 
 :root {
   --ink: #292825;
@@ -233,3 +233,46 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
 .marking .poem-gutter li[data-verse] { cursor: pointer; }
 .marking .poem-gutter li[data-verse]:hover { color: var(--ink); background: rgba(255, 238, 0, .3); }
 .poem-gutter li.marked { color: #4d4200; background: rgba(255, 238, 0, .75); }
+
+/* Paraula de referència: el text d'exemple és només una pista, pàl·lid i sense negreta */
+#word::placeholder { color: #c9c3b9; font-weight: 400; font-style: italic; opacity: 1; }
+
+/* Micròfon dins l'editor per dictar els versos */
+.poem-editor { position: relative; }
+.poem-mic { position: absolute; top: 8px; right: 8px; z-index: 2; background: var(--card); }
+.poem-mic.on, .poem-mic[aria-pressed="true"] { color: #fff; background: #d93025; border-color: #d93025; animation: mic-pulse 1.2s ease-in-out infinite; }
+.poem-text .poem-body { padding-right: 46px; }
+
+/* Equalitzador mentre es dicta o es grava (vermell, com a la resta d'apps d'estudi) */
+.voice-meter { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 7px 12px; border-radius: 999px; background: rgba(217, 48, 37, .08); color: var(--muted); font-size: .78rem; }
+.voice-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #d93025; animation: voice-blink 1s ease-in-out infinite; }
+.voice-bars { flex: none; display: flex; align-items: center; gap: 3px; height: 20px; }
+.voice-bars span { width: 4px; height: 100%; border-radius: 2px; background: #d93025; transform: scaleY(.2); transition: transform .07s linear; }
+.voice-meter:not(.live) .voice-bars span { animation: voice-wave .9s ease-in-out infinite; }
+.voice-meter:not(.live) .voice-bars span:nth-child(2n) { animation-delay: .15s; }
+.voice-meter:not(.live) .voice-bars span:nth-child(3n) { animation-delay: .3s; }
+.voice-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@keyframes voice-wave { 0%, 100% { transform: scaleY(.2); } 50% { transform: scaleY(.85); } }
+@keyframes voice-blink { 50% { opacity: .35; } }
+
+/* Estat a l'esquerra; Recitar i Desar a la dreta */
+.poem-buttons { display: inline-flex; align-items: center; gap: 8px; }
+.recite-button { display: inline-flex; align-items: center; gap: 7px; color: var(--action); background: transparent; border: 1px solid #b9c0bc; }
+.recite-button svg { color: #d93025; }
+.recite-button span { margin: 0; font-size: inherit; }
+.recite-button:hover { color: var(--action-dark); background: var(--accent-soft); }
+.recite-button.on { color: #fff; background: #d93025; border-color: #d93025; animation: mic-pulse 1.2s ease-in-out infinite; }
+.recite-button.on svg { color: #fff; }
+.recite-button.on svg circle { r: 5; }
+.recitation { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.recitation-label { margin: 0 0 6px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.recitation-label small { font-weight: 400; }
+.recitation audio { display: block; width: 100%; height: 36px; }
+
+/* Llista: títol i estat a l'esquerra; el recitat s'escolta amb el botó de la dreta */
+.poem-row { display: flex; align-items: center; gap: 8px; }
+.poem-row .poem-item { flex: 1; min-width: 0; }
+.poem-play { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; color: var(--action); background: transparent; border: 1px solid #b9c0bc; border-radius: 50%; }
+.poem-play:hover { color: #fff; background: var(--action); transform: none; }
+.poem-play.playing { color: #fff; background: var(--accent); border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .voice-dot, .voice-meter .voice-bars span, .poem-mic.on, .recite-button.on { animation: none !important; } }

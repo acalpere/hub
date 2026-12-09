@@ -83,3 +83,13 @@ class Poem:
     published_at: datetime | None = None
     id: int | None = None
     marks: tuple[int, ...] = ()  # números dels versos marcats (fluorescent)
+    recited_at: datetime | None = None  # darrer recitat gravat (només se'n guarda un)
+
+
+@dataclass(frozen=True, slots=True)
+class Recitation:
+    """Gravació del darrer recitat d'un poema."""
+
+    mime: str
+    audio: bytes
+    recorded_at: datetime

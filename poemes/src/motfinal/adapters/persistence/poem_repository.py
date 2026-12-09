@@ -6,8 +6,8 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from motfinal.adapters.persistence.models import PoemRecord
-from motfinal.domain.models import Poem, PoemStatus
+from motfinal.adapters.persistence.models import PoemRecitationRecord, PoemRecord
+from motfinal.domain.models import Poem, PoemStatus, Recitation
 
 
 def _aware(value: datetime | None) -> datetime | None:
@@ -24,7 +24,7 @@ def _load_marks(raw: str | None) -> tuple[int, ...]:
         return ()
 
 
-def _to_domain(record: PoemRecord) -> Poem:
+def _to_domain(record: PoemRecord, recited_at: datetime | None = None) -> Poem:
     return Poem(
         id=record.id,
         title=record.title,
@@ -36,6 +36,7 @@ def _to_domain(record: PoemRecord) -> Poem:
         finished_at=_aware(record.finished_at),
         published_at=_aware(record.published_at),
         marks=_load_marks(record.marks),
+        recited_at=_aware(recited_at),
     )
 
 
@@ -55,13 +56,23 @@ class SqlAlchemyPoemRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
+    def _recited_at(self, poem_id: int | None) -> datetime | None:
+        # Només la data: l'àudio no es carrega fins que es vol escoltar.
+        return self._session.scalar(
+            select(PoemRecitationRecord.recorded_at).where(PoemRecitationRecord.poem_id == poem_id)
+        )
+
     def list(self) -> list[Poem]:
+        rows_at = self._session.execute(
+            select(PoemRecitationRecord.poem_id, PoemRecitationRecord.recorded_at)
+        )
+        recited = {poem_id: at for poem_id, at in rows_at}
         rows = self._session.scalars(select(PoemRecord).order_by(PoemRecord.updated_at.desc()))
-        return [_to_domain(row) for row in rows]
+        return [_to_domain(row, recited.get(row.id)) for row in rows]
 
     def get(self, poem_id: int) -> Poem | None:
         record = self._session.get(PoemRecord, poem_id)
-        return _to_domain(record) if record else None
+        return _to_domain(record, self._recited_at(poem_id)) if record else None
 
     def add(self, poem: Poem) -> Poem:
         record = PoemRecord()
@@ -76,10 +87,40 @@ class SqlAlchemyPoemRepository:
             return None
         _fill(record, poem)
         self._session.commit()
-        return _to_domain(record)
+        return _to_domain(record, self._recited_at(record.id))
 
     def delete(self, poem_id: int) -> bool:
         record = self._session.get(PoemRecord, poem_id)
+        if record is None:
+            return False
+        recitation = self._session.get(PoemRecitationRecord, poem_id)
+        if recitation is not None:
+            self._session.delete(recitation)
+        self._session.delete(record)
+        self._session.commit()
+        return True
+
+    def save_recitation(self, poem_id: int, recitation: Recitation) -> bool:
+        if self._session.get(PoemRecord, poem_id) is None:
+            return False
+        record = self._session.get(PoemRecitationRecord, poem_id)
+        if record is None:
+            record = PoemRecitationRecord(poem_id=poem_id)
+            self._session.add(record)
+        record.mime = recitation.mime
+        record.audio = recitation.audio
+        record.recorded_at = recitation.recorded_at
+        self._session.commit()
+        return True
+
+    def recitation(self, poem_id: int) -> Recitation | None:
+        record = self._session.get(PoemRecitationRecord, poem_id)
+        if record is None:
+            return None
+        return Recitation(record.mime, bytes(record.audio), _aware(record.recorded_at))  # type: ignore[arg-type]
+
+    def delete_recitation(self, poem_id: int) -> bool:
+        record = self._session.get(PoemRecitationRecord, poem_id)
         if record is None:
             return False
         self._session.delete(record)
