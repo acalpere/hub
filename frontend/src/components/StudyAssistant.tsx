@@ -10,7 +10,7 @@ function pairs(turns: Turn[]): { q: string; a: string }[] {
   const out: { q: string; a: string }[] = [];
   turns.forEach((t, i) => {
     const q = turns[i - 1];
-    if (t.role === "assistant" && q?.role === "user") out.push({ q: q.text, a: t.text });
+    if (t.role === "assistant" && q?.role === "user") out.push({ q: q.shown ?? q.text, a: t.text });
   });
   return out;
 }
@@ -57,6 +57,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
   const pending = useRef("");
   const pause = useRef<number>(undefined);
   const silence = useRef<() => void>(() => undefined);
+  const talkRef = useRef(false);
   const voice = useDictation((said) => {
     setInterim("");
     setText((t) => {
@@ -69,7 +70,6 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
       pause.current = window.setTimeout(() => { if (talkRef.current && pending.current.trim()) ask(pending.current); }, 1600);
     }
   }, chat.setError, (heard) => { setInterim(heard); if (heard) window.clearTimeout(pause.current); });
-  const talkRef = useRef(false);
   talkRef.current = talk;
   const history = useMemo(() => pairs(chat.turns), [chat.turns]);
   const shown = interim ? `${text} ${interim}`.trim() : text;
@@ -96,47 +96,139 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
 
   useEffect(() => { if (!open && voice.listening) voice.stop(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function ask(question: string) {
+  // Resposta en veu: `listenNext` fa que la propera resposta es llegeixi en veu alta (botó «10» → Escolta).
+  // Una explicació llarga («parla'm 20 minuts de…») es fa a parts: quan acaba de llegir-ne una, demana la següent.
+  const listenNext = useRef(false);
+  const long = useRef<{ target: number; spent: number; part: number; topic: string } | null>(null);
+  const [speakingAt, setSpeakingAt] = useState<number | null>(null);
+  const [choosing, setChoosing] = useState(false); // el botó «10» pregunta si ho vols escoltar o llegir
+  const VOICE_STYLE = "Ho escoltaré en veu alta: escriu en prosa natural, sense taules, títols, llistes amb símbols ni emojis; per enumerar, digues «primer», «segon»…";
+
+  function minutesIn(question: string): number {
+    const m = question.match(/(\d{1,3})\s*(?:min\b|minut)/i);
+    const n = m ? Number(m[1]) : 0;
+    return n >= 2 && n <= 120 ? n : 0;
+  }
+
+  function ask(question: string, opts: { listen?: boolean; shown?: string } = {}) {
     if (!question.trim() || chat.busy) return;
     window.clearTimeout(pause.current);
     pending.current = "";
     if (voice.listening) voice.stop();
-    chat.ask(question);
+    stopSpeaking();
+    const aloud = talkRef.current || !!opts.listen;
+    if (opts.listen) listenNext.current = true;
+    let sent = question;
+    const minutes = aloud ? minutesIn(question) : 0;
+    long.current = null;
+    if (minutes) {
+      long.current = { target: minutes * 60_000, spent: 0, part: 1, topic: question };
+      sent = `${question}\n\n(Explicació llarga d'uns ${minutes} minuts escoltada en veu alta, que faràs per parts. Aquesta és la part 1: unes 550 paraules, comença pel més important i no acabis amb un resum. ${VOICE_STYLE})`;
+    } else if (aloud) {
+      sent = `${question}\n\n(${VOICE_STYLE})`;
+    }
+    chat.ask(sent, sent !== question ? (opts.shown ?? question) : opts.shown);
     setText("");
     setInterim("");
     setTab("chat");
   }
 
-  // Quan arriba la resposta en mode conversa, es llegeix i després es torna a escoltar.
+  function stopSpeaking() {
+    silence.current();
+    silence.current = () => undefined;
+    setSpeaking(false);
+    setSpeakingAt(null);
+  }
+
+  // Llegeix en veu alta la resposta `i`; en acabar, segueix l'explicació llarga o torna a escoltar (si xerres).
+  function speakAnswer(i: number, auto = false) {
+    const turn = chat.turns[i];
+    if (!turn) return;
+    if (voice.listening) voice.stop();
+    const started = Date.now();
+    setSpeaking(true);
+    setSpeakingAt(i);
+    silence.current();
+    let stopped = false;
+    const cancel = speak(turn.text, () => {
+      if (stopped) return;
+      setSpeaking(false);
+      setSpeakingAt(null);
+      silence.current = () => undefined;
+      if (!auto) return;
+      const plan = long.current;
+      if (plan) {
+        const took = Date.now() - started;
+        plan.spent += took;
+        // Cada part dura uns 3-4 minuts; si una part s'ha «llegit» en pocs segons, la veu no funciona: s'atura.
+        const maxParts = Math.ceil(plan.target / 180_000) + 1;
+        if (took > 10_000 && plan.part < maxParts && plan.spent < plan.target - 45_000) {
+          plan.part += 1;
+          const left = Math.round((plan.target - plan.spent) / 60_000);
+          chat.ask(
+            `Continua l'explicació de «${plan.topic}» just on l'has deixada (part ${plan.part}), sense repetir res del que ja has dit: unes 550 paraules més${left <= 4 ? " i aquesta vegada tanca-la amb un resum breu" : ""}. ${VOICE_STYLE}`,
+            `▸ Continua (part ${plan.part}, queden uns ${Math.max(1, left)} min)`,
+          );
+          return;
+        }
+        long.current = null;
+      }
+      if (talkRef.current && !voice.listening) voice.toggle(); // la conversa queda oberta: pots replicar
+    });
+    silence.current = () => { stopped = true; cancel(); };
+  }
+
+  function listenTo(i: number) {
+    if (speakingAt === i) { long.current = null; stopSpeaking(); return; }
+    unlockSpeech();
+    speakAnswer(i);
+  }
+
+  // Quan arriba una resposta i toca escoltar-la (xerrant, «Escolta» o una explicació llarga), es llegeix.
   const answered = useRef(chat.turns.length);
   useEffect(() => {
     const last = chat.turns[chat.turns.length - 1];
     const fresh = chat.turns.length > answered.current;
     answered.current = chat.turns.length;
-    if (!talk || !fresh || last?.role !== "assistant") return;
-    setSpeaking(true);
-    silence.current = speak(last.text, () => {
-      setSpeaking(false);
-      if (talkRef.current && !voice.listening) voice.toggle();
-    });
+    if (!fresh || last?.role !== "assistant") return;
+    if (!talk && !listenNext.current && !long.current) return;
+    listenNext.current = false;
+    speakAnswer(chat.turns.length - 1, true);
   }, [chat.turns, talk]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (talk && chat.error) setTalk(false); }, [chat.error, talk]);
+  useEffect(() => { if (chat.error) { long.current = null; listenNext.current = false; if (talk) setTalk(false); } }, [chat.error, talk]);
 
+  // «Xerrar»: parles i et respon en veu. Si ja hi ha una pregunta escrita al quadre, la respon directament.
   function toggleTalk() {
     if (talk) {
       setTalk(false);
-      silence.current();
-      setSpeaking(false);
+      long.current = null;
+      stopSpeaking();
       window.clearTimeout(pause.current);
       if (voice.listening) voice.stop();
       return;
     }
     unlockSpeech();
     setTalk(true);
+    talkRef.current = true;
+    if (shown.trim()) { ask(shown); return; }
     if (!voice.listening) voice.toggle();
   }
-  useEffect(() => { if (!open && talk) toggleTalk(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!open) { long.current = null; stopSpeaking(); if (talk) toggleTalk(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => silence.current(), []);
+
+  // Botó «10»: els 10 conceptes clau del que hi ha escrit al quadre o, si és buit, del que estàs llegint.
+  // Si la pàgina no diu què llegeixes, es fa servir el títol de la pàgina (p. ex. «EC2»).
+  const pageTitle = open ? (document.querySelector("main h1")?.textContent ?? "").trim() : "";
+  const tenTopic = (shown.trim() || context?.label || pageTitle).trim();
+  function askTen(listen: boolean) {
+    setChoosing(false);
+    if (!tenTopic) { chat.setError("Escriu al quadre de quin servei o concepte vols els 10 conceptes clau."); return; }
+    if (listen) unlockSpeech();
+    ask(
+      `Explica'm els 10 conceptes clau de «${tenTopic}» que he de dominar: numerats de l'1 al 10, cadascun amb el nom i 2 o 3 frases clares (què és i per què importa a l'examen).`,
+      { listen, shown: `10 conceptes clau: ${tenTopic}${listen ? " (escoltar)" : ""}` },
+    );
+  }
 
   function send(e?: FormEvent) {
     e?.preventDefault();
@@ -191,7 +283,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                   {chat.turns.length === 0 && !chat.busy && context && starters.length > 0 && (
                     <div className="chat-starters">{starters.map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}</div>
                   )}
-                  <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await save(q, a))} />
+                  <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await save(q, a))} onListen={canSpeak ? listenTo : undefined} speakingAt={speakingAt} />
                 </div>
               ) : (
                 <div className="aws-assist-body aws-history">
@@ -205,18 +297,27 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                   ))}
                 </div>
               )}
-              {talk && <div className={`talk-status${speaking ? " speaking" : ""}`} role="status">
-                {speaking ? <>Parlant… <button type="button" className="link" onClick={() => { silence.current(); setSpeaking(false); if (!voice.listening) voice.toggle(); }}>Interromp</button></>
-                  : chat.busy ? "Pensant la resposta…" : "Mode conversa: parla i, quan facis una pausa, t'ho explico en veu alta."}
+              {(talk || speaking || long.current) && <div className={`talk-status${speaking ? " speaking" : ""}`} role="status">
+                {speaking ? <>Parlant{long.current ? ` (part ${long.current.part})` : ""}… <button type="button" className="link" onClick={() => { long.current = null; stopSpeaking(); if (talk && !voice.listening) voice.toggle(); }}>{talk ? "Interromp i parla tu" : "Atura"}</button></>
+                  : chat.busy ? "Pensant la resposta…" : talk ? "Xerrem: parla i, quan facis una pausa, et responc en veu alta." : ""}
+              </div>}
+              {choosing && <div className="ten-choice" role="group" aria-label="Com vols els 10 conceptes clau?">
+                {tenTopic ? <>
+                  <span>10 conceptes clau de <strong>{tenTopic}</strong>:</span>
+                  {canSpeak && <button type="button" onClick={() => askTen(true)}>▶ Escoltar</button>}
+                  <button type="button" onClick={() => askTen(false)}>Llegir</button>
+                </> : <span>Escriu al quadre de quin servei o concepte vols els 10 conceptes clau i torna a prémer «10».</span>}
+                <button type="button" className="link" onClick={() => setChoosing(false)}>Cancel·la</button>
               </div>}
               {voice.listening && <VoiceMeter />}
               <form className="aws-ask" onSubmit={send}>
                 <textarea ref={field} autoFocus rows={1} value={shown} onChange={(e) => { setInterim(""); setText(e.target.value); }} onKeyDown={onKey} placeholder={voice.listening ? "T'escolto…" : placeholder} aria-label="Pregunta" maxLength={600} enterKeyHint="send" />
                 {voice.supported && !talk && <MicButton listening={voice.listening} onClick={voice.toggle} />}
+                <button type="button" className={`ten-btn${choosing ? " on" : ""}`} aria-label="Els 10 conceptes clau" title={tenTopic ? `Els 10 conceptes clau de ${tenTopic}` : "Els 10 conceptes clau (escriu de què al quadre)"} disabled={chat.busy} onClick={() => setChoosing((c) => !c)}>10</button>
                 {voice.supported && canSpeak && (
-                  <button type="button" className={`talk-btn${talk ? " on" : ""}`} aria-pressed={talk} aria-label={talk ? "Acaba la conversa per veu" : "Conversa per veu: et respon parlant"} title="Conversa per veu" onClick={toggleTalk}>
+                  <button type="button" className={`talk-btn${talk ? " on" : ""}`} aria-pressed={talk} aria-label={talk ? "Acaba de xerrar" : shown.trim() ? "Xerrar: et respon en veu la pregunta del quadre" : "Xerrar: parles i et respon en veu"} title="Xerrar" onClick={toggleTalk}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2zM20 14a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2zM17 16v1a3 3 0 0 1-3 3h-2" /></svg>
-                    <span>{talk ? "Surt" : "Conversa"}</span>
+                    <span>{talk ? "Surt" : "Xerrar"}</span>
                   </button>
                 )}
                 <button type="submit" disabled={chat.busy || !shown.trim()}>Envia</button>

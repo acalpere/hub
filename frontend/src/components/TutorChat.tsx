@@ -3,7 +3,8 @@ import { api } from "../api";
 import { RichText } from "./RichText";
 import { CenterSpinner } from "./LoadingSpinner";
 
-export interface Turn { role: "user" | "assistant"; text: string }
+// `shown`: el que es veu a la conversa quan el que s'envia al tutor porta instruccions afegides (botó «10», parts d'una explicació llarga).
+export interface Turn { role: "user" | "assistant"; text: string; shown?: string }
 
 // Reconeixement de veu del navegador (Chrome, Edge, Safari); si no n'hi ha, el micròfon no es mostra.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -35,9 +36,11 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
   const [error, setError] = useState("");
   const started = useRef(false);
 
-  async function request(question: string, before: Turn[]) {
+  async function request(question: string, all: Turn[]) {
     setBusy(true);
     setError("");
+    // El servidor admet fins a 40 torns de 4000 caràcters: s'hi envien els darrers, retallats.
+    const before = all.slice(-30).map((t) => ({ role: t.role, text: t.text.slice(0, 3900) }));
     try {
       const { answer } = mode === "tfm"
         ? await api.tfmTutor({ topic: service, concept, question, history: before, level })
@@ -52,10 +55,10 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     }
   }
 
-  function ask(question: string) {
+  function ask(question: string, shown?: string) {
     question = question.trim();
     if (!question || busy) return;
-    setTurns((t) => [...t, { role: "user", text: question }]);
+    setTurns((t) => [...t, { role: "user", text: question, ...(shown ? { shown } : {}) }]);
     void request(question, turns);
   }
 
@@ -214,11 +217,15 @@ export function MicButton({ listening, onClick }: { listening: boolean; onClick:
   );
 }
 
-export function Conversation({ turns, busy, error, onSave }: { turns: Turn[]; busy: boolean; error: string; onSave?: (question: string, answer: string) => Promise<void> }) {
+export function Conversation({ turns, busy, error, onSave, onListen, speakingAt = null }: {
+  turns: Turn[]; busy: boolean; error: string; onSave?: (question: string, answer: string) => Promise<void>;
+  onListen?: (index: number) => void; // botó «Escolta» a cada resposta
+  speakingAt?: number | null; // resposta que s'està llegint en veu alta
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [saved, setSaved] = useState<Set<number>>(new Set());
   async function save(i: number) {
-    const question = turns[i - 1]?.role === "user" ? turns[i - 1]!.text : "";
+    const question = turns[i - 1]?.role === "user" ? turns[i - 1]!.shown ?? turns[i - 1]!.text : "";
     if (!onSave || !question) return;
     await onSave(question, turns[i]!.text);
     setSaved((s) => new Set(s).add(i));
@@ -239,11 +246,20 @@ export function Conversation({ turns, busy, error, onSave }: { turns: Turn[]; bu
     <div className="concept-chat" aria-live="polite" ref={box}>
       {turns.map((t, i) => (
         <div key={i} className={t.role === "user" ? "me" : "bot-wrap"} data-last-answer={t.role === "assistant" && i === turns.length - 1 ? "" : undefined}>
-          {t.role === "user" ? <p>{t.text}</p> : <div className="bot"><RichText text={t.text} /></div>}
-          {t.role === "assistant" && onSave && turns[i - 1]?.role === "user" && (
-            <button type="button" className="link save-answer" disabled={saved.has(i)} onClick={() => void save(i)}>
-              {saved.has(i) ? "Desada al calaix ✓" : "Desa al calaix de sastre"}
-            </button>
+          {t.role === "user" ? <p>{t.shown ?? t.text}</p> : <div className="bot"><RichText text={t.text} /></div>}
+          {t.role === "assistant" && (onListen || (onSave && turns[i - 1]?.role === "user")) && (
+            <span className="answer-tools">
+              {onListen && (
+                <button type="button" className={`link listen-answer${speakingAt === i ? " on" : ""}`} onClick={() => onListen(i)} aria-pressed={speakingAt === i}>
+                  {speakingAt === i ? "■ Atura" : "▶ Escolta"}
+                </button>
+              )}
+              {onSave && turns[i - 1]?.role === "user" && (
+                <button type="button" className="link save-answer" disabled={saved.has(i)} onClick={() => void save(i)}>
+                  {saved.has(i) ? "Desada al calaix ✓" : "Desa al calaix de sastre"}
+                </button>
+              )}
+            </span>
           )}
         </div>
       ))}
