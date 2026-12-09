@@ -16,7 +16,7 @@ class InvalidRecitation(ValueError):
     pass
 
 
-MAX_RECITATION_BYTES = 4 * 1024 * 1024  # ~15 min d'Opus a 32 kbps; cap dins del límit de la Lambda
+MAX_RECITATION_BYTES = 4 * 1024 * 1024  # ~8 min d'Opus a 64 kbps; cap dins del límit de la Lambda
 
 
 def _now() -> datetime:
@@ -108,7 +108,7 @@ class ManagePoems:
         if not audio:
             raise InvalidRecitation("La gravació és buida.")
         if len(audio) > MAX_RECITATION_BYTES:
-            raise InvalidRecitation("La gravació és massa llarga (màxim uns 15 minuts).")
+            raise InvalidRecitation("La gravació és massa llarga (màxim uns 8 minuts).")
         if not self._repository.save_recitation(poem_id, Recitation(mime, audio, self._clock())):
             raise PoemNotFound(poem_id)
         return self.get(poem_id)

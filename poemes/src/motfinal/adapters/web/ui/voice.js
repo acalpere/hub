@@ -7,7 +7,8 @@ window.MotVoice = (() => {
   let meterBlocked = false; // alguns Android no deixen compartir el micròfon amb el reconeixement
 
   // Barres que es mouen amb el volum real (o animades, si no es pot llegir el micròfon).
-  function meter(element) {
+  // `shared`: si ja hi ha un canal obert (p. ex. la gravació del recitat), l'equalitzador l'aprofita i no n'obre cap altre.
+  function meter(element, shared = null) {
     const bars = [...element.querySelectorAll(".voice-bars span")];
     let stream = null;
     let ctx = null;
@@ -15,7 +16,7 @@ window.MotVoice = (() => {
     let stopped = false;
     function release() {
       cancelAnimationFrame(frame);
-      stream?.getTracks().forEach((t) => t.stop());
+      if (!shared) stream?.getTracks().forEach((t) => t.stop());
       ctx?.close().catch(() => undefined);
       stream = null;
       ctx = null;
@@ -23,9 +24,11 @@ window.MotVoice = (() => {
       bars.forEach((bar) => { bar.style.transform = ""; });
     }
     element.hidden = false;
-    if (!meterBlocked && navigator.mediaDevices?.getUserMedia) {
-      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then((s) => {
-        if (stopped || meterBlocked) return s.getTracks().forEach((t) => t.stop());
+    const source = shared ? Promise.resolve(shared)
+      : !meterBlocked && navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true }) : null;
+    if (source) {
+      source.then((s) => {
+        if (stopped) { if (!shared) s.getTracks().forEach((t) => t.stop()); return; }
         stream = s;
         const AC = window.AudioContext || window.webkitAudioContext;
         ctx = new AC();

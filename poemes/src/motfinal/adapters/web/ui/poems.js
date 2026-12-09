@@ -330,13 +330,17 @@ async function startRecitation() {
   if (!currentPoem && !(await savePoem())) return;
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    // So de música, no de trucada: sense cancel·lació d'eco, supressió de soroll ni control automàtic de volum
+    // (al mòbil feien que la veu sonés metàl·lica i a batzegades).
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, sampleRate: 48000 },
+    });
   } catch {
     return showMessage("No tinc permís per usar el micròfon.", true);
   }
   const mime = pickMime();
   const chunks = [];
-  recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
+  recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 64000 }); // 64 kbps mono: qualitat alta per a la veu
   const poemId = currentPoem.id;
   recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
   recorder.onstop = async () => {
@@ -369,13 +373,13 @@ async function startRecitation() {
   };
   recorder.start(1000);
   setReciting(true);
-  reciteLevel = window.MotVoice?.meter(reciteMeterEl);
+  reciteLevel = window.MotVoice?.meter(reciteMeterEl, stream);
   const label = reciteMeterEl.querySelector(".voice-label");
   const started = Date.now();
   const tick = () => {
     const s = Math.floor((Date.now() - started) / 1000);
     label.textContent = `Gravant el recitat · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} · toca «Atura» per acabar.`;
-    if (s >= 15 * 60) recorder?.stop(); // límit d'uns 15 minuts
+    if (s >= 8 * 60) recorder?.stop(); // límit d'uns 8 minuts (el servidor n'admet fins a 4 MB)
   };
   tick();
   reciteTimer = setInterval(tick, 500);
