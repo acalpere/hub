@@ -58,8 +58,8 @@ window.MotVoice = (() => {
   // «nova estrofa» deixa una línia en blanc. També s'accepten «nou vers» i com el reconeixedor l'acostuma a sentir.
   const W = "(?<![\\p{L}])"; // inici de paraula (també amb accents)
   const E = "(?![\\p{L}])"; // final de paraula
-  const STANZA = new RegExp(`[\\s,.;:]*${W}nova estrofa${E}[\\s,.;:]*`, "giu");
-  const LINE = new RegExp(`[\\s,.;:]*${W}(?:nova l[ií]nia|l[ií]nia nova|salt de l[ií]nia|punt i a part|nou? [bv]ers|now [bv]ers|nou [bv]es)${E}[\\s,.;:]*`, "giu");
+  const STANZA = new RegExp(`[\\s,.;:]*${W}(?:nova|nueva) estrofa${E}[\\s,.;:]*`, "giu");
+  const LINE = new RegExp(`[\\s,.;:]*${W}(?:(?:nova|nueva) l[ií]ni?[ae]a?|l[ií]ni?[ae]a? nova|salt de l[ií]ni?[ae]a?|punt i a part|nou? [bv]ers|now [bv]ers|nou [bv]es)${E}[\\s,.;:]*`, "giu");
   function spoken(text) {
     return text.replace(STANZA, "\n\n").replace(LINE, "\n").replace(/\n\n\n+/g, "\n\n");
   }
@@ -75,8 +75,13 @@ window.MotVoice = (() => {
     let wanted = false;
     let heardAny = false;
     let interim = ""; // el que encara no és definitiu
-    let before = ""; // text abans del cursor (amb el que ja s'ha dictat)
+    let base = ""; // text que hi havia abans del cursor en començar a dictar
+    let said = ""; // tot el que s'ha dictat (definitiu), tal com ho dona el reconeixedor
     let after = ""; // text després del cursor
+    // Les ordres («nova línia», «nova estrofa») s'apliquen a tot el dictat junt: així funcionen encara que el
+    // reconeixedor les parteixi en dos trossos o les doni en un tros a part.
+    const words = (a, b) => (!b ? a : !a ? b : /[\s\n]$/.test(a) || /^[\s\n]/.test(b) ? a + b : `${a} ${b}`);
+    const conv = (t) => (verses ? spoken(t) : t);
     let hint = 0;
     const label = button.getAttribute("aria-label") || "Dictar per veu";
     const meterLabel = meterEl?.querySelector(".voice-label");
@@ -89,7 +94,7 @@ window.MotVoice = (() => {
     };
     const say = (text) => { if (meterLabel) meterLabel.textContent = text; };
     function show() {
-      const live = interim ? glue(before, verses ? spoken(interim) : interim) : before;
+      const live = glue(base, conv(words(said, interim)));
       const tail = after && !/^[\s\n]/.test(after) && live && !/[\s\n]$/.test(live) ? ` ${after}` : after;
       field.value = live + tail;
       const caret = Math.min(live.length, field.value.length);
@@ -112,7 +117,7 @@ window.MotVoice = (() => {
     }
     function finish() {
       // El que s'estava dient quan s'ha tocat el micròfon també es queda escrit.
-      if (interim) { before = glue(before, verses ? spoken(interim) : interim); interim = ""; }
+      if (interim) { said = words(said, interim); interim = ""; }
       show();
     }
     function stop() {
@@ -138,11 +143,12 @@ window.MotVoice = (() => {
         // Només el que és definitiu i nou s'afegeix (als mòbils els resultats es repeteixen).
         let heard = "";
         for (let i = event.resultIndex; i < event.results.length; i += 1) {
-          const said = event.results[i][0].transcript.trim();
-          if (event.results[i].isFinal) before = glue(before, verses ? spoken(said) : said);
-          else heard += ` ${said}`;
+          // Només es treuen els espais: si el reconeixedor ja dona un salt de línia, es conserva.
+          const piece = event.results[i][0].transcript.replace(/^[ \t]+|[ \t]+$/g, "");
+          if (event.results[i].isFinal) said = words(said, piece);
+          else heard = words(heard, piece);
         }
-        interim = heard.trim();
+        interim = heard;
         show();
       };
       r.onerror = (event) => {
@@ -163,7 +169,7 @@ window.MotVoice = (() => {
       };
       r.onend = () => {
         if (recognizer !== r) return;
-        if (interim) { before = glue(before, verses ? spoken(interim) : interim); interim = ""; show(); }
+        if (interim) { said = words(said, interim); interim = ""; show(); }
         if (!wanted) return;
         setTimeout(() => {
           if (!wanted) return;
@@ -175,8 +181,9 @@ window.MotVoice = (() => {
     button.addEventListener("click", () => {
       if (wanted) return stop();
       const caret = typeof field.selectionStart === "number" && document.activeElement === field ? field.selectionStart : field.value.length;
-      before = field.value.slice(0, caret);
+      base = field.value.slice(0, caret);
       after = field.value.slice(caret);
+      said = "";
       interim = "";
       heardAny = false;
       wanted = true;
