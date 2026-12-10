@@ -343,8 +343,8 @@ def calendar_link_manifest(token: str, c: Container = Depends(container)):
             "start_url": f"/mare/{token}",
             "scope": "/mare/",
             "display": "standalone",
-            "background_color": "#ca8435",
-            "theme_color": "#ca8435",
+            "background_color": "#f6f5f2",
+            "theme_color": "#f6f5f2",
             "icons": [
                 {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                 {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},

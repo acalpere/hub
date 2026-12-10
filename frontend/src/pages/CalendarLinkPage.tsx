@@ -19,7 +19,7 @@ export function CalendarLinkPage() {
   useEffect(() => {
     document.title = "Calendari de la mare";
     document.documentElement.dataset.theme = "light";
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#ca8435");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#f6f5f2");
     // «Afegir a la pantalla d'inici» ha d'obrir aquest enllaç, no la portada del lloc.
     document.querySelector('link[rel="manifest"]')?.setAttribute("href", `/api/v1/auth/calendar-link/${encodeURIComponent(token)}/manifest`);
   }, [token]);

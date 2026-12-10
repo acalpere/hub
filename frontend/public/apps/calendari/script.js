@@ -416,6 +416,7 @@ class CalendarApp {
             const header = document.createElement('div');
             header.className = 'calendar-header';
             header.textContent = day;
+            header.dataset.short = { Dilluns: 'Dl', Dimarts: 'Dt', Dimecres: 'Dc', Dijous: 'Dj', Divendres: 'Dv', Dissabte: 'Ds', Diumenge: 'Dg' }[day]; // al mòbil
             calendar.appendChild(header);
         });
 

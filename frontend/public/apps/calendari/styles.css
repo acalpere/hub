@@ -1295,3 +1295,148 @@ select:focus {
         margin-bottom: 12px;
     }
 }
+
+/* ============================================================================================
+   Disseny clar (2026-12): fons blanc trencat, targetes netes, colors dels germans suaus.
+   Només per al tema clar; el tema fosc continua a /apps/dark.css.
+   ============================================================================================ */
+:root:not([data-theme="dark"]) {
+    --c-bg: #f6f5f2;
+    --c-card: #ffffff;
+    --c-ink: #1f2328;
+    --c-muted: #6b6f76;
+    --c-line: #e8e5df;
+    --c-accent: #2b5f8a;
+    --c-rosa: #e45b5b;   --c-rosa-bg: #fbe3e3;   --c-rosa-ink: #8f2a2a;
+    --c-pere: #e2b93b;   --c-pere-bg: #fbf1cf;   --c-pere-ink: #6d5410;
+    --c-jordi: #3a9cc0;  --c-jordi-bg: #dcf0f7;  --c-jordi-ink: #1b5872;
+}
+:root:not([data-theme="dark"]) body {
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+:root:not([data-theme="dark"]) .container { max-width: 1120px; padding: 28px 20px 40px; }
+:root:not([data-theme="dark"]) header { color: var(--c-ink); margin-bottom: 22px; }
+:root:not([data-theme="dark"]) header h1 {
+    font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; text-shadow: none; margin-bottom: 6px;
+}
+:root:not([data-theme="dark"]) header p {
+    font-size: 0.82rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-muted); opacity: 1;
+}
+:root:not([data-theme="dark"]) header p b { color: var(--c-accent) !important; }
+
+:root:not([data-theme="dark"]) .controls,
+:root:not([data-theme="dark"]) .calendar-container {
+    background: var(--c-card);
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(20, 20, 20, 0.04), 0 8px 24px rgba(20, 20, 20, 0.05);
+}
+:root:not([data-theme="dark"]) .controls { padding: 18px 22px; gap: 16px 28px; }
+:root:not([data-theme="dark"]) .brother-selector label,
+:root:not([data-theme="dark"]) .mode-selector label {
+    font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-muted);
+}
+:root:not([data-theme="dark"]) select {
+    border: 1px solid var(--c-line); border-radius: 10px; padding: 8px 12px; font-size: 15px; color: var(--c-ink);
+    background: #fbfaf8;
+}
+:root:not([data-theme="dark"]) select:hover,
+:root:not([data-theme="dark"]) select:focus { border-color: var(--c-accent); box-shadow: 0 0 0 3px rgba(43, 95, 138, 0.12); }
+
+:root:not([data-theme="dark"]) .navigation button {
+    background: transparent; color: var(--c-ink); border: 1px solid var(--c-line); border-radius: 999px;
+    padding: 8px 16px; font-weight: 500;
+}
+:root:not([data-theme="dark"]) .navigation button:hover { background: #f1efea; border-color: #d9d5cc; }
+:root:not([data-theme="dark"]) #current-month { font-size: 1.2rem; font-weight: 700; color: var(--c-ink); text-transform: capitalize; }
+
+:root:not([data-theme="dark"]) .legend-inline .legend-color { width: 12px; height: 12px; border-radius: 50%; }
+:root:not([data-theme="dark"]) .legend-inline .legend-color.brother1 { background: var(--c-rosa); }
+:root:not([data-theme="dark"]) .legend-inline .legend-color.brother2 { background: var(--c-pere); }
+:root:not([data-theme="dark"]) .legend-inline .legend-color.brother3 { background: var(--c-jordi); }
+:root:not([data-theme="dark"]) .legend-inline span { color: var(--c-ink); font-size: 14px; }
+:root:not([data-theme="dark"]) .last-modification { border-top-color: var(--c-line); }
+:root:not([data-theme="dark"]) #last-modification-info { color: var(--c-muted); font-size: 0.85rem; }
+:root:not([data-theme="dark"]) .multi-select-controls { border-bottom-color: var(--c-line); }
+
+/* Graella */
+:root:not([data-theme="dark"]) #calendar { gap: 6px; }
+:root:not([data-theme="dark"]) .calendar-header {
+    background: transparent; color: var(--c-muted); font-size: 0.75rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em; padding: 8px 2px;
+}
+:root:not([data-theme="dark"]) .calendar-day {
+    border: 1px solid var(--c-line); border-radius: 12px; background: #fff; text-shadow: none !important;
+}
+:root:not([data-theme="dark"]) .calendar-day:hover { transform: none; border-color: #cfcac0; box-shadow: 0 4px 14px rgba(20, 20, 20, 0.07); }
+:root:not([data-theme="dark"]) .calendar-day.other-month { opacity: 0.35; background: transparent; }
+:root:not([data-theme="dark"]) .day-number {
+    top: 7px; right: auto; left: 9px; font-size: 13px; font-weight: 600; color: var(--c-muted);
+}
+:root:not([data-theme="dark"]) .calendar-day.today { border: 2px solid var(--c-accent); }
+:root:not([data-theme="dark"]) .calendar-day.today .day-number {
+    color: #fff; background: var(--c-accent); border-radius: 999px; padding: 3px 6px; top: 5px; left: 6px;
+}
+
+/* Dies assignats: fons suau del color del germà i franja a l'esquerra */
+:root:not([data-theme="dark"]) .calendar-day.brother-1 { background: var(--c-rosa-bg) !important; color: var(--c-rosa-ink) !important; box-shadow: inset 4px 0 0 var(--c-rosa); border-color: transparent; }
+:root:not([data-theme="dark"]) .calendar-day.brother-2 { background: var(--c-pere-bg) !important; color: var(--c-pere-ink) !important; box-shadow: inset 4px 0 0 var(--c-pere); border-color: transparent; }
+:root:not([data-theme="dark"]) .calendar-day.brother-3 { background: var(--c-jordi-bg) !important; color: var(--c-jordi-ink) !important; box-shadow: inset 4px 0 0 var(--c-jordi); border-color: transparent; }
+:root:not([data-theme="dark"]) .calendar-day.has-assignment .assignment { color: inherit; font-weight: 700; font-size: 15px; }
+:root:not([data-theme="dark"]) .calendar-day.has-assignment .assignment-modality { color: inherit; opacity: 0.8; font-weight: 500; font-size: 12px; margin-top: 3px; }
+:root:not([data-theme="dark"]) .calendar-day.has-multiple-assignments {
+    background: #f3eee6 !important; border: 1px solid #e2d8c8; color: var(--c-ink); box-shadow: inset 4px 0 0 #b9a27f;
+}
+
+/* Botons de selecció múltiple, més discrets */
+:root:not([data-theme="dark"]) .multi-select-center button { border-radius: 999px; padding: 7px 14px; font-size: 13px; }
+:root:not([data-theme="dark"]) .assign-btn { background: var(--c-accent) !important; color: #fff; }
+:root:not([data-theme="dark"]) .clear-btn { background: #eceae5 !important; color: var(--c-ink); }
+:root:not([data-theme="dark"]) .clear-assigned-btn { background: #fff !important; color: #b42318; border: 1px solid #f1c4c0 !important; }
+:root:not([data-theme="dark"]) .modal-content,
+:root:not([data-theme="dark"]) .info-modal-content { border-radius: 16px; box-shadow: 0 20px 50px rgba(20, 20, 20, 0.18); }
+
+@media (max-width: 768px) {
+    :root:not([data-theme="dark"]) .container { padding: 16px 10px 28px; }
+    :root:not([data-theme="dark"]) header h1 { font-size: 1.5rem; }
+    :root:not([data-theme="dark"]) #calendar { gap: 3px; }
+    :root:not([data-theme="dark"]) .calendar-day { border-radius: 8px; }
+    :root:not([data-theme="dark"]) .day-number { top: 4px; left: 5px; font-size: 11px; }
+    :root:not([data-theme="dark"]) .calendar-day.has-assignment .assignment { font-size: 12px; }
+    :root:not([data-theme="dark"]) .calendar-day.has-assignment .assignment-modality { font-size: 10px; }
+}
+/* La barra de selecció múltiple només es veu quan té alguna cosa a mostrar */
+:root:not([data-theme="dark"]) .multi-select-controls:not(:has(> .multi-select-center > :not([style*="none"]))) { display: none; }
+:root:not([data-theme="dark"]) .multi-select-center { box-shadow: none !important; background: transparent !important; }
+:root:not([data-theme="dark"]) .day-assignments.multiple-assignments .assignment {
+    background: transparent !important; border: 0 !important; padding: 0 !important; color: var(--c-ink) !important; font-size: 14px;
+}
+:root:not([data-theme="dark"]) .day-assignments.multiple-assignments .assignment-modality,
+:root:not([data-theme="dark"]) .day-assignments.multiple-assignments .assignment-modality.poble {
+    background: transparent !important; border: 0 !important; padding: 0 !important; color: var(--c-muted) !important; font-weight: 500; margin-top: 3px;
+}
+@media (max-width: 768px) {
+    :root:not([data-theme="dark"]) #calendar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    :root:not([data-theme="dark"]) .calendar-container { padding: 10px 6px; overflow: hidden; }
+    :root:not([data-theme="dark"]) .calendar-header {
+        font-size: 10px; letter-spacing: 0.02em; overflow: hidden; text-overflow: clip; white-space: nowrap; padding: 6px 0;
+    }
+    :root:not([data-theme="dark"]) .calendar-day { min-height: 0; min-width: 0; }
+    :root:not([data-theme="dark"]) .calendar-day.has-assignment .assignment,
+    :root:not([data-theme="dark"]) .day-assignments.multiple-assignments .assignment { font-size: 11px; }
+    :root:not([data-theme="dark"]) .calendar-day.has-assignment .assignment-modality { display: none; }
+    :root:not([data-theme="dark"]) .controls { padding: 14px; gap: 12px; }
+    :root:not([data-theme="dark"]) .navigation { width: 100%; justify-content: space-between; gap: 8px; }
+    :root:not([data-theme="dark"]) .navigation button { padding: 6px 12px; font-size: 13px; }
+    :root:not([data-theme="dark"]) #current-month { min-width: 0; font-size: 1.05rem; }
+}
+@media (max-width: 768px) {
+    :root:not([data-theme="dark"]) .calendar-header[data-short] { font-size: 0; }
+    :root:not([data-theme="dark"]) .calendar-header[data-short]::after { content: attr(data-short); font-size: 12px; }
+    :root:not([data-theme="dark"]) header p { font-size: 0.7rem; letter-spacing: 0.08em; }
+}
+@media (max-width: 768px) {
+    :root:not([data-theme="dark"]) .day-assignments { top: 60%; }
+}

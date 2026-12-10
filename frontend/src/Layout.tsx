@@ -5,7 +5,6 @@ import { POEMES_URL, QuickMenu } from "./components/QuickMenu";
 import { useAuth } from "./auth";
 import { FadingVerse } from "./components/FadingVerse";
 import { HighlightsProvider, PageHighlighter } from "./highlights";
-import { CalendarOnlyFrame } from "./pages/CalendarLinkPage";
 
 // Cada lloc on surt un vers (capçalera i peu) en tria un a l'atzar pel seu compte i el canvia al seu ritme: poden coincidir o no.
 const SLOTS = {
@@ -66,6 +65,10 @@ export function Layout() {
   const { pathname } = useLocation();
   const [hasCyrano, setHasCyrano] = useState(false);
   const [hasPoemes, setHasPoemes] = useState(false);
+  // Qui ha obert l'enllaç d'un germà (p. ex. per provar-lo) i després va a la web: se li tanca aquella sessió.
+  useEffect(() => {
+    if (user?.calendar_only) void logout().then(() => navigate("/login", { replace: true }));
+  }, [user, logout, navigate]);
   useEffect(() => {
     if (!user) {
       setHasCyrano(false);
@@ -105,8 +108,8 @@ export function Layout() {
     window.dispatchEvent(new Event("quick-menu-toggle"));
   };
   const framed = pathname.startsWith("/app/");
-  // Qui ha entrat amb l'enllaç del calendari no veu res del lloc, vagi on vagi: només el calendari.
-  if (user?.calendar_only) return <CalendarOnlyFrame />;
+  // Una sessió de l'enllaç del calendari no veu res del lloc: fora de /mare/… es tanca i torna a l'entrada.
+  if (user?.calendar_only) return null;
   return (
     <div className={`shell${framed ? " framed" : ""}`}>
       <header className="top">
