@@ -527,6 +527,10 @@ h2.opt-title { margin: 1.5rem 0 1rem; padding: 0; border: 0; border-image: none;
 /* Pantalla del segon factor: logo doble i un camp només per a sis xifres */
 .card.mfa > img { width: 112px; height: 112px; border-radius: 0; }
 .card .code-field { align-self: center; align-items: center; width: 10.5rem; text-align: center; }
+/* El botó del codi acaba just on acaba la línia del camp (la «R» final al límit dret) */
+.card .code-row { align-self: center; display: flex; flex-direction: column; gap: 0.9rem; width: 10.5rem; }
+.card .code-row .code-field { width: 100%; }
+.card .code-row button { white-space: nowrap; }
 .login .card .code-field input { width: 100%; padding: 0.2rem 0 0.4rem; text-align: center; font-size: 1.6rem; letter-spacing: 0.22em; font-variant-numeric: tabular-nums; }
 .card .code-field input::placeholder { color: color-mix(in srgb, var(--muted) 40%, transparent); }
 

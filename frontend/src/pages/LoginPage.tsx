@@ -164,15 +164,19 @@ export function LoginPage() {
                 <p className="muted small">O introdueix aquesta clau: <code>{setup.secret}</code></p>
               </>
             )}
-            <CodeField />
-            <button type="submit" disabled={busy || !setup}>Activar i entrar</button>
+            <div className="code-row">
+              <CodeField />
+              <button type="submit" disabled={busy || !setup}>Activar i entrar</button>
+            </div>
           </form>
         )}
 
         {step === "mfa_required" && (
           <form className="stack" noValidate onSubmit={submitCode}>
-            <CodeField />
-            <button type="submit" disabled={busy}>Entrar</button>
+            <div className="code-row">
+              <CodeField />
+              <button type="submit" disabled={busy}>Entrar</button>
+            </div>
           </form>
         )}
 
