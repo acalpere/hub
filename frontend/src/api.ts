@@ -1,6 +1,9 @@
 export type Role = "admin" | "germa" | "usuari";
 export interface Profile { first_name: string; last_name: string; email: string; phone: string }
-export interface User extends Profile { id: number; username: string; role: Role }
+export interface User extends Profile {
+  id: number; username: string; role: Role;
+  calendar_only?: boolean; // entrada amb l'enllaç personal del calendari: només pot fer servir el calendari
+}
 export type LoginStep = "mfa_required" | "mfa_setup";
 export interface Passkey { id: number; label: string; created_at: string | null }
 export interface MenuItem { id: number; name: string; url: string }
@@ -152,6 +155,8 @@ export const api = {
   deleteVerse: (id: number) => request<void>("DELETE", `/verses/${id}`),
   logout: () => request<void>("POST", "/auth/logout"),
   me: () => request<User>("GET", "/auth/me"),
+  calendarLink: (token: string) => request<User>("POST", "/auth/calendar-link", { token }),
+  userCalendarLink: (id: number) => request<{ path: string }>("GET", `/users/${id}/calendar-link`),
   updateProfile: (profile: Profile) => request<User>("PUT", "/auth/profile", profile),
   changePassword: (actual: string, nova: string) =>
     request<void>("POST", "/auth/password", { actual, nova }),

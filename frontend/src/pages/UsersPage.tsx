@@ -123,6 +123,36 @@ function ProfileFields({ form, onChange, creating }: { form: Form; onChange: (f:
 
 const EMPTY: Form = { username: "", password: "", role: "usuari", first_name: "", last_name: "", email: "", phone: "" };
 
+// Enllaç personal del calendari: entra sense clau ni codi, però només deixa fer servir el calendari.
+// «Enviar» obre el menú de compartir del mòbil (WhatsApp…) amb un missatge amable; a l'ordinador, el copia.
+function CalendarLink({ userId, name }: { userId: number; name: string }) {
+  const [link, setLink] = useState("");
+  const [note, setNote] = useState("");
+
+  async function send() {
+    setNote("");
+    try {
+      const url = window.location.origin + (await api.userCalendarLink(userId)).path;
+      setLink(url);
+      const text = `Hola${name ? " " + name : ""}! Aquí tens el calendari de la mare. Toca l'enllaç per obrir-lo i, si vols, afegeix-lo a la pantalla d'inici del mòbil:`;
+      if (navigator.share) {
+        await navigator.share({ title: "Calendari de la mare", text, url }).catch(() => undefined);
+      } else {
+        await navigator.clipboard?.writeText(`${text} ${url}`).then(() => setNote("Missatge copiat"), () => undefined);
+      }
+    } catch (err) {
+      setNote((err as Error).message);
+    }
+  }
+
+  return (
+    <div className="calendar-link">
+      <button type="button" onClick={send}>Enviar l'enllaç del calendari</button> <span className="muted">{note}</span>
+      {link && <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Enllaç del calendari" />}
+    </div>
+  );
+}
+
 function EditUser({ user, catalog, onSaved }: { user: User; catalog: Catalog; onSaved: () => void }) {
   const [form, setForm] = useState<Form>({ ...EMPTY, ...user, password: "" });
   const [access, setAccess] = useState<Access | null>(null);
@@ -158,6 +188,7 @@ function EditUser({ user, catalog, onSaved }: { user: User; catalog: Catalog; on
       ) : (
         access && <AccessFields value={access} onChange={setAccess} catalog={catalog} />
       )}
+      {form.role !== "admin" && <CalendarLink userId={user.id} name={user.first_name || user.username} />}
       <ErrorMessage message={error} />
       <button type="submit">Desar</button> <span className="muted">{state}</span>
     </form>

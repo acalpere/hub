@@ -13,7 +13,10 @@
 
   // Tema de la web (clar o fosc): el mateix que tria la plataforma a Gestió → General. Es guarda a localStorage
   // ("site-theme"), compartit amb aquesta app perquè és del mateix origen; per defecte, fosc.
+  // Enllaç dels germans (/mare/…): sempre amb el fons clar, triï el que triï la web.
+  var calendarLink = /[?&]tema=clar\b/.test(location.search);
   function siteTheme() {
+    if (calendarLink) return "light";
     try { return localStorage.getItem("site-theme") === "light" ? "light" : "dark"; } catch (e) { return "dark"; }
   }
   function applyTheme() {
@@ -39,7 +42,9 @@
     }
     return nativeFetch(input, init).then(function (response) {
       if (response.status === 401) {
-        topWin.location.href = "/login?next=" + encodeURIComponent(returnPath);
+        // Amb l'enllaç dels germans, la sessió caducada es renova tornant a obrir el mateix enllaç.
+        if (calendarLink) topWin.location.reload();
+        else topWin.location.href = "/login?next=" + encodeURIComponent(returnPath);
       }
       // Contingut delicat: el servidor demana confirmar amb la petjada o el codi.
       if (response.status === 403) {

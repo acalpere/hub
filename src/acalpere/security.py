@@ -59,3 +59,28 @@ class Totp:
             f"otpauth://totp/acalpere:{quote(username)}?secret={secret}&issuer=acalpere"
             f"&digits={self.DIGITS}&period={self.STEP}"
         )
+
+
+# --- enllaç personal del calendari -------------------------------------------------------------
+# Signat amb el secret de sessió i el hash de la clau de l'usuari: si li canvia la clau,
+# l'enllaç deixa de valdre. Treure-li el Calendari a Usuaris també el tanca.
+
+
+def _calendar_mac(secret_key: str, user_id: int, password_hash: str) -> str:
+    msg = f"calendari:{user_id}:{password_hash}".encode()
+    digest = hmac.new(secret_key.encode(), msg, hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(digest[:9]).decode().rstrip("=")
+
+
+def calendar_link_token(secret_key: str, user_id: int, password_hash: str) -> str:
+    return f"{user_id}-{_calendar_mac(secret_key, user_id, password_hash)}"
+
+
+def calendar_link_user_id(token: str) -> int | None:
+    uid, _, _mac = token.partition("-")
+    return int(uid) if uid.isdigit() and len(uid) < 10 else None
+
+
+def calendar_link_valid(secret_key: str, token: str, user_id: int, password_hash: str) -> bool:
+    expected = calendar_link_token(secret_key, user_id, password_hash)
+    return hmac.compare_digest(expected.encode(), token.encode())

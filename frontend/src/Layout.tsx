@@ -5,6 +5,7 @@ import { POEMES_URL, QuickMenu } from "./components/QuickMenu";
 import { useAuth } from "./auth";
 import { FadingVerse } from "./components/FadingVerse";
 import { HighlightsProvider, PageHighlighter } from "./highlights";
+import { CalendarOnlyFrame } from "./pages/CalendarLinkPage";
 
 // Cada lloc on surt un vers (capçalera i peu) en tria un a l'atzar pel seu compte i el canvia al seu ritme: poden coincidir o no.
 const SLOTS = {
@@ -104,6 +105,8 @@ export function Layout() {
     window.dispatchEvent(new Event("quick-menu-toggle"));
   };
   const framed = pathname.startsWith("/app/");
+  // Qui ha entrat amb l'enllaç del calendari no veu res del lloc, vagi on vagi: només el calendari.
+  if (user?.calendar_only) return <CalendarOnlyFrame />;
   return (
     <div className={`shell${framed ? " framed" : ""}`}>
       <header className="top">

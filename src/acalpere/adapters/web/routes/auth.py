@@ -3,15 +3,25 @@ from __future__ import annotations
 import time
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 
 from ....bootstrap import Container
-from ....domain.errors import AuthError
+from ....domain.errors import AuthError, InvalidInput
 from ....domain.identity import ROLES, User
+from ....security import calendar_link_token, calendar_link_user_id, calendar_link_valid
 from .. import shapes
-from ..deps import SESSION_VERSION, admin_user, container, current_user
+from ..deps import (
+    CALENDAR_SCOPE,
+    CALENDAR_URL,
+    SESSION_VERSION,
+    admin_user,
+    calendar_only,
+    container,
+    current_user,
+)
 
 router = APIRouter(tags=["auth"])
 
@@ -286,8 +296,80 @@ def logout(request: Request):
 
 
 @router.get("/auth/me")
-def me(user: User = Depends(current_user)):
-    return shapes.user(user)
+def me(request: Request, user: User = Depends(current_user)):
+    return {**shapes.user(user), "calendar_only": calendar_only(request)}
+
+
+class CalendarLinkIn(BaseModel):
+    token: str = Field(max_length=80)
+
+
+@router.post("/auth/calendar-link")
+def calendar_link_login(body: CalendarLinkIn, request: Request, c: Container = Depends(container)):
+    """Entrada amb l'enllaç personal del calendari: sense clau ni segon factor, però la sessió
+    només pot fer servir el calendari (vegeu `deps.CALENDAR_PATHS`)."""
+    user = _link_user(body.token, c)
+    if user is None:
+        request.session.clear()
+        raise AuthError("Aquest enllaç no és vàlid. Demana'n un de nou.")
+    _finish_login(request, user)
+    request.session["scope"] = CALENDAR_SCOPE
+    return {**shapes.user(user), "calendar_only": True}
+
+
+def _link_user(token: str, c: Container) -> User | None:
+    uid = calendar_link_user_id(token)
+    user = c.auth.get(uid) if uid else None
+    if (
+        user is None
+        or user.is_admin
+        or not calendar_link_valid(c.settings.secret_key, token, user.id, user.password_hash)
+        or not c.menu.can_open(user, CALENDAR_URL)
+    ):
+        return None
+    return user
+
+
+@router.get("/auth/calendar-link/{token}/manifest")
+def calendar_link_manifest(token: str, c: Container = Depends(container)):
+    """Manifest perquè «Afegir a la pantalla d'inici» obri l'enllaç personal, i no la portada."""
+    if len(token) > 80 or _link_user(token, c) is None:
+        raise HTTPException(status_code=404, detail="No trobat")
+    return JSONResponse(
+        {
+            "id": f"/mare/{token.split('-', 1)[0]}",
+            "name": "Calendari de la mare",
+            "short_name": "Calendari",
+            "start_url": f"/mare/{token}",
+            "scope": "/mare/",
+            "display": "standalone",
+            "background_color": "#ca8435",
+            "theme_color": "#ca8435",
+            "icons": [
+                {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                {
+                    "src": "/icon-maskable-512.png",
+                    "sizes": "512x512",
+                    "type": "image/png",
+                    "purpose": "maskable",
+                },
+            ],
+        },
+        media_type="application/manifest+json",
+    )
+
+
+@router.get("/users/{user_id}/calendar-link", dependencies=[Depends(admin_user)])
+def user_calendar_link(user_id: int, c: Container = Depends(container)):
+    user = c.auth.get(user_id)
+    if user is None or user.is_admin:
+        raise InvalidInput("Els administradors no poden tenir enllaç del calendari.")
+    if not c.menu.can_open(user, CALENDAR_URL):
+        raise InvalidInput("Primer autoritza-li el Calendari.")
+    return {
+        "path": "/mare/" + calendar_link_token(c.settings.secret_key, user.id, user.password_hash)
+    }
 
 
 @router.put("/auth/profile")
@@ -314,8 +396,11 @@ def change_password(
 
 
 @router.get("/menu")
-def menu(user: User = Depends(current_user), c: Container = Depends(container)):
-    return [shapes.content(x) for x in c.menu.for_user(user)]
+def menu(request: Request, user: User = Depends(current_user), c: Container = Depends(container)):
+    items = c.menu.for_user(user)
+    if calendar_only(request):
+        items = [x for x in items if x.url == CALENDAR_URL]
+    return [shapes.content(x) for x in items]
 
 
 @router.get("/users", dependencies=[Depends(admin_user)])

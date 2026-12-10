@@ -4,6 +4,7 @@ import { Layout } from "./Layout";
 import { LoadingSpinner } from "./components/LoadingSpinner";
 import { HomePage } from "./pages/HomePage";
 import { AppFramePage } from "./pages/AppFramePage";
+import { CalendarLinkPage } from "./pages/CalendarLinkPage";
 import { AwsLayout } from "./components/AwsAskBar";
 import { AwsArchitecture, AwsArchitectures, AwsHome, AwsNeed, AwsNeeds, AwsService, AwsServices } from "./pages/AwsPage";
 import { AwsDrawer } from "./pages/AwsDrawerPage";
@@ -45,6 +46,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/mare/:token" element={<CalendarLinkPage />} />
       <Route element={<Layout />}>
         <Route element={<RequireAuth />}>
           <Route index element={<HomePage />} />

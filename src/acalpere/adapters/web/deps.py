@@ -11,6 +11,19 @@ from ...domain.identity import User
 
 SESSION_VERSION = 2  # les sessions anteriors (sense segon factor) deixen de valdre
 
+# Sessió oberta amb l'enllaç personal del calendari: només pot fer servir el calendari.
+CALENDAR_SCOPE = "calendari"
+CALENDAR_URL = "/apps/calendari/"
+CALENDAR_PATHS = (
+    "/api/v1/calendar",
+    "/api/v1/assignment",
+    "/api/v1/auth/me",
+    "/api/v1/auth/logout",
+    "/api/v1/menu",
+    "/api/v1/verses/random",
+    "/api/v1/verses/settings",
+)
+
 
 def container(request: Request) -> Container:
     return request.app.state.container
@@ -27,7 +40,13 @@ def current_user(request: Request, c: Container = Depends(container)) -> User:
     if user is None:
         request.session.pop("uid", None)  # compte eliminat des que es va iniciar la sessió
         raise HTTPException(status_code=401, detail="Cal iniciar sessió")
+    if session.get("scope") == CALENDAR_SCOPE and not request.url.path.startswith(CALENDAR_PATHS):
+        raise HTTPException(status_code=403, detail="Aquest enllaç només obre el calendari")
     return user
+
+
+def calendar_only(request: Request) -> bool:
+    return request.session.get("scope") == CALENDAR_SCOPE
 
 
 def admin_user(user: User = Depends(current_user)) -> User:
@@ -50,8 +69,10 @@ def recent_verification(request: Request, c: Container = Depends(container)) -> 
 def app_access(url: str):
     """Dependència: l'usuari ha de tenir aquesta app autoritzada (rol o autorització expressa)."""
 
-    def check(user: User = Depends(current_user), c: Container = Depends(container)) -> User:
-        if not c.menu.can_open(user, url):
+    def check(
+        request: Request, user: User = Depends(current_user), c: Container = Depends(container)
+    ) -> User:
+        if not c.menu.can_open(user, url) or (calendar_only(request) and url != CALENDAR_URL):
             raise HTTPException(status_code=403, detail="No tens accés a aquesta aplicació")
         return user
 
