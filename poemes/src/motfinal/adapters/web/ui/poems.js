@@ -106,27 +106,59 @@ function esc(value) {
   return div.innerHTML;
 }
 
+// Alçada real de cada vers dins del quadre: al mòbil un vers llarg continua a sota (amb sagnat) i ocupa més d'una fila.
+let mirror = null;
+function verseHeights(lines) {
+  const style = getComputedStyle(poemBody);
+  const lineHeight = parseFloat(style.lineHeight) || 1.7 * parseFloat(style.fontSize);
+  if (!/wrap/.test(style.whiteSpace) || !poemBody.clientWidth) return lines.map(() => lineHeight);
+  if (!mirror) {
+    mirror = document.createElement("div");
+    mirror.setAttribute("aria-hidden", "true");
+    mirror.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;box-sizing:border-box;";
+    poemBody.parentElement.append(mirror);
+  }
+  for (const k of ["font", "letterSpacing", "wordSpacing", "textIndent", "paddingLeft", "paddingRight", "overflowWrap", "wordBreak", "tabSize"]) mirror.style[k] = style[k];
+  mirror.style.whiteSpace = "pre-wrap";
+  mirror.style.width = `${poemBody.clientWidth}px`;
+  mirror.replaceChildren(...lines.map((line) => {
+    const row = document.createElement("div");
+    row.textContent = line || "\u00a0";
+    return row;
+  }));
+  return [...mirror.children].map((row) => Math.max(lineHeight, row.getBoundingClientRect().height));
+}
+
 function updateGutter() {
   // Numera els versos: línies no buides, i les estrofes (línies en blanc) no compten.
+  // Un vers que no cap fa més alt el seu número, de manera que la continuació no en porta cap.
   const lines = poemBody.value.split("\n");
+  poemBody.style.height = "auto";
+  poemBody.style.height = `${Math.max(320, poemBody.scrollHeight)}px`;
+  const heights = verseHeights(lines);
+  const style = getComputedStyle(poemBody);
+  const lineHeight = parseFloat(style.lineHeight) || 1.7 * parseFloat(style.fontSize);
   let verse = 0;
+  let y = parseFloat(style.paddingTop) || 0;
   const bars = [];
   poemGutter.innerHTML = lines
     .map((line, i) => {
-      if (!line.trim()) return "<li>&nbsp;</li>";
+      const h = heights[i];
+      const tall = h > lineHeight + 1 ? ` style="height:${h}px"` : "";
+      const long = tall ? " long" : "";
+      const top = y;
+      y += h;
+      if (!line.trim()) return `<li${tall}>&nbsp;</li>`;
       const n = ++verse;
-      if (marks.has(n)) bars.push(i);
-      return `<li data-verse="${n}"${marks.has(n) ? ' class="marked"' : ""}>${n}</li>`;
+      if (marks.has(n)) bars.push([top, h]);
+      return `<li data-verse="${n}" class="${marks.has(n) ? "marked" : ""}${long}"${tall}>${n}</li>`;
     })
     .join("");
-  poemBody.style.height = "auto";
-  poemBody.style.height = `${Math.max(320, poemBody.scrollHeight)}px`;
-  // Franges fluorescents darrere el text: una per vers marcat (cada línia fa sempre la mateixa alçada)
-  const style = getComputedStyle(poemBody);
-  const lineHeight = parseFloat(style.lineHeight) || 1.7 * parseFloat(style.fontSize);
-  const top = parseFloat(style.paddingTop) || 0;
-  poemMarks.innerHTML = bars.map((i) => `<i style="top:${top + i * lineHeight}px;height:${lineHeight}px"></i>`).join("");
+  // Franges fluorescents darrere el text: una per vers marcat, tan alta com el vers.
+  poemMarks.innerHTML = bars.map(([top, h]) => `<i style="top:${top}px;height:${h}px"></i>`).join("");
 }
+let resizeTimer = 0;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(updateGutter, 120); });
 
 markButton.addEventListener("click", () => {
   const on = markButton.getAttribute("aria-pressed") !== "true";

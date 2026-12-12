@@ -151,6 +151,11 @@ main.workspace { width: min(1480px, calc(100% - 32px)); display: grid; grid-temp
 .poem-gutter { flex: none; min-width: 2.6em; margin: 0; padding: 11px 8px 11px 10px; list-style: none; text-align: right; color: #b0aa9f; background: #faf8f4; border-right: 1px solid var(--line); font: 400 1.05rem/1.7 "DM Sans", sans-serif; user-select: none; }
 .poem-body { min-height: 320px; padding: 11px 13px; border: 0; border-radius: 0; resize: vertical; font: 400 1.05rem/1.7 "Playfair Display", Georgia, serif; white-space: pre; overflow-x: auto; overflow-y: hidden; }
 .poem-body:focus { box-shadow: none; }
+/* Al mòbil el vers que no cap continua a la línia de sota, sense número nou; una ratlla al marge el lliga */
+@media (max-width: 680px) {
+  .poem-body { white-space: pre-wrap; overflow-x: hidden; overflow-wrap: anywhere; }
+  .poem-gutter li.long { box-shadow: inset -2px 0 0 rgba(224, 170, 96, .35); }
+}
 .poem-actions { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-top: 16px; }
 .status-field select { padding: 8px 10px; font: 500 .85rem "DM Sans", sans-serif; border: 1px solid var(--line); border-radius: 0; background: #fff; color: var(--ink); }
 .poem-message { margin: 12px 0 0; font-size: .8rem; color: var(--sage); }
