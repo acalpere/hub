@@ -17,24 +17,24 @@ router = APIRouter(tags=["calendari"], dependencies=[Depends(app_access("/apps/c
 
 
 def _own_germa(user: User, c: Container) -> int | None:
-    """Germà que correspon a l'usuari (pel nom). L'administrador no en té: actua per qualsevol."""
+    """Germà que correspon a l'usuari, pel nom (None si cap, o si és administrador)."""
     if user.is_admin:
         return None
     names = {user.username.strip().lower()}
     full = " ".join(x for x in (user.first_name, user.last_name) if x).strip().lower()
     if full:
         names.add(full)
-    for g in c.calendar.snapshot().germans:
-        if g.nom.strip().lower() in names:
-            return g.id
-    raise HTTPException(status_code=403, detail="El teu usuari no és cap germà del calendari")
+    germans = c.calendar.snapshot().germans
+    return next((g.id for g in germans if g.nom.strip().lower() in names), None)
 
 
 def _as_self(user: User, c: Container, brother_id: int | None) -> int | None:
     """Els germans només poden fer canvis al seu nom; l'administrador, al de qualsevol."""
+    if user.is_admin:
+        return brother_id
     own = _own_germa(user, c)
     if own is None:
-        return brother_id
+        raise HTTPException(status_code=403, detail="El teu usuari no és cap germà del calendari")
     if brother_id is not None and brother_id != own:
         raise HTTPException(status_code=403, detail="Només pots fer canvis al teu nom")
     return own
@@ -57,7 +57,7 @@ class RemoveIn(BaseModel):
 def get_calendar(user: User = Depends(current_user), c: Container = Depends(container)):
     data = shapes.calendar_snapshot(c.calendar.snapshot())
     # Germà amb qui actua l'usuari: si n'hi ha, la pàgina amaga el selector de germà.
-    data["me"] = None if user.is_admin else _own_germa(user, c)
+    data["me"] = _own_germa(user, c)
     return data
 
 
