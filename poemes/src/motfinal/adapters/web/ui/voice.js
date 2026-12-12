@@ -58,8 +58,9 @@ window.MotVoice = (() => {
   // «nova estrofa» deixa una línia en blanc. També s'accepten «nou vers» i com el reconeixedor l'acostuma a sentir.
   const W = "(?<![\\p{L}])"; // inici de paraula (també amb accents)
   const E = "(?![\\p{L}])"; // final de paraula
-  const STANZA = new RegExp(`[\\s,.;:]*${W}(?:nova|nueva) estrofa${E}[\\s,.;:]*`, "giu");
-  const LINE = new RegExp(`[\\s,.;:]*${W}(?:(?:nova|nueva) l[ií]ni?[ae]a?|l[ií]ni?[ae]a? nova|salt de l[ií]ni?[ae]a?|punt i a part|nou? [bv]ers|now [bv]ers|nou [bv]es)${E}[\\s,.;:]*`, "giu");
+  // El reconeixedor sovint ho enganxa o ho deforma: «novestrofa», «nova astrofa», «no paràgraf»…
+  const STANZA = new RegExp(`[\\s,.;:]*${W}(?:(?:nov[ae]?|nuev[ao])\\s*[ae]?s?tr[oò]f[ae]s?|[ae]strof[ae] nov[ae]|(?:nou|no|nov[ae]|nuevo)\\s*p[aà]r[aà]?gra[fp]h?e?|nuevo p[aá]rrafo)${E}[\\s,.;:]*`, "giu");
+  const LINE = new RegExp(`[\\s,.;:]*${W}(?:(?:nov[ae]?|nuev[ao])\\s*l[ií]ni?[ae]a?|l[ií]ni?[ae]a? nova|salt de l[ií]ni?[ae]a?|punt i a part|nou? [bv]ers|now [bv]ers|nou [bv]es)${E}[\\s,.;:]*`, "giu");
   function spoken(text) {
     return text.replace(STANZA, "\n\n").replace(LINE, "\n").replace(/\n\n\n+/g, "\n\n");
   }

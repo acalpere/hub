@@ -154,7 +154,10 @@ main.workspace { width: min(1480px, calc(100% - 32px)); display: grid; grid-temp
 /* Al mòbil el vers que no cap continua a la línia de sota, sense número nou; una ratlla al marge el lliga */
 @media (max-width: 680px) {
   .poem-body { white-space: pre-wrap; overflow-x: hidden; overflow-wrap: anywhere; }
-  .poem-gutter li.long { box-shadow: inset -2px 0 0 rgba(224, 170, 96, .35); }
+  .poem-gutter { padding-right: 14px; }
+  .poem-gutter li { position: relative; }
+  /* Fil fi al costat del número, separat d'ell, que s'acaba amb el vers (i deixa aire abans del següent) */
+  .poem-gutter li.long::after { content: ""; position: absolute; right: -7px; top: .5em; bottom: .5em; width: 1px; background: linear-gradient(rgba(201, 143, 78, .7), rgba(201, 143, 78, .25)); }
 }
 .poem-actions { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-top: 16px; }
 .status-field select { padding: 8px 10px; font: 500 .85rem "DM Sans", sans-serif; border: 1px solid var(--line); border-radius: 0; background: #fff; color: var(--ink); }
