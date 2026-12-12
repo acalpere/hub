@@ -143,7 +143,7 @@ function Line({ line, terms, focus, canEdit, speakers, onSaved, onInserted, onDe
   const stampInput = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const dirty = useRef(false);
-  const [ask, setAsk] = useState<"delete" | "discard" | null>(null);
+  const [ask, setAsk] = useState<"delete" | null>(null);
   const asking = useRef(false);
   asking.current = ask !== null;
   // El tipus que es tria mostra o amaga el personatge. En afegir, es comença com la línia de sobre:
@@ -160,7 +160,7 @@ function Line({ line, terms, focus, canEdit, speakers, onSaved, onInserted, onDe
     else if (mode === "add") setKind(line.kind === "speech" || line.kind === "stage" ? line.kind : "text");
   }, [mode, line.kind]);
 
-  // Es tanca amb Esc o clicant fora; si hi ha canvis sense desar, abans ho pregunta.
+  // Es tanca amb Esc o clicant fora només si no hi ha canvis; si n'hi ha, cal «Desa» o «Cancel·la».
   // El reproductor de vídeo compta com a dins: s'hi ha de poder parar el vídeo mentre s'edita.
   useEffect(() => {
     dirty.current = false;
@@ -170,7 +170,8 @@ function Line({ line, terms, focus, canEdit, speakers, onSaved, onInserted, onDe
     const close = () => {
       if (busy) return;
       if (asking.current) return;
-      if (dirty.current) return setAsk("discard");
+      // Amb canvis sense desar no es tanca ni es pregunta res: només «Desa» desa i «Cancel·la» descarta.
+      if (dirty.current) return;
       setMode(null);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -310,12 +311,8 @@ function Line({ line, terms, focus, canEdit, speakers, onSaved, onInserted, onDe
       </form>
   );
 
-  const dialog = ask && (
-    ask === "delete" ? (
-      <ConfirmDialog title="Estàs segur?" text="S'esborrarà aquesta línia i el seu historial. No es pot desfer." yes="Sí" no="No" onYes={() => void remove()} onNo={() => setAsk(null)} />
-    ) : (
-      <ConfirmDialog title="Descartar els canvis?" text="Has fet canvis en aquesta línia que no s'han desat." yes="Sí" no="No" onYes={() => { setAsk(null); setMode(null); }} onNo={() => setAsk(null)} />
-    )
+  const dialog = ask === "delete" && (
+    <ConfirmDialog title="Estàs segur?" text="S'esborrarà aquesta línia i el seu historial. No es pot desfer." yes="Sí" no="No" onYes={() => void remove()} onNo={() => setAsk(null)} />
   );
 
   if (mode === "edit") return <>{editor}{dialog}</>;
@@ -388,9 +385,7 @@ export function CyranoPage() {
   const [seen, setSeen] = useState<{ act: number; scene: number } | null>(null);
   const [error, setError] = useState("");
   // Botó rodó que apareix quan les barres d'actes i escenes han sortit per dalt de la pantalla
-  const [navsEl, setNavsEl] = useState<HTMLDivElement | null>(null);
   const [jumpEl, setJumpEl] = useState<HTMLButtonElement | null>(null);
-  const [navsGone, setNavsGone] = useState(false);
   const [jumping, setJumping] = useState(false);
   const [spelling, setSpelling] = useState(false);
 
@@ -597,13 +592,6 @@ export function CyranoPage() {
     setResults((r) => r && { ...r, list: r.list.map(swap) });
   }
 
-  useEffect(() => {
-    if (!navsEl) return setNavsGone(false);
-    const io = new IntersectionObserver(([e]) => e && setNavsGone(!e.isIntersecting && e.boundingClientRect.bottom < 0));
-    io.observe(navsEl);
-    return () => io.disconnect();
-  }, [navsEl]);
-
   // El botó flota sempre a baix de la pantalla; quan arriba la ratlla del peu, hi para a sobre en lloc de passar-hi per sobre.
   useEffect(() => {
     if (!jumpEl) return;
@@ -613,18 +601,30 @@ export function CyranoPage() {
       const line = document.querySelector(".foot-in");
       const base = 1.25 * parseFloat(getComputedStyle(document.documentElement).fontSize);
       const lift = line ? window.innerHeight - line.getBoundingClientRect().top + 14 : 0;
-      jumpEl.style.bottom = `${Math.max(base, lift)}px`;
+      // Si el vídeo (i «Marca») és a sota del botó, el botó puja a sobre seu: no s'ha de perdre mai de vista.
+      const dock = document.querySelector(".cy-dock");
+      let above = 0;
+      if (dock) {
+        const d = dock.getBoundingClientRect();
+        const b = jumpEl.getBoundingClientRect();
+        if (d.height > 0 && d.left < b.right && d.right > b.left) above = window.innerHeight - d.top + 10;
+      }
+      jumpEl.style.bottom = `${Math.max(base, lift, above)}px`;
     };
     const queue = () => { if (!raf) raf = requestAnimationFrame(place); };
     place();
     window.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue);
+    const dock = document.querySelector(".cy-dock");
+    const ro = dock ? new ResizeObserver(queue) : null;
+    if (dock) ro?.observe(dock);
     return () => {
       window.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
+      ro?.disconnect();
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [jumpEl]);
+  }, [jumpEl, playerOpen, capture]);
 
   const capList = useMemo(() => ((continuous ? all : lines) ?? []).filter((l) => l.kind !== "title"), [continuous, all, lines]);
   const capRef = useRef({ capList, capId });
@@ -867,7 +867,7 @@ export function CyranoPage() {
         </div>
       ) : (
         <>
-          <div className="cy-navs" ref={setNavsEl}>
+          <div className="cy-navs">
           <nav className="cy-nav" aria-label="Actes">
             <span className="cy-label">Actes:</span>
             {outline.acts.filter((a) => a.act > 0).map((a) => (
@@ -942,7 +942,7 @@ export function CyranoPage() {
           )}
         </>
       )}
-      {outline && !searching && navsGone && (
+      {outline && !searching && (
         <button type="button" ref={setJumpEl} className="cy-jump-btn" aria-label="Anar a un altre acte o escena" onClick={() => setJumping(true)}>
           {viewAct === 0 ? "N" : `${roman(viewAct)}·${roman(viewScene)}`}
         </button>
