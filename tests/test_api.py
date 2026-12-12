@@ -59,7 +59,7 @@ def test_menu_depends_on_role(admin, client):
     assert [x["name"] for x in client.get("/api/v1/menu").json()] == ["Calendari", "Herència"]
 
 
-def test_calendar_flow(germa, client):
+def test_calendar_flow(admin, client):
     day = "2026-02-01"
     r = client.post(
         "/api/v1/calendar/assignment", json={"date": day, "brother_id": 1, "modality_id": 1}
@@ -94,7 +94,7 @@ def test_calendar_flow(germa, client):
     assert client.get("/api/v1/calendar/stats").json()["stats"][0]["total_assignacions"] == 1
 
 
-def test_calendar_legacy_delete_clears_the_day(germa, client):
+def test_calendar_legacy_delete_clears_the_day(admin, client):
     for b in (1, 2):
         client.post(
             "/api/v1/assignment", json={"date": "2026-03-01", "brother_id": b, "modality_id": 1}
@@ -106,7 +106,7 @@ def test_calendar_legacy_delete_clears_the_day(germa, client):
     assert r.status_code == 404
 
 
-def test_calendar_export_import_roundtrip(germa, client):
+def test_calendar_export_import_roundtrip(admin, client):
     client.post(
         "/api/v1/assignment", json={"date": "2026-04-01", "brother_id": 1, "modality_id": 1}
     )

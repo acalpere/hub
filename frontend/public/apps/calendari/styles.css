@@ -1440,3 +1440,4 @@ select:focus {
 @media (max-width: 768px) {
     :root:not([data-theme="dark"]) .day-assignments { top: 60%; }
 }
+.brother-selector[hidden] { display: none !important; }

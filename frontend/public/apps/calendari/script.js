@@ -218,6 +218,11 @@ class CalendarApp {
                     }
                     
                     // Establir valors per defecte només si no hi ha cap selecció prèvia
+                    // Un germà (no administrador) només actua al seu nom: sense selector de germà.
+                    if (result.me) {
+                        this.selectedBrother = result.me;
+                        document.querySelector('.brother-selector')?.setAttribute('hidden', '');
+                    }
                     if (this.brothers.length > 0 && this.selectedBrother === null) {
                         this.selectedBrother = this.brothers[0].id;
                     }

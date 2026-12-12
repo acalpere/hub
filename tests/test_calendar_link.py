@@ -85,3 +85,28 @@ def test_manifest_opens_the_personal_link(admin, settings, container):
     assert r.json()["start_url"] == f"/mare/{token}"
     assert anon.get("/api/v1/auth/calendar-link/2-nope/manifest").status_code == 404
     assert anon.get("/api/v1/calendar").status_code == 401  # el manifest no obre cap sessió
+
+
+def test_siblings_only_act_in_their_own_name(germa):
+    # Jordi és el germà 3: el calendari li ho diu perquè amagui el selector.
+    assert germa.get("/api/v1/calendar").json()["me"] == 3
+    body = {"date": "2030-02-02", "modality_id": 1}
+    assert (
+        germa.post("/api/v1/calendar/assignment", json={**body, "brother_id": 1}).status_code == 403
+    )
+    assert germa.post("/api/v1/assignment", json={**body, "brother_id": 2}).status_code == 403
+    r = germa.post("/api/v1/calendar/assignment", json={**body, "brother_id": 3})
+    assert r.status_code == 200, r.text
+    rows = germa.get("/api/v1/calendar").json()["assignments"]
+    assert [(a["germa_id"], a["creat_per"]) for a in rows] == [(3, 3)]
+    files = {"file": ("c.json", b"{}", "application/json")}
+    assert germa.post("/api/v1/calendar/import", files=files).status_code == 403
+
+
+def test_admin_keeps_the_selector(admin):
+    assert admin.get("/api/v1/calendar").json()["me"] is None
+    r = admin.post(
+        "/api/v1/calendar/assignment",
+        json={"date": "2030-02-03", "brother_id": 1, "modality_id": 1},
+    )
+    assert r.status_code == 200

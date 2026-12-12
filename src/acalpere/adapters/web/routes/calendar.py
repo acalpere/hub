@@ -3,16 +3,41 @@ from __future__ import annotations
 import json
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ....bootstrap import Container
 from ....domain.errors import InvalidInput
+from ....domain.identity import User
 from .. import shapes
-from ..deps import app_access, container
+from ..deps import app_access, container, current_user
 
 router = APIRouter(tags=["calendari"], dependencies=[Depends(app_access("/apps/calendari/"))])
+
+
+def _own_germa(user: User, c: Container) -> int | None:
+    """Germà que correspon a l'usuari (pel nom). L'administrador no en té: actua per qualsevol."""
+    if user.is_admin:
+        return None
+    names = {user.username.strip().lower()}
+    full = " ".join(x for x in (user.first_name, user.last_name) if x).strip().lower()
+    if full:
+        names.add(full)
+    for g in c.calendar.snapshot().germans:
+        if g.nom.strip().lower() in names:
+            return g.id
+    raise HTTPException(status_code=403, detail="El teu usuari no és cap germà del calendari")
+
+
+def _as_self(user: User, c: Container, brother_id: int | None) -> int | None:
+    """Els germans només poden fer canvis al seu nom; l'administrador, al de qualsevol."""
+    own = _own_germa(user, c)
+    if own is None:
+        return brother_id
+    if brother_id is not None and brother_id != own:
+        raise HTTPException(status_code=403, detail="Només pots fer canvis al teu nom")
+    return own
 
 
 class AssignmentIn(BaseModel):
@@ -29,28 +54,38 @@ class RemoveIn(BaseModel):
 
 
 @router.get("/calendar")
-def get_calendar(c: Container = Depends(container)):
-    return shapes.calendar_snapshot(c.calendar.snapshot())
+def get_calendar(user: User = Depends(current_user), c: Container = Depends(container)):
+    data = shapes.calendar_snapshot(c.calendar.snapshot())
+    # Germà amb qui actua l'usuari: si n'hi ha, la pàgina amaga el selector de germà.
+    data["me"] = None if user.is_admin else _own_germa(user, c)
+    return data
 
 
 @router.post("/calendar/assignment")
-def manage_assignment(body: AssignmentIn, c: Container = Depends(container)):
+def manage_assignment(
+    body: AssignmentIn, user: User = Depends(current_user), c: Container = Depends(container)
+):
+    brother_id = _as_self(user, c, body.brother_id)
     action = c.calendar.apply(
-        body.date, body.brother_id, body.modality_id, body.action, body.remove_modality_id
+        body.date, brother_id, body.modality_id, body.action, body.remove_modality_id
     )
     return {"success": True, "action": action}
 
 
 # Rutes de compatibilitat de l'aplicació antiga
 @router.post("/assignment")
-def add_assignment(body: AssignmentIn, c: Container = Depends(container)):
-    c.calendar.apply(body.date, body.brother_id, body.modality_id, "add")
+def add_assignment(
+    body: AssignmentIn, user: User = Depends(current_user), c: Container = Depends(container)
+):
+    c.calendar.apply(body.date, _as_self(user, c, body.brother_id), body.modality_id, "add")
     return {"success": True, "action": "added"}
 
 
 @router.delete("/assignment")
-def remove_assignment(body: RemoveIn, c: Container = Depends(container)):
-    c.calendar.clear_day(body.date, body.brother_id)
+def remove_assignment(
+    body: RemoveIn, user: User = Depends(current_user), c: Container = Depends(container)
+):
+    c.calendar.clear_day(body.date, _as_self(user, c, body.brother_id))
     return {"success": True, "action": "removed"}
 
 
@@ -77,7 +112,13 @@ def export(c: Container = Depends(container)):
 
 
 @router.post("/calendar/import")
-async def import_calendar(file: UploadFile = File(...), c: Container = Depends(container)):
+async def import_calendar(
+    file: UploadFile = File(...),
+    user: User = Depends(current_user),
+    c: Container = Depends(container),
+):
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Només l'administrador pot importar")
     if not (file.filename or "").lower().endswith(".json"):
         raise InvalidInput("El fitxer ha de ser en format JSON")
     try:
