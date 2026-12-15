@@ -4,6 +4,11 @@
 // escoltant fins que es torna a tocar el micròfon.
 window.MotVoice = (() => {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Chromium (Linux) i Brave tenen el dictat però sense el servei de veu de Google: escolten i no transcriuen res.
+  const brands = (navigator.userAgentData?.brands || []).map((b) => b.brand);
+  const noVoiceService = !!navigator.brave || (brands.length > 0 && brands.some((b) => /chromium/i.test(b))
+    && !brands.some((b) => /google chrome|microsoft edge|opera|samsung|yandex/i.test(b)));
+  const NO_SERVICE = "Aquest navegador (Chromium o Brave) no té el servei de veu de Google i no transcriurà res. Obre acalpere.cat amb Google Chrome per dictar.";
   let meterBlocked = false; // alguns Android no deixen compartir el micròfon amb el reconeixement
 
   // Barres que es mouen amb el volum real (o animades, si no es pot llegir el micròfon).
@@ -84,6 +89,8 @@ window.MotVoice = (() => {
     const words = (a, b) => (!b ? a : !a ? b : /[\s\n]$/.test(a) || /^[\s\n]/.test(b) ? a + b : `${a} ${b}`);
     const conv = (t) => (verses ? spoken(t) : t);
     let hint = 0;
+    let audioOn = false; // el navegador ha obert el micròfon
+    let soundOn = false; // hi arriba so (no silenci)
     const label = button.getAttribute("aria-label") || "Dictar per veu";
     const meterLabel = meterEl?.querySelector(".voice-label");
     const meterText = meterLabel?.textContent || "";
@@ -136,7 +143,9 @@ window.MotVoice = (() => {
       r.continuous = true;
       r.interimResults = true;
       r.maxAlternatives = 1;
-      r.onspeechstart = () => meterEl?.classList.add("speaking");
+      r.onaudiostart = () => { audioOn = true; };
+      r.onsoundstart = () => { soundOn = true; };
+      r.onspeechstart = () => { soundOn = true; meterEl?.classList.add("speaking"); };
       r.onspeechend = () => meterEl?.classList.remove("speaking");
       r.onresult = (event) => {
         if (recognizer !== r) return;
@@ -187,9 +196,19 @@ window.MotVoice = (() => {
       said = "";
       interim = "";
       heardAny = false;
+      audioOn = false;
+      soundOn = false;
       wanted = true;
       setActive(true);
-      hint = setTimeout(() => { if (wanted && !heardAny) say("Encara no t'entenc… parla a prop del micròfon; si no surt res, mira que el navegador tingui permís de micròfon."); }, 7000);
+      if (noVoiceService) say(NO_SERVICE);
+      // Si no surt res, es diu on és el problema: micròfon tancat, silenci (un altre micròfon) o el servei de veu.
+      hint = setTimeout(() => {
+        if (!wanted || heardAny) return;
+        if (noVoiceService) say(NO_SERVICE);
+        else if (!audioOn) say("El navegador no obre el micròfon. Mira que aquesta web hi tingui permís (el cadenat de la barra d'adreces).");
+        else if (!soundOn) say("M'arriba silenci: potser l'ordinador fa servir un altre micròfon. Tria el bo a la configuració de so de l'ordinador i del navegador, i torna-hi.");
+        else say("Et sento, però el servei de veu del navegador no em torna text. Prova-ho amb Google Chrome.");
+      }, 7000);
       try { begin(); } catch { stop(); }
     });
     return { stop, get listening() { return wanted; } };
