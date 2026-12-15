@@ -133,6 +133,23 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     setTab("chat");
   }
 
+  // «Nova conversa»: calla, deixa d'escoltar i comença de zero (també esborra la que es desava a la sessió).
+  function newConversation() {
+    long.current = null;
+    listenNext.current = false;
+    stopSpeaking();
+    window.clearTimeout(pause.current);
+    if (talk) setTalk(false);
+    talkRef.current = false;
+    if (voice.listening) voice.stop();
+    setText("");
+    setInterim("");
+    pending.current = "";
+    chat.clear();
+    setTab("chat");
+    field.current?.focus();
+  }
+
   function stopSpeaking() {
     silence.current();
     silence.current = () => undefined;
@@ -274,7 +291,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                 <button type="button" className="link" aria-pressed={tab === "chat"} onClick={() => setTab("chat")}>Conversa</button>
                 <button type="button" className="link" aria-pressed={tab === "history"} onClick={() => setTab("history")}>Historial de la sessió ({history.length})</button>
                 <Link to={drawer} className="link" onClick={() => setOpen(false)}>Calaix de sastre</Link>
-                {chat.turns.length > 0 && <button type="button" className="link aws-new" onClick={() => { chat.clear(); setTab("chat"); }}>Nova conversa</button>}
+                {chat.turns.length > 0 && <button type="button" className="link aws-new" onClick={newConversation}>Nova conversa</button>}
               </div>
               {tab === "chat" ? (
                 <div className="aws-assist-body">
@@ -299,7 +316,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
               )}
               {(talk || speaking || long.current) && <div className={`talk-status${speaking ? " speaking" : ""}`} role="status">
                 {speaking ? <>Parlant{long.current ? ` (part ${long.current.part})` : ""}… <button type="button" className="link" onClick={() => { long.current = null; stopSpeaking(); if (talk && !voice.listening) voice.toggle(); }}>{talk ? "Interromp i parla tu" : "Atura"}</button></>
-                  : chat.busy ? "Pensant la resposta…" : talk ? "Xerrem: parla i, quan facis una pausa, et responc en veu alta." : ""}
+                  : chat.busy ? "Pensant la resposta…" : talk ? "Conversa en veu: parla i, quan facis una pausa, et responc parlant i per escrit." : ""}
               </div>}
               {choosing && <div className="ten-choice" role="group" aria-label="Com vols els 10 conceptes clau?">
                 {tenTopic ? <>
@@ -310,17 +327,22 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                 <button type="button" className="link" onClick={() => setChoosing(false)}>Cancel·la</button>
               </div>}
               {voice.listening && <VoiceMeter />}
-              <form className="aws-ask" onSubmit={send}>
+              {/* Com el xat de Claude: el quadre a dalt i, a sota, el micròfon (dicta al quadre), la conversa en veu, el «10» i enviar. */}
+              <form className="aws-ask chat-box" onSubmit={send}>
                 <textarea ref={field} autoFocus rows={1} value={shown} onChange={(e) => { setInterim(""); setText(e.target.value); }} onKeyDown={onKey} placeholder={voice.listening ? "T'escolto…" : placeholder} aria-label="Pregunta" maxLength={600} enterKeyHint="send" />
-                {voice.supported && !talk && <MicButton listening={voice.listening} onClick={voice.toggle} />}
-                <button type="button" className={`ten-btn${choosing ? " on" : ""}`} aria-label="Els 10 conceptes clau" title={tenTopic ? `Els 10 conceptes clau de ${tenTopic}` : "Els 10 conceptes clau (escriu de què al quadre)"} disabled={chat.busy} onClick={() => setChoosing((c) => !c)}>10</button>
-                {voice.supported && canSpeak && (
-                  <button type="button" className={`talk-btn${talk ? " on" : ""}`} aria-pressed={talk} aria-label={talk ? "Acaba de xerrar" : shown.trim() ? "Xerrar: et respon en veu la pregunta del quadre" : "Xerrar: parles i et respon en veu"} title="Xerrar" onClick={toggleTalk}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2zM20 14a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2zM17 16v1a3 3 0 0 1-3 3h-2" /></svg>
-                    <span>{talk ? "Surt" : "Xerrar"}</span>
+                <div className="chat-box-tools">
+                  {voice.supported && !talk && <MicButton listening={voice.listening} onClick={voice.toggle} />}
+                  {voice.supported && canSpeak && (
+                    <button type="button" className={`talk-btn${talk ? " on" : ""}`} aria-pressed={talk} aria-label={talk ? "Acaba la conversa en veu" : shown.trim() ? "Conversa en veu: et respon parlant la pregunta del quadre" : "Conversa en veu: parles i et respon parlant"} title="Conversa en veu" onClick={toggleTalk}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2zM20 14a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2zM17 16v1a3 3 0 0 1-3 3h-2" /></svg>
+                      <span>{talk ? "Acaba" : "Conversa"}</span>
+                    </button>
+                  )}
+                  <button type="button" className={`ten-btn${choosing ? " on" : ""}`} aria-label="Els 10 conceptes clau" title={tenTopic ? `Els 10 conceptes clau de ${tenTopic}` : "Els 10 conceptes clau (escriu de què al quadre)"} disabled={chat.busy} onClick={() => setChoosing((c) => !c)}>10</button>
+                  <button type="submit" className="send-btn" aria-label="Envia" title="Envia" disabled={chat.busy || !shown.trim()}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
                   </button>
-                )}
-                <button type="submit" disabled={chat.busy || !shown.trim()}>Envia</button>
+                </div>
               </form>
             </div>
           </div>,

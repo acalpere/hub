@@ -35,8 +35,10 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const started = useRef(false);
+  const round = useRef(0); // «Nova conversa» canvia de ronda: una resposta que arribi tard de l'anterior es descarta
 
   async function request(question: string, all: Turn[]) {
+    const mine = round.current;
     setBusy(true);
     setError("");
     // El servidor admet fins a 40 torns de 4000 caràcters: s'hi envien els darrers, retallats.
@@ -47,11 +49,12 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
         : mode === "gci"
           ? await api.gciTutor({ topic: service, concept, question, history: before, level })
           : await api.awsTutor({ service, concept, question, history: before, level });
+      if (round.current !== mine) return;
       setTurns((t) => [...t, { role: "assistant", text: answer }]);
     } catch (e) {
-      setError((e as Error).message);
+      if (round.current === mine) setError((e as Error).message);
     } finally {
-      setBusy(false);
+      if (round.current === mine) setBusy(false);
     }
   }
 
@@ -77,7 +80,15 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     void request("", []);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { turns, busy, error, setError, ask, clear: () => { setTurns([]); setError(""); } };
+  function clear() {
+    round.current += 1;
+    setTurns([]);
+    setError("");
+    setBusy(false);
+    if (storageKey) try { sessionStorage.removeItem(storageKey); } catch { /* sense emmagatzematge */ }
+  }
+
+  return { turns, busy, error, setError, ask, clear };
 }
 
 // Dictat en català: el que es diu s'afegeix al text. No s'atura en fer una pausa: continua escoltant fins que es

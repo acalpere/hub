@@ -2066,3 +2066,17 @@ button.listen-answer.on { color: #d93025; }
   .aws-ask textarea { flex: 1 1 100%; min-width: 0; }
   .aws-ask button[type="submit"] { margin-left: auto; }
 }
+
+/* Assistent: la zona del subratllador no ha de trencar el scroll de la conversa. */
+.aws-assist-body > .hl-zone { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* Quadre de preguntar com el de Claude: text a dalt, eines a sota (micròfon, conversa, «10») i enviar a la dreta. */
+.aws-assist .aws-ask.chat-box { flex-direction: column; align-items: stretch; gap: 0.35rem; padding: 0.55rem 0.7rem 0.45rem; margin-top: 0.6rem; border: 1px solid var(--rule); border-top: 1px solid var(--rule); background: color-mix(in srgb, var(--card) 85%, transparent); }
+.aws-assist .aws-ask.chat-box:focus-within { border-color: var(--wine); }
+.aws-ask.chat-box textarea, :root[data-theme="dark"] .aws-ask.chat-box textarea { flex: none; width: 100%; padding: 0.3rem 0.1rem; border: 0; background: transparent; box-shadow: none; }
+.aws-ask.chat-box textarea:focus, :root[data-theme="dark"] .aws-ask.chat-box textarea:focus { border: 0; }
+.chat-box-tools { display: flex; align-items: center; gap: 0.45rem; }
+.aws-ask .chat-box-tools .send-btn { margin-left: auto; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 0; border-radius: 50%; background: var(--wine); color: #fff; }
+.aws-ask .chat-box-tools .send-btn svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.aws-ask .chat-box-tools .send-btn:disabled { opacity: 0.35; }
+:root[data-theme="dark"] .aws-ask .chat-box-tools .send-btn { background: #d9a960; color: #131212; }
