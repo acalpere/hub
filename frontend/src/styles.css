@@ -2100,8 +2100,15 @@ button.listen-answer.on { color: #d93025; }
 .review-bar { display: flex; align-items: center; gap: 0.9rem; margin: 0 0 0.7rem; }
 .review-bar strong { font: 600 1.15rem var(--serif, inherit); }
 .review-help { flex: 1; color: var(--muted); font: 0.85rem var(--sans); }
-.review-tabs { display: none; }
-.review-panes { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr); gap: 1.2rem; height: calc(100dvh - 16rem); min-height: 0; }
+.review-panes { --split: 0.58; display: flex; height: calc(100dvh - 16rem); min-height: 0; }
+.review-panes > .review-doc { flex: 0 0 calc(var(--split) * 100% - 7px); }
+.review-panes > .review-chat { flex: 1 1 0; min-width: 0; }
+.review-gutter { flex: none; width: 14px; cursor: col-resize; touch-action: none; position: relative; }
+.review-gutter::after { content: ""; position: absolute; inset: 30% 5px; border-radius: 2px; background: var(--rule); transition: background 0.15s; }
+.review-gutter:hover::after, .review-gutter:active::after { background: #d9a960; }
+.tfm-review.chat-closed .review-chat, .tfm-review.chat-closed .review-gutter { display: none; }
+.tfm-review.chat-closed .review-panes > .review-doc { flex: 1 1 auto; }
+.review-open { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid #d9a960; background: transparent; color: #d9a960; font: 600 0.88rem var(--sans); }
 .review-doc { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.2rem 1rem 3rem 0.2rem; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 .review-doc h2 { margin-top: 1.6rem; }
 .review-doc h3 { margin: 1.2rem 0 0.4rem; }
@@ -2121,16 +2128,20 @@ button.listen-answer.on { color: #d93025; }
 @media (max-width: 900px) {
   .aws-shell > .aws.tfm-review { --rv-w: calc(100vw - 1rem); }
   .review-help { display: none; }
-  .review-tabs { display: inline-flex; flex: 1; justify-content: center; gap: 0; }
-  .review-tabs button { flex: 1; max-width: 9rem; padding: 0.45rem 0.6rem; border: 1px solid var(--rule); background: transparent; color: var(--muted); font: 600 0.9rem var(--sans); }
-  .review-tabs button[aria-selected="true"] { background: var(--wine); border-color: var(--wine); color: #fff; }
-  .review-panes { grid-template-columns: 1fr; height: calc(100dvh - 16rem); min-height: 0; }
+  .review-panes { flex-direction: column; }
+  .review-panes > .review-doc { flex-basis: calc(var(--split) * 100% - 7px); padding-right: 0.3rem; }
+  .review-gutter { width: auto; height: 16px; cursor: row-resize; }
+  .review-gutter::after { inset: 6px 38%; }
+  .review-panes > .review-chat { min-height: 0; }
   .gci-hl-bar { width: max-content; max-width: calc(100vw - 0.8rem); flex-wrap: wrap; justify-content: center; gap: 0.2rem; padding: 0.25rem; }
   .gci-hl-bar button { padding: 0.5rem 0.5rem; font-size: 0.82rem; gap: 0.2rem; }
-  .tfm-review.show-memoria .review-chat, .tfm-review.show-xat .review-doc { display: none; }
-  .dlg.aws-assist.inline { padding: 0.8rem 0.7rem 0.6rem; }
+  .dlg.aws-assist.inline { padding: 0.5rem 0.7rem 0.6rem; }
+  /* Al mòbil l'assistent del repàs és compacte: sense logo, la X a la fila de les pestanyes. */
+  .dlg.aws-assist.inline .concept-head { position: absolute; top: 0.35rem; right: 0.5rem; min-height: 0; margin: 0; z-index: 2; }
+  .dlg.aws-assist.inline .concept-head > :not(.concept-x) { display: none; }
+  .dlg.aws-assist.inline .concept-head .concept-x { position: static; }
+  .dlg.aws-assist.inline .aws-tabs { padding-right: 2.2rem; gap: 0.2rem 0.8rem; font-size: 0.9rem; }
 }
-:root[data-theme="dark"] .review-tabs button[aria-selected="true"] { background: #d9a960; border-color: #d9a960; color: #131212; }
 
 /* «Retalla» del Repàs general: creueta i rectangle, com una captura de pantalla. */
 .crop-toggle { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; border: 1px solid var(--rule); background: transparent; color: var(--fg); font: 600 0.88rem var(--sans); }

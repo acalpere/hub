@@ -41,6 +41,7 @@ export interface StudyAssistantProps {
   extras?: (answer: string) => ReactNode; // sota cada resposta (el TFM hi posa les figures que anomena)
   // Dins de la pàgina (Repàs general) en lloc d'un pop-up: sempre obert, i accepta trossos de la memòria.
   inline?: boolean;
+  onClose?: () => void; // amb `inline`, la X de dalt a la dreta crida això (p. ex. el Repàs general amaga l'assistent)
 }
 
 /**
@@ -48,7 +49,7 @@ export interface StudyAssistantProps {
  * amb el camp per preguntar, la conversa, l'historial de la sessió i l'accés al calaix de sastre. És el mateix
  * component a totes les seccions perquè la mida, la posició i el comportament siguin idèntics.
  */
-export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, placeholder, hint, fabClassName = "", context = null, starters = [], extras, inline = false }: StudyAssistantProps) {
+export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, placeholder, hint, fabClassName = "", context = null, starters = [], extras, inline = false, onClose }: StudyAssistantProps) {
   const chat = useTutor({ mode, storageKey, service: context?.service ?? "", concept: context?.concept ?? "" });
   const [text, setText] = useState("");
   const [interim, setInterim] = useState("");
@@ -321,7 +322,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
             <div className={`dlg aws-assist${inline ? " inline" : ""}`} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-label={label}>
               <div className="concept-head">
                 {logo}
-                {!inline && <button type="button" className="concept-x" aria-label="Tanca" onClick={() => setOpen(false)}>×</button>}
+                {(!inline || onClose) && <button type="button" className="concept-x" aria-label="Tanca" title="Tanca l'assistent" onClick={() => (inline ? onClose?.() : setOpen(false))}>×</button>}
               </div>
               <div className="aws-tabs">
                 <button type="button" className="link" aria-pressed={tab === "chat"} onClick={() => setTab("chat")}>Conversa</button>

@@ -15,7 +15,30 @@ import { CropTool } from "../tfm/CropTool";
  * es pot arrossegar al quadre del xat. Al mòbil, les dues meitats són pestanyes.
  */
 export function TfmReview() {
-  const [pane, setPane] = useState<"memoria" | "xat">("memoria");
+  const narrow = () => window.matchMedia("(max-width: 900px)").matches;
+  // L'assistent es pot tancar amb la X (la memòria ocupa tot) i tornar a obrir. Al mòbil comença tancat.
+  const [chatOpen, setChatOpen] = useState(() => !narrow());
+  // Frontera entre la memòria i l'assistent (part de la memòria), arrossegable; es recorda en aquest dispositiu.
+  const [split, setSplit] = useState(() => {
+    const v = Number(localStorage.getItem("tfm-repas-split"));
+    return v >= 0.2 && v <= 0.85 ? v : narrow() ? 0.5 : 0.58;
+  });
+  useEffect(() => { try { localStorage.setItem("tfm-repas-split", String(split)); } catch { /* sense emmagatzematge */ } }, [split]);
+  function dragGutter(e: React.PointerEvent<HTMLDivElement>) {
+    const box = panes.current?.getBoundingClientRect();
+    if (!box) return;
+    e.preventDefault();
+    const gutter = e.currentTarget;
+    gutter.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      const f = narrow() ? (ev.clientY - box.top) / box.height : (ev.clientX - box.left) / box.width;
+      setSplit(Math.min(0.85, Math.max(0.2, f)));
+    };
+    const up = () => { gutter.removeEventListener("pointermove", move); gutter.removeEventListener("pointerup", up); gutter.removeEventListener("pointercancel", up); };
+    gutter.addEventListener("pointermove", move);
+    gutter.addEventListener("pointerup", up);
+    gutter.addEventListener("pointercancel", up);
+  }
   const { setActions } = useHighlightStore();
   const [cropping, setCropping] = useState(false); // «Retalla»: la creueta per marcar un rectangle
   const doc = useRef<HTMLDivElement>(null);
@@ -68,21 +91,18 @@ export function TfmReview() {
 
   // Quan un tros va al xat, al mòbil es passa a la pestanya de l'assistent.
   useEffect(() => {
-    const on = () => setPane("xat");
+    const on = () => setChatOpen(true);
     window.addEventListener(CLIP_EVENT, on);
     return () => window.removeEventListener(CLIP_EVENT, on);
   }, []);
 
   return (
-    <section className={`aws tfm tfm-review show-${pane}`}>
+    <section className={`aws tfm tfm-review${chatOpen ? "" : " chat-closed"}`}>
       <header className="review-bar">
         <strong>Repàs general</strong>
-        <span className="review-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={pane === "memoria"} onClick={() => setPane("memoria")}>Memòria</button>
-          <button type="button" role="tab" aria-selected={pane === "xat"} onClick={() => setPane("xat")}>Assistent</button>
-        </span>
+        {!chatOpen && <button type="button" className="review-open" onClick={() => setChatOpen(true)}>💬 Assistent</button>}
         <button type="button" className={`crop-toggle${cropping ? " on" : ""}`} aria-pressed={cropping}
-          onClick={() => { setPane("memoria"); setCropping((c) => !c); }}
+          onClick={() => setCropping((c) => !c)}
           title="Marca un rectangle amb la creueta, com una captura de pantalla">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" /></svg>
           Retalla
@@ -92,7 +112,7 @@ export function TfmReview() {
           : <>Prem <b>Retalla</b> per marcar un rectangle, o selecciona text i prem <b>Explica-m'ho</b>.</>}</span>
         <HighlightsButton />
       </header>
-      <div ref={panes} className="review-panes">
+      <div ref={panes} className="review-panes" style={{ "--split": split } as React.CSSProperties}>
         <div ref={doc} className={`review-doc${cropping ? " cropping" : ""}`} aria-label="Memòria del TFM">
           {CHAPTERS.map((chapter) => (
             <article key={chapter.slug} id={chapter.slug}>
@@ -109,8 +129,9 @@ export function TfmReview() {
             </article>
           ))}
         </div>
+        <div className="review-gutter" role="separator" aria-label="Arrossega per canviar la mida" title="Arrossega per canviar la mida" onPointerDown={dragGutter} />
         <div className="review-chat">
-          <StudyAssistant inline mode="tfm" storageKey="tfm-repas" label="Assistent del repàs" logo={<TfmLogo />} drawer="/tfm/calaix"
+          <StudyAssistant inline mode="tfm" storageKey="tfm-repas" label="Assistent del repàs" onClose={() => setChatOpen(false)} logo={<TfmLogo />} drawer="/tfm/calaix"
             save={(q, a) => api.saveTfmAnswer(q, a)} placeholder="Pregunta, o adjunta un tros de la memòria…"
             hint="Selecciona qualsevol tros de la memòria (o una figura) i prem «Explica-m'ho», en text o en veu. També pots arrossegar-lo aquí sota i fer-hi la teva pregunta."
             extras={(answer) => <MentionedFigures text={answer} />} />
