@@ -37,6 +37,7 @@ export interface StudyAssistantProps {
   // El que l'usuari té obert ara mateix: l'assistent hi centra les respostes.
   context?: { service: string; concept: string; label: string } | null;
   starters?: string[];
+  extras?: (answer: string) => ReactNode; // sota cada resposta (el TFM hi posa les figures que anomena)
 }
 
 /**
@@ -44,7 +45,7 @@ export interface StudyAssistantProps {
  * amb el camp per preguntar, la conversa, l'historial de la sessió i l'accés al calaix de sastre. És el mateix
  * component a totes les seccions perquè la mida, la posició i el comportament siguin idèntics.
  */
-export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, placeholder, hint, fabClassName = "", context = null, starters = [] }: StudyAssistantProps) {
+export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, placeholder, hint, fabClassName = "", context = null, starters = [], extras }: StudyAssistantProps) {
   const chat = useTutor({ mode, storageKey, service: context?.service ?? "", concept: context?.concept ?? "" });
   const [text, setText] = useState("");
   const [interim, setInterim] = useState("");
@@ -300,7 +301,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                   {chat.turns.length === 0 && !chat.busy && context && starters.length > 0 && (
                     <div className="chat-starters">{starters.map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}</div>
                   )}
-                  <AssistantHighlighter><Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await save(q, a))} onListen={canSpeak ? listenTo : undefined} speakingAt={speakingAt} /></AssistantHighlighter>
+                  <AssistantHighlighter><Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await save(q, a))} onListen={canSpeak ? listenTo : undefined} speakingAt={speakingAt} extras={extras} /></AssistantHighlighter>
                 </div>
               ) : (
                 <div className="aws-assist-body aws-history">

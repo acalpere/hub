@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api";
 import { RichText } from "./RichText";
 import { CenterSpinner } from "./LoadingSpinner";
@@ -273,8 +273,9 @@ export function MicButton({ listening, onClick }: { listening: boolean; onClick:
   );
 }
 
-export function Conversation({ turns, busy, error, onSave, onListen, speakingAt = null }: {
+export function Conversation({ turns, busy, error, onSave, onListen, speakingAt = null, extras }: {
   turns: Turn[]; busy: boolean; error: string; onSave?: (question: string, answer: string) => Promise<void>;
+  extras?: (answer: string) => ReactNode; // el que va sota cada resposta (p. ex. les figures del TFM)
   onListen?: (index: number) => void; // botó «Escolta» a cada resposta
   speakingAt?: number | null; // resposta que s'està llegint en veu alta
 }) {
@@ -302,7 +303,7 @@ export function Conversation({ turns, busy, error, onSave, onListen, speakingAt 
     <div className="concept-chat" aria-live="polite" ref={box}>
       {turns.map((t, i) => (
         <div key={i} className={t.role === "user" ? "me" : "bot-wrap"} data-last-answer={t.role === "assistant" && i === turns.length - 1 ? "" : undefined}>
-          {t.role === "user" ? <p>{t.shown ?? t.text}</p> : <div className="bot"><RichText text={t.text} /></div>}
+          {t.role === "user" ? <p>{t.shown ?? t.text}</p> : <div className="bot"><RichText text={t.text} />{extras?.(t.text)}</div>}
           {t.role === "assistant" && (onListen || (onSave && turns[i - 1]?.role === "user")) && (
             <span className="answer-tools">
               {onListen && (
@@ -326,7 +327,7 @@ export function Conversation({ turns, busy, error, onSave, onListen, speakingAt 
 }
 
 // Conversa amb el tutor dins d'una finestra o d'una pàgina: es pregunta escrivint o amb la veu.
-export function TutorChat({ placeholder = "Pregunta el que vulguis…", starters = [], ...options }: TutorOptions & { placeholder?: string; starters?: string[] }) {
+export function TutorChat({ placeholder = "Pregunta el que vulguis…", starters = [], extras, ...options }: TutorOptions & { placeholder?: string; starters?: string[]; extras?: (answer: string) => ReactNode }) {
   const chat = useTutor(options);
   const [text, setText] = useState("");
   const voice = useDictation((said) => setText((t) => `${t} ${said}`.trim()), chat.setError);
@@ -339,7 +340,7 @@ export function TutorChat({ placeholder = "Pregunta el que vulguis…", starters
 
   return (
     <div className="chat">
-      <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} />
+      <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} extras={extras} />
       {!chat.turns.length && !chat.busy && starters.length > 0 && <div className="chat-starters">
         {starters.map((starter) => <button key={starter} type="button" onClick={() => chat.ask(starter)}>{starter}</button>)}
       </div>}

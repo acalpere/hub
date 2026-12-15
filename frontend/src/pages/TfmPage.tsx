@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "../api";
 import { RichText } from "../components/RichText";
+import { MentionedFigures, SectionFigures } from "../tfm/Figures";
 import { TfmLogo } from "../components/TfmLogo";
 import { TutorChat } from "../components/TutorChat";
 import {
@@ -124,15 +125,17 @@ export function TfmChapter() {
       <h1>{chapter.title}</h1>
       <p><Knowledge value={marks[key] ?? 0} onChange={(level) => setMark(key, level)} /></p>
       {chapter.text && <RichText text={chapter.text} />}
+      <SectionFigures section={chapter.slug} />
       {sections.map((section) => (
         <article key={section.slug} id={section.slug} className="tfm-section">
           <h2>{section.title}</h2>
           <RichText text={section.text} />
+          <SectionFigures section={section.slug} />
         </article>
       ))}
       <div className="tfm-tutor-block">
         <h2>Assaja aquest capítol</h2>
-        <TutorChat mode="tfm" service={chapter.title} concept={[chapter.text, ...sections.map((section) => `${section.title}: ${section.text}`)].join("\n\n").slice(0, 900)} placeholder="Pregunta sobre aquest capítol…" />
+        <TutorChat mode="tfm" extras={(answer) => <MentionedFigures text={answer} />} service={chapter.title} concept={[chapter.text, ...sections.map((section) => `${section.title}: ${section.text}`)].join("\n\n").slice(0, 900)} placeholder="Pregunta sobre aquest capítol…" />
       </div>
     </section>
   );

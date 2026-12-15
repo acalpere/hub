@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import urllib.error
@@ -66,16 +67,32 @@ class AnthropicTutor:
         question: str,
         history: list[tuple[str, str]],
         max_tokens: int = 900,
+        images: list[bytes] | None = None,
     ) -> str:
+        messages: list[dict] = [
+            {"role": r, "content": t}
+            for r, t in build_messages(service, concept, question, history)
+        ]
+        if images:  # les figures van amb l'última pregunta, abans del text
+            pictures = [
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/png",
+                        "data": base64.b64encode(image).decode(),
+                    },
+                }
+                for image in images
+            ]
+            last = messages[-1]
+            last["content"] = [*pictures, {"type": "text", "text": last["content"]}]
         body = {
             "model": self._model,
             "max_tokens": max_tokens,
             "temperature": 0.3,
             "system": SYSTEM,
-            "messages": [
-                {"role": r, "content": t}
-                for r, t in build_messages(service, concept, question, history)
-            ],
+            "messages": messages,
         }
         req = urllib.request.Request(
             self.URL,
@@ -115,11 +132,15 @@ class BedrockTutor:
         question: str,
         history: list[tuple[str, str]],
         max_tokens: int = 900,
+        images: list[bytes] | None = None,
     ) -> str:
         messages = [
             {"role": r, "content": [{"text": t}]}
             for r, t in build_messages(service, concept, question, history)
         ]
+        if images:  # les figures van amb l'última pregunta, abans del text
+            pictures = [{"image": {"format": "png", "source": {"bytes": i}}} for i in images]
+            messages[-1]["content"] = [*pictures, *messages[-1]["content"]]
         try:
             out = self._bedrock().converse(
                 modelId=self._model,

@@ -2086,3 +2086,10 @@ button.listen-answer.on { color: #d93025; }
 .voice-meter.inline .voice-bars { gap: 3px; height: 1.5rem; }
 .voice-meter.inline .voice-bars span { width: 2px; background: currentColor; color: var(--wine); }
 :root[data-theme="dark"] .voice-meter.inline .voice-bars span { color: #e7c48b; }
+
+/* Figures de la memòria del TFM: a les respostes de l'assistent i als capítols. */
+.tfm-figs { display: grid; gap: 0.9rem; margin: 0.9rem 0 0.4rem; }
+.tfm-fig { margin: 0; padding: 0.6rem; border: 1px solid var(--rule); background: #fff; }
+.tfm-fig img { display: block; width: 100%; height: auto; }
+.tfm-fig a { display: block; cursor: zoom-in; }
+.tfm-fig figcaption { margin-top: 0.45rem; color: #4a403a; font: 0.82rem/1.4 var(--sans); }

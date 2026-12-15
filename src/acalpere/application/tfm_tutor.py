@@ -39,6 +39,14 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", plain.lower()).strip()
 
 
+FIGURE_REF = re.compile(r"\b(?:figura|figure|fig\.?|grafica|grafic|imatge|diagrama)\s*(\d+\.\d+)")
+VISUAL = re.compile(
+    r"\b(?:figura|figure|grafica|grafic|grafiques|grafics|imatge|diagrama|matriu|matrius|corba|"
+    r"veient|mira|mirant|dibuix|barres|punts|eix|eixos|llegenda)\b"
+)
+MAX_FIGURES = 3
+
+
 class TfmKnowledge:
     def __init__(self, data: dict | None = None):
         if data is None:
@@ -46,6 +54,43 @@ class TfmKnowledge:
             data = json.loads(path.read_text(encoding="utf-8"))
         self.data = data
         self.sections = list(data.get("sections", []))
+        self.figures = {str(f["id"]): f for f in data.get("figures", [])}
+
+    def figure_list(self) -> str:
+        """Les figures de la memòria (número i peu), perquè el tutor les pugui citar."""
+        return "\n".join(str(f["caption"]) for f in self.figures.values())
+
+    def figures_for(self, question: str, previous: str = "") -> list[str]:
+        """Figures que el tutor ha de veure: les que la pregunta anomena o, si parla d'una gràfica
+        sense número, les de la resposta anterior i la que s'hi assembla més pel peu."""
+        text = re.sub(r"(\d) (\d)", r"\1.\2", _norm(question))  # «5 3» → «5.3» (la puntuació cau)
+        ids = [i for i in FIGURE_REF.findall(text) if i in self.figures]
+        if not ids and VISUAL.search(_norm(question)):
+            before = re.findall(r"Figura\s+(\d+\.\d+)", previous)
+            ids = [i for i in before if i in self.figures]
+            words = {w for w in _norm(question).split() if len(w) > 3 and w not in STOPWORDS}
+            scored = sorted(
+                (
+                    (sum(w in _norm(str(f["caption"])) for w in words), i)
+                    for i, f in self.figures.items()
+                ),
+                reverse=True,
+            )
+            ids += [i for score, i in scored[:2] if score >= 2]
+        unique: list[str] = []
+        for i in ids:
+            if i not in unique:
+                unique.append(i)
+        return unique[:MAX_FIGURES]
+
+    def figure_png(self, figure_id: str) -> bytes | None:
+        figure = self.figures.get(figure_id)
+        if not figure:
+            return None
+        try:
+            return files("acalpere.tfm").joinpath("figures", str(figure["file"])).read_bytes()
+        except (FileNotFoundError, OSError):
+            return None
 
     def context(self, query: str, limit: int = 7, max_chars: int = 15000) -> str:
         """Fragments amb més solapament lèxic; el resum sempre hi és per donar context global."""
@@ -109,9 +154,27 @@ class TfmTutorService:
             "dades contradictòries, assenyala-ho. Distingeix FET/EN CURS/PENDENT i "
             "IMPLEMENTAT/PROPOSAT/EXPERIMENTAL quan sigui rellevant.\n\n" + context
         )
+        figures = self._knowledge.figure_list()
+        if figures:
+            instruction += (
+                "\n\nFIGURES DE LA MEMÒRIA (quan en parlis, anomena-les exactament «Figura N.M»: "
+                "la conversa les mostra a sota de la teva resposta):\n" + figures
+            )
         if level:
             question += f"\n\nRespon a nivell {LEVELS[level]}."
         turns = [(r, t.strip()) for r, t in history if r in ("user", "assistant") and t.strip()]
+        previous = next((t for r, t in reversed(turns) if r == "assistant"), "")
+        seen = self._knowledge.figures_for(question, previous)
+        images = [png for png in (self._knowledge.figure_png(i) for i in seen) if png]
+        if images:
+            names = ", ".join(f"Figura {i}" for i in seen)
+            question += (
+                f"\n\n(Tens adjuntes les imatges de: {names}. Mira-les i comenta-les pel que s'hi "
+                "veu, no només pel peu.)"
+            )
+            return self._tutor.answer(
+                "TFM Arseligendi", instruction, question, turns[-MAX_TURNS:], images=images
+            )
         return self._tutor.answer(
             "TFM Arseligendi", instruction, question, turns[-MAX_TURNS:]
         )

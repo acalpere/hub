@@ -1007,3 +1007,28 @@ def test_speech_reads_text_with_the_catalan_voice(admin, client, container):
 
 def test_speech_is_closed_to_non_admins(germa, client):
     assert client.post("/api/v1/speech", json={"text": "Hola"}).status_code == 403
+
+
+def test_tfm_tutor_sees_the_figure_it_is_asked_about(admin, client, container):
+    class SeeingTutor:
+        def __init__(self):
+            self.images: list[bytes] = []
+            self.prompts: list[str] = []
+
+        def answer(self, service, concept, question, history, max_tokens=900, images=None):
+            self.images = images or []
+            self.prompts.append(concept)
+            return "A la Figura 5.3 es veu que M3 guanya."
+
+    tutor = SeeingTutor()
+    container.tfm_tutor._tutor = tutor
+    r = client.post("/api/v1/tfm/tutor", json={"question": "Comenta'm la figura 5.3", "history": []})
+    assert r.status_code == 200
+    assert len(tutor.images) == 1 and tutor.images[0][:4] == b"\x89PNG"
+    assert "Figura 5.3:" in tutor.prompts[-1]  # el tutor coneix la llista de figures
+    history = [{"role": "assistant", "text": "Mira la Figura 5.8."}]
+    body = {"question": "Què es veu a la gràfica?", "history": history}
+    client.post("/api/v1/tfm/tutor", json=body)
+    assert len(tutor.images) >= 1
+    client.post("/api/v1/tfm/tutor", json={"question": "Què és el F1 macro?", "history": []})
+    assert tutor.images == []

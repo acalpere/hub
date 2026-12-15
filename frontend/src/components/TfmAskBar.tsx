@@ -3,6 +3,7 @@ import { api } from "../api";
 import { architectureBySlug, conceptBySlug, sectionBySlug } from "../tfm/content";
 import { StudyAssistant } from "./StudyAssistant";
 import { TfmLogo } from "./TfmLogo";
+import { MentionedFigures } from "../tfm/Figures";
 
 function titleFor(section: string, slug?: string) {
   if (section === "capitols") return slug ? sectionBySlug(slug)?.title : "Capítols";
@@ -45,7 +46,8 @@ export function TfmLayout() {
       <TfmCrumbs />
       <Outlet />
       <StudyAssistant mode="tfm" storageKey="tfm-session" label="Assistent del TFM" logo={<TfmLogo />} drawer="/tfm/calaix"
-        save={(q, a) => api.saveTfmAnswer(q, a)} placeholder="Què vols entendre o assajar?" hint="Pregunta qualsevol detall de la memòria, de P1/P2 o de l'arquitectura AWS." />
+        save={(q, a) => api.saveTfmAnswer(q, a)} placeholder="Què vols entendre o assajar?" hint="Pregunta qualsevol detall de la memòria, de P1/P2 o de l'arquitectura AWS. Si vols que et comenti una gràfica, digues-ne el número (p. ex. «comenta'm la figura 5.3»)."
+        extras={(answer) => <MentionedFigures text={answer} />} />
     </div>
   );
 }

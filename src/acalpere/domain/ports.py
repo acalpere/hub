@@ -239,6 +239,7 @@ class Tutor(Protocol):
         question: str,
         history: list[tuple[str, str]],
         max_tokens: int = 900,
+        images: list[bytes] | None = None,  # PNG que el model ha de «veure» amb la pregunta
     ) -> str: ...
 
 
