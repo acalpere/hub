@@ -26,6 +26,7 @@ const ICONS = {
   architecture: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
   quiz: "M12 3a9 9 0 100 18 9 9 0 000-18zM9.6 9.6a2.4 2.4 0 114.2 1.6c-.8.8-1.8 1.2-1.8 2.4M12 17v.01",
   drawer: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
+  review: "M3 5h8v14H3zM13 5h8v14h-8zM15 9h4M15 12h4M5 9h4M5 12h4M5 15h3",
 };
 
 function HomeTile({ to, icon, title, text, count }: { to: string; icon: keyof typeof ICONS; title: string; text: string; count?: number }) {
@@ -80,6 +81,7 @@ export function TfmHome() {
         <HomeTile to="/tfm/arquitectura" icon="architecture" title="Arquitectura" text="Flux experimental i plataforma AWS" count={ARCHITECTURES.length} />
         <HomeTile to="/tfm/quiz" icon="quiz" title="Quiz" text="Preguntes noves per preparar la defensa" />
         <HomeTile to="/tfm/calaix" icon="drawer" title="Calaix de sastre" text="Les respostes del tutor que has desat" />
+        <HomeTile to="/tfm/repas" icon="review" title="Repàs general" text="Tota la memòria i l'assistent al costat: selecciona i pregunta" />
       </nav>
     </section>
   );

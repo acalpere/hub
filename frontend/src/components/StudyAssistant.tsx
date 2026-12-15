@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { canSpeak, speak, unlockSpeech } from "./speech";
 import { Conversation, MicButton, VoiceMeter, useDictation, useTutor, type Turn } from "./TutorChat";
 import { AssistantHighlighter, HighlightsButton } from "../highlights";
+import { CLIP_EVENT, FIGURE_MIME, MAX_CLIP, short, withClips, type Clip, type ClipThen } from "../tfm/clips";
 
 // Parelles pregunta → resposta d'una conversa (les que ja tenen resposta).
 function pairs(turns: Turn[]): { q: string; a: string }[] {
@@ -38,6 +39,8 @@ export interface StudyAssistantProps {
   context?: { service: string; concept: string; label: string } | null;
   starters?: string[];
   extras?: (answer: string) => ReactNode; // sota cada resposta (el TFM hi posa les figures que anomena)
+  // Dins de la pàgina (Repàs general) en lloc d'un pop-up: sempre obert, i accepta trossos de la memòria.
+  inline?: boolean;
 }
 
 /**
@@ -45,11 +48,15 @@ export interface StudyAssistantProps {
  * amb el camp per preguntar, la conversa, l'historial de la sessió i l'accés al calaix de sastre. És el mateix
  * component a totes les seccions perquè la mida, la posició i el comportament siguin idèntics.
  */
-export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, placeholder, hint, fabClassName = "", context = null, starters = [], extras }: StudyAssistantProps) {
+export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, placeholder, hint, fabClassName = "", context = null, starters = [], extras, inline = false }: StudyAssistantProps) {
   const chat = useTutor({ mode, storageKey, service: context?.service ?? "", concept: context?.concept ?? "" });
   const [text, setText] = useState("");
   const [interim, setInterim] = useState("");
-  const [open, setOpen] = useState(false);
+  const [opened, setOpen] = useState(false);
+  const open = inline || opened;
+  // Trossos de la memòria adjunts a la propera pregunta (només al Repàs general).
+  const [clips, setClips] = useState<Clip[]>([]);
+  const [dropping, setDropping] = useState(false);
   const [tab, setTab] = useState<"chat" | "history">("chat");
   const field = useRef<HTMLTextAreaElement>(null);
   // Mode conversa: parles, quan fas una pausa s'envia sol, la resposta es llegeix en veu alta i torna a escoltar.
@@ -84,7 +91,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
   }, [shown, open, tab]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", onKey);
     const before = document.body.style.overflow;
@@ -111,8 +118,15 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     return n >= 2 && n <= 120 ? n : 0;
   }
 
-  function ask(question: string, opts: { listen?: boolean; shown?: string } = {}) {
-    if (!question.trim() || chat.busy) return;
+  function ask(question: string, opts: { listen?: boolean; shown?: string; with?: Clip[] } = {}) {
+    const attached = opts.with ?? clips;
+    if ((!question.trim() && !attached.length) || chat.busy) return;
+    if (attached.length) {
+      const composed = withClips(question, attached);
+      question = composed.sent;
+      opts = { ...opts, shown: composed.shown };
+      setClips([]);
+    }
     window.clearTimeout(pause.current);
     pending.current = "";
     if (voice.listening) voice.stop();
@@ -228,8 +242,34 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     unlockSpeech();
     setTalk(true);
     talkRef.current = true;
-    if (shown.trim()) { ask(shown); return; }
+    if (shown.trim() || clips.length) { ask(shown); return; }
     if (!voice.listening) voice.toggle();
+  }
+
+  // Un tros de la memòria arriba al xat (botó o arrossegat). Amb `then`, es pregunta de seguida en text o en veu.
+  function attach(clip: Clip, then?: ClipThen) {
+    if (clip.kind === "text" && !clip.text.trim()) return;
+    const next = [...clips.filter((c) => JSON.stringify(c) !== JSON.stringify(clip)), clip].slice(-3);
+    if (!then) { setClips(next); field.current?.focus(); return; }
+    if (then === "voice") { unlockSpeech(); ask(shown, { listen: true, with: next }); }
+    else ask(shown, { with: next });
+  }
+  const attachRef = useRef(attach);
+  attachRef.current = attach;
+  useEffect(() => {
+    if (!inline) return;
+    const on = (e: Event) => { const d = (e as CustomEvent<{ clip: Clip; then?: ClipThen }>).detail; attachRef.current(d.clip, d.then); };
+    window.addEventListener(CLIP_EVENT, on);
+    return () => window.removeEventListener(CLIP_EVENT, on);
+  }, [inline]);
+  function onDrop(e: React.DragEvent) {
+    if (!inline) return;
+    e.preventDefault();
+    setDropping(false);
+    const figure = e.dataTransfer.getData(FIGURE_MIME);
+    if (figure) { try { attach(JSON.parse(figure) as Clip); } catch { /* format desconegut */ } return; }
+    const dropped = e.dataTransfer.getData("text/plain").trim();
+    if (dropped) attach({ kind: "text", text: dropped.slice(0, MAX_CLIP) });
   }
   useEffect(() => { if (!open) { long.current = null; stopSpeaking(); if (talk) toggleTalk(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => silence.current(), []);
@@ -274,19 +314,11 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     };
   }, [open]);
 
-  return (
-    <>
-      <FloatingDock>
-        <HighlightsButton />
-        <button type="button" className={`aws-fab ${fabClassName}`.trim()} aria-label={label} onClick={() => setOpen(true)}>?</button>
-      </FloatingDock>
-      {open &&
-        createPortal(
-          <div className="dlg-backdrop" style={vv ? { top: vv.top, height: vv.height, bottom: "auto" } : undefined} onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-            <div className="dlg aws-assist" role="dialog" aria-modal="true" aria-label={label}>
+  const panel = (
+            <div className={`dlg aws-assist${inline ? " inline" : ""}`} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-label={label}>
               <div className="concept-head">
                 {logo}
-                <button type="button" className="concept-x" aria-label="Tanca" onClick={() => setOpen(false)}>×</button>
+                {!inline && <button type="button" className="concept-x" aria-label="Tanca" onClick={() => setOpen(false)}>×</button>}
               </div>
               <div className="aws-tabs">
                 <button type="button" className="link" aria-pressed={tab === "chat"} onClick={() => setTab("chat")}>Conversa</button>
@@ -328,8 +360,19 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                 <button type="button" className="link" onClick={() => setChoosing(false)}>Cancel·la</button>
               </div>}
               {/* Com el xat de Claude: el quadre a dalt i, a sota, el micròfon (dicta al quadre), la conversa en veu, el «10» i enviar. */}
-              <form className="aws-ask chat-box" onSubmit={send}>
-                <textarea ref={field} autoFocus rows={1} value={shown} onChange={(e) => { setInterim(""); setText(e.target.value); }} onKeyDown={onKey} placeholder={voice.listening ? "T'escolto…" : placeholder} aria-label="Pregunta" maxLength={600} enterKeyHint="send" />
+              <form className={`aws-ask chat-box${dropping ? " dropping" : ""}`} onSubmit={send}
+                onDragOver={inline ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setDropping(true); } : undefined}
+                onDragLeave={inline ? () => setDropping(false) : undefined} onDrop={inline ? onDrop : undefined}>
+                {clips.length > 0 && <div className="chat-clips">
+                  {clips.map((clip, i) => (
+                    <span key={i} className="chat-clip">
+                      {clip.kind === "figure" ? <><img src={`/tfm/figures/${clip.file}`} alt="" /><span>Figura {clip.id}</span></> : <span>«{short(clip.text, 110)}»</span>}
+                      <button type="button" aria-label="Treu-lo" title="Treu-lo" onClick={() => setClips((c) => c.filter((_, j) => j !== i))}>×</button>
+                    </span>
+                  ))}
+                </div>}
+                {inline && dropping && <p className="chat-drop-hint">Deixa-ho anar aquí</p>}
+                <textarea ref={field} autoFocus={!inline} rows={1} value={shown} onChange={(e) => { setInterim(""); setText(e.target.value); }} onKeyDown={onKey} placeholder={voice.listening ? "T'escolto…" : clips.length ? "Què vols saber d'això? (o envia per «explica'm-ho»)" : placeholder} aria-label="Pregunta" maxLength={600} enterKeyHint="send" />
                 <div className="chat-box-tools">
                   {voice.supported && !talk && <MicButton listening={voice.listening} onClick={voice.toggle} />}
                   {voice.supported && canSpeak && (
@@ -340,12 +383,24 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                   )}
                   <button type="button" className={`ten-btn${choosing ? " on" : ""}`} aria-label="Els 10 conceptes clau" title={tenTopic ? `Els 10 conceptes clau de ${tenTopic}` : "Els 10 conceptes clau (escriu de què al quadre)"} disabled={chat.busy} onClick={() => setChoosing((c) => !c)}>10</button>
                   <span className="chat-box-fill">{voice.listening && <VoiceMeter inline />}</span>
-                  <button type="submit" className="send-btn" aria-label="Envia" title="Envia" disabled={chat.busy || !shown.trim()}>
+                  <button type="submit" className="send-btn" aria-label="Envia" title="Envia" disabled={chat.busy || (!shown.trim() && !clips.length)}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
                   </button>
                 </div>
               </form>
             </div>
+  );
+  if (inline) return panel;
+  return (
+    <>
+      <FloatingDock>
+        <HighlightsButton />
+        <button type="button" className={`aws-fab ${fabClassName}`.trim()} aria-label={label} onClick={() => setOpen(true)}>?</button>
+      </FloatingDock>
+      {open &&
+        createPortal(
+          <div className="dlg-backdrop" style={vv ? { top: vv.top, height: vv.height, bottom: "auto" } : undefined} onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+            {panel}
           </div>,
           document.body,
         )}
@@ -365,7 +420,26 @@ function FloatingDock({ children }: { children: ReactNode }) {
   const dock = useRef<HTMLDivElement>(null);
   // On l'arrossegues no es recorda: en tornar a obrir la web, torna al seu lloc (a baix a la dreta).
   const [saved, setSaved] = useState<{ x: number; y: number } | null>(null);
-  const [home, setHome] = useState<{ x: number; y: number } | null>(null);
+  // Lloc per defecte, mesurat des de la dreta i des de baix: així queda sempre enganxat a baix de la pantalla.
+  const [home, setHome] = useState<{ right: number } | null>(null);
+  // Quan el peu de la web entra a la pantalla, el botó puja i queda just a sobre de la seva línia.
+  const [lift, setLift] = useState(16);
+  useEffect(() => {
+    function onScroll() {
+      const foot = document.querySelector(".foot")?.getBoundingClientRect();
+      const vh = window.innerHeight;
+      setLift(foot && foot.top < vh ? Math.max(16, vh - foot.top + 12) : 16);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    const ro = new ResizeObserver(onScroll);
+    ro.observe(document.body);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); ro.disconnect(); };
+  }, []);
+  const { pathname } = useLocation();
+  // En canviar de pàgina torna a baix: si l'has mogut per veure alguna cosa, no es queda a mitja pantalla.
+  useEffect(() => { setSaved(null); }, [pathname]);
   const [, setTick] = useState(0);
   const drag = useRef<{ id: number; dx: number; dy: number; x0: number; y0: number; moved: boolean } | null>(null);
   const swallow = useRef(false);
@@ -374,11 +448,9 @@ function FloatingDock({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     function place() {
       const a = (document.querySelector(".top") ?? anchor.current)?.getBoundingClientRect();
-      const d = dock.current?.getBoundingClientRect();
-      if (!a || !d) return;
+      if (!a) return;
       const vw = document.documentElement.clientWidth;
-      const vh = window.visualViewport?.height ?? window.innerHeight;
-      setHome({ x: Math.min(a.right, vw - EDGE) - d.width, y: vh - d.height - 16 });
+      setHome({ right: Math.max(EDGE, vw - a.right) });
       setTick((t) => t + 1); // torna a encaixar la posició desada si la pantalla ha canviat
     }
     place();
@@ -426,11 +498,10 @@ function FloatingDock({ children }: { children: ReactNode }) {
     window.addEventListener("pointercancel", up);
   }
 
-  const at = saved ? clamp(saved) : home;
   return <>
     <div ref={anchor} className="aws-fab-dock" aria-hidden="true" />
     {createPortal(
-      <div ref={dock} className="study-dock" style={at ? { left: at.x, top: at.y } : { right: 16, bottom: 16 }}
+      <div ref={dock} className="study-dock" style={saved ? { left: clamp(saved).x, top: clamp(saved).y } : { right: home?.right ?? 16, bottom: lift }}
         onPointerDown={onPointerDown}
         onClickCapture={(event) => { if (swallow.current) { event.stopPropagation(); event.preventDefault(); swallow.current = false; } }}
         title="Arrossega'l on vulguis">

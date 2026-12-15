@@ -11,6 +11,7 @@ function titleFor(section: string, slug?: string) {
   if (section === "arquitectura") return slug ? architectureBySlug(slug)?.name : "Arquitectura";
   if (section === "quiz") return "Quiz";
   if (section === "calaix") return "Calaix de sastre";
+  if (section === "repas") return "Repàs general";
   return undefined;
 }
 
@@ -41,13 +42,15 @@ function TfmCrumbs() {
 }
 
 export function TfmLayout() {
+  const { pathname } = useLocation();
+  const review = pathname.startsWith("/tfm/repas"); // el Repàs general ja té l'assistent al costat
   return (
-    <div className="aws-shell tfm-shell">
+    <div className={`aws-shell tfm-shell${review ? " tfm-shell-review" : ""}`}>
       <TfmCrumbs />
       <Outlet />
-      <StudyAssistant mode="tfm" storageKey="tfm-session" label="Assistent del TFM" logo={<TfmLogo />} drawer="/tfm/calaix"
+      {!review && <StudyAssistant mode="tfm" storageKey="tfm-session" label="Assistent del TFM" logo={<TfmLogo />} drawer="/tfm/calaix"
         save={(q, a) => api.saveTfmAnswer(q, a)} placeholder="Què vols entendre o assajar?" hint="Pregunta qualsevol detall de la memòria, de P1/P2 o de l'arquitectura AWS. Si vols que et comenti una gràfica, digues-ne el número (p. ex. «comenta'm la figura 5.3»)."
-        extras={(answer) => <MentionedFigures text={answer} />} />
+        extras={(answer) => <MentionedFigures text={answer} />} />}
     </div>
   );
 }

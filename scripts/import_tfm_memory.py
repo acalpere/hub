@@ -41,6 +41,7 @@ def clean_inline(text: str) -> str:
     text = re.sub(r"!\[[^]]*]\([^)]*\)", "", text)
     text = re.sub(r"\[([^]]+)]\(([^)]+)\)", r"\1 (\2)", text)
     text = text.replace(" ", " ")
+    text = re.sub(r"\\([][])", r"\1", text)  # pandoc escapa els claudàtors: \[−0,137, −0,048\]
     return re.sub(r"[ \t]+", " ", text).strip()
 
 

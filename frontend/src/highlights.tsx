@@ -8,15 +8,20 @@ import { HighlightZone } from "./components/TextHighlighter";
  * Subratllats a qualsevol pàgina del hub. Es desen al servidor (i en una còpia local per veure'ls a l'instant) i
  * es queden fins que l'usuari els treu. `topic` és el camí de la pàgina, p. ex. /aws/serveis/ec2.
  */
+type SelectionActions = ((selected: string, done: () => void) => ReactNode) | null;
+
 interface Store {
   items: GciHighlight[];
   loaded: boolean;
   add: (page: string, text: string, part: number) => Promise<void>;
   remove: (id: number) => Promise<void>;
+  // Botons de més a la barra de selecció de la pàgina (els posa el Repàs general del TFM).
+  actions: SelectionActions;
+  setActions: (actions: SelectionActions) => void;
 }
 
 const CACHE = "highlights-cache-v1";
-const Ctx = createContext<Store>({ items: [], loaded: false, add: async () => undefined, remove: async () => undefined });
+const Ctx = createContext<Store>({ items: [], loaded: false, add: async () => undefined, remove: async () => undefined, actions: null, setActions: () => undefined });
 
 function cached(): GciHighlight[] {
   try { return JSON.parse(localStorage.getItem(CACHE) || "[]"); } catch { return []; }
@@ -38,7 +43,9 @@ export function HighlightsProvider({ active, children }: { active: boolean; chil
     setItems((current) => current.filter((item) => item.id !== id));
     await api.deleteHighlight(id).catch(() => undefined);
   }, []);
-  const value = useMemo(() => ({ items, loaded, add, remove }), [items, loaded, add, remove]);
+  const [actions, setActionsState] = useState<SelectionActions>(null);
+  const setActions = useCallback((next: SelectionActions) => setActionsState(() => next), []);
+  const value = useMemo(() => ({ items, loaded, add, remove, actions, setActions }), [items, loaded, add, remove, actions, setActions]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -67,7 +74,7 @@ export function PageHighlighter({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const store = useHighlightStore();
   const mine = useMemo(() => store.items.filter((item) => item.topic === pathname), [store.items, pathname]);
-  return <HighlightZone items={mine} onAdd={(text, part) => store.add(pathname, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
+  return <HighlightZone items={mine} actions={store.actions} onAdd={(text, part) => store.add(pathname, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
 }
 
 // Nom llegible de la pàgina on és el subratllat, a partir del camí (p. ex. /gci/temari/xarxes → «GSI · Temari · Xarxes»).

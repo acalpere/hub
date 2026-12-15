@@ -28,6 +28,8 @@ export function MentionedFigures({ text }: { text: string }) {
   return <div className="tfm-figs">{ids.slice(0, 4).map((id) => <Figure key={id} figure={byId.get(id)!} />)}</div>;
 }
 
+export const figuresOf = (section: string) => FIGURES.filter((figure) => figure.section === section);
+
 /** Les figures d'un apartat de la memòria (a les pàgines de capítols). */
 export function SectionFigures({ section }: { section: string }) {
   const list = FIGURES.filter((figure) => figure.section === section);

@@ -21,8 +21,9 @@ interface Painted extends Span { id: number; range: Range }
 // Tot el text de la zona sense espais, amb la posició de cada lletra: així una frase es troba encara que travessi
 // negretes, enllaços o salts de línia. `gap` diu si abans de la lletra hi havia un espai (per refer el text llegible).
 function flatten(root: HTMLElement): Flat {
+  // El text d'una altra zona de subratllat que hi hagi a dins (l'assistent del Repàs general) és d'aquella zona.
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement?.closest("button, script, style, [data-no-hl]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    acceptNode: (n) => (n.parentElement?.closest("button, script, style, [data-no-hl]") || n.parentElement?.closest(".hl-zone") !== root ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   let text = "";
   const map: Flat["map"] = [];
@@ -97,12 +98,15 @@ function readable(flat: Flat, span: Span): string {
 const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
 
 // `name`: cada zona pinta amb el seu nom de ressaltat (la de l'assistent no esborra la de la pàgina, i al revés).
-export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME }: {
+// `actions`: botons de més a la barra de la selecció (el Repàs general hi posa «Explica-m'ho»); reben tot el
+// text seleccionat i una funció per tancar la barra.
+export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME, actions }: {
   items: GciHighlight[];
   onAdd: (text: string, part: number) => Promise<void>;
   onRemove: (id: number) => void;
   children: ReactNode;
   name?: string;
+  actions?: ((selected: string, done: () => void) => ReactNode) | null;
 }) {
   const zone = useRef<HTMLDivElement>(null);
   const painted = useRef<Painted[]>([]);
@@ -140,7 +144,7 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
       const el = node && (node.nodeType === 1 ? (node as Element) : node.parentElement);
       const editable = el?.closest("input, textarea, [contenteditable=''], [contenteditable='true'], [data-no-hl]");
       const root = zone.current;
-      const inside = root && node && !editable && root.contains(node);
+      const inside = root && node && !editable && root.contains(node) && el?.closest(".hl-zone") === root;
       window.clearTimeout(hide.current);
       if (sel && !sel.isCollapsed && sel.rangeCount && inside) {
         const flat = flatten(root);
@@ -192,6 +196,12 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
     }
   }
 
+  // Tot el que hi ha seleccionat (sense el límit del subratllat), per enviar-ho a l'assistent.
+  function selectedText() {
+    const sel = window.getSelection()?.toString().trim();
+    return sel || keep.current?.text || pending?.text || "";
+  }
+
   function dismiss() {
     window.getSelection()?.removeAllRanges();
     keep.current = null;
@@ -207,9 +217,11 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
         <span className="gci-hl-note"><span className="gci-hl-swatch" aria-hidden="true" /> Això ja està subratllat.</span>
         <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => { onRemove(pending.already!); dismiss(); }}>Treu-lo</button>
         <button type="button" className="ghost" onPointerDown={(event) => event.preventDefault()} onClick={dismiss}>D'acord</button>
+        {actions?.(selectedText(), dismiss)}
       </div>
       : <div className="gci-hl-bar" role="toolbar" aria-label="Subratllador">
         <button type="button" disabled={busy} onPointerDown={(event) => event.preventDefault()} onClick={() => void add()}><span className="gci-hl-swatch" aria-hidden="true" /> Subratlla</button>
+        {actions?.(selectedText(), dismiss)}
         {error && <span className="gci-hl-note error">{error}</span>}
       </div>);
   return <div ref={zone} className="hl-zone" onClick={onClick}>

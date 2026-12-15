@@ -24,7 +24,7 @@ class AskIn(BaseModel):
     topic: str = Field(default="", max_length=160)
     concept: str = Field(default="", max_length=1000)
     level: str = Field(default="", max_length=20)
-    question: str = Field(default="", max_length=2000)
+    question: str = Field(default="", max_length=6000)
     history: list[Turn] = Field(default_factory=list, max_length=40)
 
 

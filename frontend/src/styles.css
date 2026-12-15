@@ -2093,3 +2093,41 @@ button.listen-answer.on { color: #d93025; }
 .tfm-fig img { display: block; width: 100%; height: auto; }
 .tfm-fig a { display: block; cursor: zoom-in; }
 .tfm-fig figcaption { margin-top: 0.45rem; color: #4a403a; font: 0.82rem/1.4 var(--sans); }
+
+/* Repàs general del TFM: la memòria a l'esquerra i l'assistent a la dreta (al mòbil, dues pestanyes). */
+.aws-shell > .aws.tfm-review { --rv-w: min(calc(100vw - 2rem), 1500px); max-width: none; width: var(--rv-w); margin-left: calc(50% - var(--rv-w) / 2); margin-right: 0; }
+.tfm-shell.tfm-shell-review { overflow: visible; }
+.review-bar { display: flex; align-items: center; gap: 0.9rem; margin: 0 0 0.7rem; }
+.review-bar strong { font: 600 1.15rem var(--serif, inherit); }
+.review-help { flex: 1; color: var(--muted); font: 0.85rem var(--sans); }
+.review-tabs { display: none; }
+.review-panes { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr); gap: 1.2rem; height: calc(100dvh - 16rem); min-height: 26rem; }
+.review-doc { min-height: 0; overflow-y: auto; padding: 0.2rem 1rem 3rem 0.2rem; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.review-doc h2 { margin-top: 1.6rem; }
+.review-doc h3 { margin: 1.2rem 0 0.4rem; }
+.review-chat { min-height: 0; display: flex; }
+.dlg.aws-assist.inline { width: 100%; height: 100%; max-height: none; animation: none; box-shadow: none; }
+.review-fig img { cursor: grab; }
+.review-fig-acts { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.review-fig-acts button { padding: 0.3rem 0.7rem; border: 1px solid #c9b8a6; background: #f7f1ea; color: #3b2f27; font: 600 0.8rem var(--sans); }
+.gci-hl-bar .review-act { color: var(--fg); border: 1px solid var(--g-line); }
+.chat-clips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chat-clip { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; padding: 0.3rem 0.4rem 0.3rem 0.55rem; border: 1px solid var(--rule); background: color-mix(in srgb, var(--wine) 7%, var(--card)); font: 0.8rem/1.3 var(--sans); }
+.chat-clip img { width: 2.6rem; height: 1.8rem; object-fit: cover; background: #fff; }
+.chat-clip > span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.chat-clip button { flex: none; width: 1.4rem; height: 1.4rem; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 1rem; }
+.aws-ask.chat-box.dropping { border-style: dashed; border-color: var(--wine); }
+.chat-drop-hint { margin: 0; color: var(--wine); font: 600 0.85rem var(--sans); }
+@media (max-width: 900px) {
+  .aws-shell > .aws.tfm-review { --rv-w: calc(100vw - 1rem); }
+  .review-help { display: none; }
+  .review-tabs { display: inline-flex; flex: 1; justify-content: center; gap: 0; }
+  .review-tabs button { flex: 1; max-width: 9rem; padding: 0.45rem 0.6rem; border: 1px solid var(--rule); background: transparent; color: var(--muted); font: 600 0.9rem var(--sans); }
+  .review-tabs button[aria-selected="true"] { background: var(--wine); border-color: var(--wine); color: #fff; }
+  .review-panes { grid-template-columns: 1fr; height: calc(100dvh - 16rem); min-height: 22rem; }
+  .gci-hl-bar { width: max-content; max-width: calc(100vw - 0.8rem); flex-wrap: wrap; justify-content: center; gap: 0.2rem; padding: 0.25rem; }
+  .gci-hl-bar button { padding: 0.5rem 0.5rem; font-size: 0.82rem; gap: 0.2rem; }
+  .tfm-review.show-memoria .review-chat, .tfm-review.show-xat .review-doc { display: none; }
+  .dlg.aws-assist.inline { padding: 0.8rem 0.7rem 0.6rem; }
+}
+:root[data-theme="dark"] .review-tabs button[aria-selected="true"] { background: #d9a960; border-color: #d9a960; color: #131212; }

@@ -12,6 +12,7 @@ import { AwsStudy } from "./pages/AwsStudyPage";
 import { TfmLayout } from "./components/TfmAskBar";
 import { TfmArchitecture, TfmArchitectures, TfmChapter, TfmChapters, TfmConcept, TfmConcepts, TfmHome } from "./pages/TfmPage";
 import { TfmDrawer } from "./pages/TfmDrawerPage";
+import { TfmReview } from "./pages/TfmReview";
 import { TfmStudy } from "./pages/TfmStudyPage";
 import { GciLayout } from "./components/GciAskBar";
 import { GciExams, GciHome, GciSources, GciTopic, GciTopics } from "./pages/GciPage";
@@ -79,6 +80,7 @@ export function App() {
             <Route path="arquitectura/:slug" element={<TfmArchitecture />} />
             <Route path="quiz" element={<TfmStudy />} />
             <Route path="calaix" element={<TfmDrawer />} />
+            <Route path="repas" element={<TfmReview />} />
           </Route>
           <Route path="gci" element={<GciLayout />}>
             <Route index element={<GciHome />} />
