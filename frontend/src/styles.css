@@ -2076,7 +2076,13 @@ button.listen-answer.on { color: #d93025; }
 .aws-ask.chat-box textarea, :root[data-theme="dark"] .aws-ask.chat-box textarea { flex: none; width: 100%; padding: 0.3rem 0.1rem; border: 0; background: transparent; box-shadow: none; }
 .aws-ask.chat-box textarea:focus, :root[data-theme="dark"] .aws-ask.chat-box textarea:focus { border: 0; }
 .chat-box-tools { display: flex; align-items: center; gap: 0.45rem; }
-.aws-ask .chat-box-tools .send-btn { margin-left: auto; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 0; border-radius: 50%; background: var(--wine); color: #fff; }
+.aws-ask .chat-box-tools .send-btn { flex: none; margin-left: 0; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 0; border-radius: 50%; background: var(--wine); color: #fff; }
 .aws-ask .chat-box-tools .send-btn svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .aws-ask .chat-box-tools .send-btn:disabled { opacity: 0.35; }
 :root[data-theme="dark"] .aws-ask .chat-box-tools .send-btn { background: #d9a960; color: #131212; }
+.chat-box-fill { flex: 1 1 0; width: 0; min-width: 0; display: flex; justify-content: flex-end; overflow: hidden; }
+/* Barres de veu dins del quadre, com a Claude: punts quan calles, barres que pugen quan parles. */
+.voice-meter.inline { display: inline-flex; max-width: 100%; overflow: hidden; margin: 0; padding: 0 0.3rem; background: none; }
+.voice-meter.inline .voice-bars { gap: 3px; height: 1.5rem; }
+.voice-meter.inline .voice-bars span { width: 2px; background: currentColor; color: var(--wine); }
+:root[data-theme="dark"] .voice-meter.inline .voice-bars span { color: #e7c48b; }

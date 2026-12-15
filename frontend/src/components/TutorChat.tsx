@@ -188,7 +188,9 @@ export function useDictation(onText: (said: string) => void, onError: (msg: stri
 }
 
 /** Equalitzador mentre es grava: barres que es mouen amb el volum real del micròfon (o animades, si no es pot llegir). */
-export function VoiceMeter() {
+// `inline`: només les barres (moltes i primes), per posar dins del quadre de preguntar com fa Claude.
+export function VoiceMeter({ inline = false }: { inline?: boolean } = {}) {
+  const count = inline ? 22 : 9;
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const [live, setLive] = useState(false);
   const [heard, setHeard] = useState(false);
@@ -224,7 +226,7 @@ export function VoiceMeter() {
         const AC = window.AudioContext ?? (window as any).webkitAudioContext;
         ctx = new AC();
         const analyser = ctx.createAnalyser();
-        analyser.fftSize = 64;
+        analyser.fftSize = inline ? 128 : 64;
         ctx.createMediaStreamSource(s).connect(analyser);
         const data = new Uint8Array(analyser.frequencyBinCount);
         setLive(true);
@@ -232,7 +234,7 @@ export function VoiceMeter() {
           analyser.getByteFrequencyData(data);
           bars.current.forEach((bar, i) => {
             if (!bar) return;
-            const v = (data[2 + i * 3] ?? 0) / 255;
+            const v = (data[inline ? 1 + i * 2 : 2 + i * 3] ?? 0) / 255;
             bar.style.transform = `scaleY(${Math.max(0.12, Math.min(1, v * 1.4))})`;
           });
           frame = requestAnimationFrame(draw);
@@ -242,8 +244,18 @@ export function VoiceMeter() {
     }
     return () => { stopped = true; window.removeEventListener(METER_OFF, off); release(); };
   }, []);
+  const state = live ? " live" : heard ? " hearing" : "";
+  if (inline) {
+    return (
+      <span className={`voice-meter inline${state}`} role="status" aria-label="T'escolto">
+        <span className="voice-bars" aria-hidden="true">
+          {Array.from({ length: count }, (_, i) => <span key={i} ref={(el) => { bars.current[i] = el; }} style={{ animationDelay: `${(i % 7) * 0.09}s` }} />)}
+        </span>
+      </span>
+    );
+  }
   return (
-    <div className={`voice-meter${live ? " live" : heard ? " hearing" : ""}`} role="status" aria-label="Gravant">
+    <div className={`voice-meter${state}`} role="status" aria-label="Gravant">
       <span className="voice-dot" aria-hidden="true" />
       <span className="voice-bars" aria-hidden="true">
         {Array.from({ length: 9 }, (_, i) => <span key={i} ref={(el) => { bars.current[i] = el; }} style={{ animationDelay: `${(i % 5) * 0.11}s` }} />)}

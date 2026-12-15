@@ -326,7 +326,6 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                 </> : <span>Escriu al quadre de quin servei o concepte vols els 10 conceptes clau i torna a prémer «10».</span>}
                 <button type="button" className="link" onClick={() => setChoosing(false)}>Cancel·la</button>
               </div>}
-              {voice.listening && <VoiceMeter />}
               {/* Com el xat de Claude: el quadre a dalt i, a sota, el micròfon (dicta al quadre), la conversa en veu, el «10» i enviar. */}
               <form className="aws-ask chat-box" onSubmit={send}>
                 <textarea ref={field} autoFocus rows={1} value={shown} onChange={(e) => { setInterim(""); setText(e.target.value); }} onKeyDown={onKey} placeholder={voice.listening ? "T'escolto…" : placeholder} aria-label="Pregunta" maxLength={600} enterKeyHint="send" />
@@ -339,6 +338,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                     </button>
                   )}
                   <button type="button" className={`ten-btn${choosing ? " on" : ""}`} aria-label="Els 10 conceptes clau" title={tenTopic ? `Els 10 conceptes clau de ${tenTopic}` : "Els 10 conceptes clau (escriu de què al quadre)"} disabled={chat.busy} onClick={() => setChoosing((c) => !c)}>10</button>
+                  <span className="chat-box-fill">{voice.listening && <VoiceMeter inline />}</span>
                   <button type="submit" className="send-btn" aria-label="Envia" title="Envia" disabled={chat.busy || !shown.trim()}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
                   </button>
