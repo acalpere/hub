@@ -98,8 +98,9 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
 // llegir el so real i es limita a animar-se.
 // Al mòbil (Android, iPhone) l'equalitzador mai no obre el micròfon: si ho fa, el reconeixement de veu rep un so
 // retallat o gairebé mut i no entén res. Allà les barres es mouen quan el reconeixedor diu que sent veu.
-const MOBILE = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-let meterBlocked = MOBILE;
+// A l'ordinador (sobretot Linux) passava el mateix: amb dos usos del micròfon alhora, el dictat no escrivia res.
+// Ara l'equalitzador no obre mai el micròfon: les barres es mouen quan el reconeixedor diu que sent veu.
+let meterBlocked = true;
 const METER_OFF = "voice-meter-off";
 const HEARING = "voice-hearing"; // detail: true quan sent veu, false quan calla
 
@@ -159,7 +160,11 @@ export function useDictation(onText: (said: string) => void, onError: (msg: stri
       callbacks.current.onError(
         ev?.error === "not-allowed" || ev?.error === "service-not-allowed"
           ? "El navegador no té permís per al micròfon."
-          : "No s'ha pogut agafar la veu.",
+          : ev?.error === "network"
+            ? "Aquest navegador no pot transcriure la veu (passa amb Chromium a Linux). Prova-ho amb Google Chrome."
+            : ev?.error === "audio-capture"
+              ? "No arriba so del micròfon: mira que no el faci servir una altra aplicació."
+              : "No s'ha pogut agafar la veu.",
       );
     };
     r.onend = () => {
