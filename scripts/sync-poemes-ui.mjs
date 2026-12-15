@@ -136,6 +136,7 @@ window.MOTFINAL = {
   auth: "host",
   loginUrl: "/login",
   homeUrl: "/",
+  dictation: "/api/v1/speech/dictat", // dictat amb Amazon Transcribe (si no hi és, el del navegador)
 };
 `,
 );

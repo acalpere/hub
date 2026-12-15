@@ -2,6 +2,7 @@ import base64
 import time
 
 import bcrypt
+import pytest
 from conftest import TOTP_SECRET, login
 
 from acalpere.security import Totp
@@ -1042,3 +1043,40 @@ def test_tfm_tutor_sees_the_figure_it_is_asked_about(admin, client, container):
     assert r.status_code == 200 and tutor.images[0] == png
     bad = {"question": "Explica'm això", "history": [], "images": ["no és un png"]}
     assert client.post("/api/v1/tfm/tutor", json=bad).status_code in (400, 422)
+
+
+def test_dictation_gives_a_signed_transcribe_link(admin, client, container):
+    class FakeTranscriber:
+        def stream_url(self, language: str, sample_rate: int) -> str:
+            return f"wss://transcribe.example/?language-code={language}&sample-rate={sample_rate}"
+
+    container.speech._transcriber = FakeTranscriber()
+    response = client.post("/api/v1/speech/dictat", json={"sample_rate": 16000})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["language"] == "ca-ES" and body["sample_rate"] == 16000
+    assert body["url"].startswith("wss://") and "language-code=ca-ES" in body["url"]
+    assert client.post("/api/v1/speech/dictat", json={"sample_rate": 44100}).status_code == 400
+
+
+def test_dictation_is_unavailable_without_transcribe(admin, client, container):
+    container.speech._transcriber = None
+    assert client.post("/api/v1/speech/dictat", json={}).status_code == 503
+
+
+def test_dictation_is_closed_to_non_admins(germa, client):
+    assert client.post("/api/v1/speech/dictat", json={}).status_code == 403
+
+
+def test_transcribe_link_is_signed_for_catalan():
+    pytest.importorskip("botocore")
+    from botocore.credentials import Credentials
+
+    from acalpere.adapters.transcribe import TranscribeStreaming
+
+    url = TranscribeStreaming("eu-west-1", Credentials("AKIDEXAMPLE", "secret")).stream_url(
+        "ca-ES", 16000
+    )
+    assert url.startswith("wss://transcribestreaming.eu-west-1.amazonaws.com:8443/")
+    assert "language-code=ca-ES" in url and "media-encoding=pcm" in url
+    assert "X-Amz-Signature=" in url and "X-Amz-Expires=300" in url

@@ -100,6 +100,12 @@ resource "aws_iam_role_policy" "app" {
         Action   = ["polly:SynthesizeSpeech"]
         Resource = ["*"]
       },
+      {
+        # Dictat de Poemes: la Lambda signa l'enllaç del WebSocket de Transcribe i el navegador hi parla.
+        Effect   = "Allow"
+        Action   = ["transcribe:StartStreamTranscriptionWebSocket"]
+        Resource = ["*"]
+      },
     ])
   })
 }

@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-from ..domain.errors import InvalidInput
-from ..domain.ports import Speaker
+from ..domain.errors import InvalidInput, Unavailable
+from ..domain.ports import Speaker, Transcriber
 
 MAX_CHARS = 1500  # un tros de resposta: el frontend en demana diversos seguits
+DICTATION_LANGUAGE = "ca-ES"
+SAMPLE_RATES = (8000, 16000)  # PCM que accepta Transcribe en directe
 
 
 class SpeechService:
-    def __init__(self, speaker: Speaker):
+    def __init__(self, speaker: Speaker, transcriber: Transcriber | None = None):
         self._speaker = speaker
+        self._transcriber = transcriber
 
     def read(self, text: str) -> bytes:
         text = " ".join(text.split())
@@ -19,3 +22,12 @@ class SpeechService:
         if len(text) > MAX_CHARS:
             raise InvalidInput(f"El tros no pot passar dels {MAX_CHARS} caràcters")
         return self._speaker.synthesize(text)
+
+    def dictation(self, sample_rate: int) -> dict:
+        """Enllaç per dictar en català amb Amazon Transcribe (el navegador hi parla directament)."""
+        if sample_rate not in SAMPLE_RATES:
+            raise InvalidInput("Freqüència de mostreig no admesa")
+        if self._transcriber is None:
+            raise Unavailable("El dictat de qualitat no està configurat aquí.")
+        url = self._transcriber.stream_url(DICTATION_LANGUAGE, sample_rate)
+        return {"url": url, "language": DICTATION_LANGUAGE, "sample_rate": sample_rate}

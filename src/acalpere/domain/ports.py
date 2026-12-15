@@ -249,6 +249,12 @@ class Speaker(Protocol):
         ...
 
 
+class Transcriber(Protocol):
+    def stream_url(self, language: str, sample_rate: int) -> str:
+        """Enllaç signat (wss://, caduca aviat) per enviar-hi la veu i rebre'n el text."""
+        ...
+
+
 class VerseRepository(Protocol):
     def list(self) -> list[Verse]: ...
 

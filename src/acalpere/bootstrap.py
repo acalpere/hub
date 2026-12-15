@@ -36,6 +36,7 @@ from .adapters.persistence.repos import (
     SqlVerseRepository,
 )
 from .adapters.speech import PollySpeaker
+from .adapters.transcribe import TranscribeStreaming
 from .adapters.tutor import AnthropicTutor, BedrockTutor
 from .application.auth import AuthService
 from .application.aws_notes import AwsNotesService
@@ -161,6 +162,8 @@ def build_container(settings: Settings) -> Container:
             SqlGciMarkRepository(sf), SqlGciSavedRepository(sf), SqlGciHighlightRepository(sf)
         ),
         highlights=HighlightService(SqlHighlightRepository(sf)),
-        speech=SpeechService(PollySpeaker(settings.aws_region)),
+        speech=SpeechService(
+            PollySpeaker(settings.aws_region), TranscribeStreaming(settings.aws_region)
+        ),
         session_factory=sf,
     )

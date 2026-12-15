@@ -15,6 +15,16 @@ class SpeakIn(BaseModel):
     text: str = Field(max_length=2000)
 
 
+class DictationIn(BaseModel):
+    sample_rate: int = 16000
+
+
+@router.post("/dictat")
+def dictation(body: DictationIn, c: Container = Depends(container)):
+    """Enllaç signat per dictar amb Amazon Transcribe (Poemes)."""
+    return c.speech.dictation(body.sample_rate)
+
+
 @router.post("")
 def speak(body: SpeakIn, c: Container = Depends(container)):
     audio = c.speech.read(body.text)
