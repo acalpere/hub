@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Literal
+import base64
+import binascii
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from ....bootstrap import Container
+from ....domain.errors import InvalidInput
 from ....domain.identity import User
 from .. import shapes
 from ..deps import admin_user, container
@@ -26,6 +29,10 @@ class AskIn(BaseModel):
     level: str = Field(default="", max_length=20)
     question: str = Field(default="", max_length=6000)
     history: list[Turn] = Field(default_factory=list, max_length=40)
+    # Retalls de la memòria fets amb el rectangle (PNG en base64), com una captura adjunta.
+    images: list[Annotated[str, Field(max_length=3_000_000)]] = Field(
+        default_factory=list, max_length=2
+    )
 
 
 class ExplainIn(BaseModel):
@@ -40,11 +47,22 @@ class QuizIn(ExplainIn):
 @router.post("/tutor")
 def ask(body: AskIn, c: Container = Depends(container)):
     history = [(turn.role, turn.text) for turn in body.history]
+    crops = [_png(image) for image in body.images]
     return {
         "answer": c.tfm_tutor.ask(
-            body.topic, body.concept, body.question, history, body.level
+            body.topic, body.concept, body.question, history, body.level, crops=crops
         )
     }
+
+
+def _png(data: str) -> bytes:
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError):
+        raise InvalidInput("Imatge no vàlida") from None
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise InvalidInput("El retall ha de ser una imatge PNG")
+    return raw
 
 
 @router.post("/explain")

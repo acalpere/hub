@@ -121,10 +121,12 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
   function ask(question: string, opts: { listen?: boolean; shown?: string; with?: Clip[] } = {}) {
     const attached = opts.with ?? clips;
     if ((!question.trim() && !attached.length) || chat.busy) return;
+    let images: string[] = [];
     if (attached.length) {
       const composed = withClips(question, attached);
       question = composed.sent;
       opts = { ...opts, shown: composed.shown };
+      images = composed.images;
       setClips([]);
     }
     window.clearTimeout(pause.current);
@@ -142,7 +144,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     } else if (aloud) {
       sent = `${question}\n\n(${VOICE_STYLE})`;
     }
-    chat.ask(sent, sent !== question ? (opts.shown ?? question) : opts.shown);
+    chat.ask(sent, sent !== question ? (opts.shown ?? question) : opts.shown, images);
     setText("");
     setInterim("");
     setTab("chat");
@@ -249,6 +251,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
   // Un tros de la memòria arriba al xat (botó o arrossegat). Amb `then`, es pregunta de seguida en text o en veu.
   function attach(clip: Clip, then?: ClipThen) {
     if (clip.kind === "text" && !clip.text.trim()) return;
+    if (clip.kind === "crop" && !clip.text.trim() && !clip.image) return;
     const next = [...clips.filter((c) => JSON.stringify(c) !== JSON.stringify(clip)), clip].slice(-3);
     if (!then) { setClips(next); field.current?.focus(); return; }
     if (then === "voice") { unlockSpeech(); ask(shown, { listen: true, with: next }); }
@@ -366,7 +369,9 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                 {clips.length > 0 && <div className="chat-clips">
                   {clips.map((clip, i) => (
                     <span key={i} className="chat-clip">
-                      {clip.kind === "figure" ? <><img src={`/tfm/figures/${clip.file}`} alt="" /><span>Figura {clip.id}</span></> : <span>«{short(clip.text, 110)}»</span>}
+                      {clip.kind === "figure" ? <><img src={`/tfm/figures/${clip.file}`} alt="" /><span>Figura {clip.id}</span></>
+                        : clip.kind === "crop" ? <>{clip.image && <img src={clip.image} alt="" />}<span>{clip.text ? `«${short(clip.text, 110)}»` : `Retall: ${clip.label}`}</span></>
+                        : <span>«{short(clip.text, 110)}»</span>}
                       <button type="button" aria-label="Treu-lo" title="Treu-lo" onClick={() => setClips((c) => c.filter((_, j) => j !== i))}>×</button>
                     </span>
                   ))}

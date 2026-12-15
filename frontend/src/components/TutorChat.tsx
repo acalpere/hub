@@ -37,7 +37,7 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
   const started = useRef(false);
   const round = useRef(0); // «Nova conversa» canvia de ronda: una resposta que arribi tard de l'anterior es descarta
 
-  async function request(question: string, all: Turn[]) {
+  async function request(question: string, all: Turn[], images?: string[]) {
     const mine = round.current;
     setBusy(true);
     setError("");
@@ -45,7 +45,7 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     const before = all.slice(-30).map((t) => ({ role: t.role, text: t.text.slice(0, 3900) }));
     try {
       const { answer } = mode === "tfm"
-        ? await api.tfmTutor({ topic: service, concept, question, history: before, level })
+        ? await api.tfmTutor({ topic: service, concept, question, history: before, level, ...(images?.length ? { images } : {}) })
         : mode === "gci"
           ? await api.gciTutor({ topic: service, concept, question, history: before, level })
           : await api.awsTutor({ service, concept, question, history: before, level });
@@ -58,11 +58,11 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     }
   }
 
-  function ask(question: string, shown?: string) {
+  function ask(question: string, shown?: string, images?: string[]) {
     question = question.trim();
     if (!question || busy) return;
     setTurns((t) => [...t, { role: "user", text: question, ...(shown ? { shown } : {}) }]);
-    void request(question, turns);
+    void request(question, turns, images);
   }
 
   useEffect(() => {

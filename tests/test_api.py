@@ -1,3 +1,4 @@
+import base64
 import time
 
 import bcrypt
@@ -1032,3 +1033,12 @@ def test_tfm_tutor_sees_the_figure_it_is_asked_about(admin, client, container):
     assert len(tutor.images) >= 1
     client.post("/api/v1/tfm/tutor", json={"question": "Què és el F1 macro?", "history": []})
     assert tutor.images == []
+
+    # Un retall fet amb el rectangle arriba com a imatge, abans de les figures.
+    png = b"\x89PNG\r\n\x1a\n" + b"retall"
+    crop = base64.b64encode(png).decode()
+    body = {"question": "Explica'm això", "history": [], "images": [crop]}
+    r = client.post("/api/v1/tfm/tutor", json=body)
+    assert r.status_code == 200 and tutor.images[0] == png
+    bad = {"question": "Explica'm això", "history": [], "images": ["no és un png"]}
+    assert client.post("/api/v1/tfm/tutor", json=bad).status_code in (400, 422)

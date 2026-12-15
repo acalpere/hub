@@ -48,6 +48,7 @@ VISUAL = re.compile(
     r"veient|mira|mirant|dibuix|barres|punts|eix|eixos|llegenda)\b"
 )
 MAX_FIGURES = 3
+MAX_CROPS = 2
 
 
 class TfmKnowledge:
@@ -137,6 +138,7 @@ class TfmTutorService:
         question: str,
         history: list[tuple[str, str]],
         level: str = "",
+        crops: list[bytes] | None = None,
     ) -> str:
         topic, concept, question = topic.strip(), concept.strip(), question.strip()
         if not concept and not question:
@@ -168,13 +170,23 @@ class TfmTutorService:
         turns = [(r, t.strip()) for r, t in history if r in ("user", "assistant") and t.strip()]
         previous = next((t for r, t in reversed(turns) if r == "assistant"), "")
         seen = self._knowledge.figures_for(question, previous)
+        crops = (crops or [])[:MAX_CROPS]
+        if crops:
+            seen = seen[: MAX_FIGURES - 1]
         images = [png for png in (self._knowledge.figure_png(i) for i in seen) if png]
-        if images:
+        if seen and images:
             names = ", ".join(f"Figura {i}" for i in seen)
             question += (
                 f"\n\n(Tens adjuntes les imatges de: {names}. Mira-les i comenta-les pel que s'hi "
                 "veu, no només pel peu.)"
             )
+        if crops:
+            images = crops + images
+            question += (
+                "\n\n(Les primeres imatges adjuntes són el retall que he fet de la memòria: "
+                "comenta el que s'hi veu.)"
+            )
+        if images:
             return self._tutor.answer(
                 "TFM Arseligendi", instruction, question, turns[-MAX_TURNS:], images=images
             )
