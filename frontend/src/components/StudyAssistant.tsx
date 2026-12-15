@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { canSpeak, speak, unlockSpeech } from "./speech";
 import { Conversation, MicButton, VoiceMeter, useDictation, useTutor, type Turn } from "./TutorChat";
-import { HighlightsButton } from "../highlights";
+import { AssistantHighlighter, HighlightsButton } from "../highlights";
 
 // Parelles pregunta → resposta d'una conversa (les que ja tenen resposta).
 function pairs(turns: Turn[]): { q: string; a: string }[] {
@@ -283,7 +283,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                   {chat.turns.length === 0 && !chat.busy && context && starters.length > 0 && (
                     <div className="chat-starters">{starters.map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}</div>
                   )}
-                  <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await save(q, a))} onListen={canSpeak ? listenTo : undefined} speakingAt={speakingAt} />
+                  <AssistantHighlighter><Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await save(q, a))} onListen={canSpeak ? listenTo : undefined} speakingAt={speakingAt} /></AssistantHighlighter>
                 </div>
               ) : (
                 <div className="aws-assist-body aws-history">

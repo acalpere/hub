@@ -242,6 +242,12 @@ class Tutor(Protocol):
     ) -> str: ...
 
 
+class Speaker(Protocol):
+    def synthesize(self, text: str) -> bytes:
+        """Àudio (MP3) del text llegit en veu alta, en català central."""
+        ...
+
+
 class VerseRepository(Protocol):
     def list(self) -> list[Verse]: ...
 

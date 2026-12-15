@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-DEFAULT_SOURCE = Path.home() / "Dropbox/pere/AWS/TFM/Memòria/Memòria_TFM.odt"
+DEFAULT_SOURCE = Path.home() / "Dropbox/pere/AWS/TFM/Memòria/TFM_PereVilarasau_M3_v3.odt"
 WORKTREE = Path(os.environ.get("TFM_SYNC_WORKTREE", Path.home() / ".cache/acalpere-tfm-sync"))
 STATE = WORKTREE.parent / "acalpere-tfm-sync.state.json"
 BRANCH = os.environ.get("TFM_SYNC_BRANCH", "main")

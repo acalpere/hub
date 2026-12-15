@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { GciHighlight } from "../api";
 
 /**
@@ -95,11 +96,13 @@ function readable(flat: Flat, span: Span): string {
 
 const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
 
-export function HighlightZone({ items, onAdd, onRemove, children }: {
+// `name`: cada zona pinta amb el seu nom de ressaltat (la de l'assistent no esborra la de la pàgina, i al revés).
+export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME }: {
   items: GciHighlight[];
   onAdd: (text: string, part: number) => Promise<void>;
   onRemove: (id: number) => void;
   children: ReactNode;
+  name?: string;
 }) {
   const zone = useRef<HTMLDivElement>(null);
   const painted = useRef<Painted[]>([]);
@@ -114,12 +117,12 @@ export function HighlightZone({ items, onAdd, onRemove, children }: {
     const root = zone.current;
     if (!root || !supported) return;
     painted.current = paintedFor(flatten(root), items);
-    (CSS as any).highlights.set(HL_NAME, new (window as any).Highlight(...painted.current.map((p) => p.range)));
-  }, [items]);
+    (CSS as any).highlights.set(name, new (window as any).Highlight(...painted.current.map((p) => p.range)));
+  }, [items, name]);
 
   useLayoutEffect(() => { paint(); }, [paint]);
   // Quan la zona desapareix, es treu la pintura (abans es treia a cada canvi i el subratllat nou s'esborrava).
-  useEffect(() => () => { if (supported) (CSS as any).highlights.delete(HL_NAME); }, []);
+  useEffect(() => () => { if (supported) (CSS as any).highlights.delete(name); }, [name]);
   useEffect(() => {
     const root = zone.current;
     if (!root || !supported) return;
@@ -195,9 +198,8 @@ export function HighlightZone({ items, onAdd, onRemove, children }: {
     setPending(null);
   }
 
-  return <div ref={zone} className="hl-zone" onClick={onClick}>
-    {children}
-    {picked !== null ? <div className="gci-hl-bar" role="toolbar" aria-label="Subratllat">
+  // La barra va a part (al document), perquè surti també per sobre de les finestres com la de l'assistent.
+  const bar = picked !== null ? <div className="gci-hl-bar" role="toolbar" aria-label="Subratllat">
       <button type="button" onClick={() => { onRemove(picked); setPicked(null); }}>Treu el subratllat</button>
       <button type="button" className="ghost" onClick={() => setPicked(null)}>Deixa'l</button>
     </div> : pending && (pending.already !== null
@@ -209,6 +211,9 @@ export function HighlightZone({ items, onAdd, onRemove, children }: {
       : <div className="gci-hl-bar" role="toolbar" aria-label="Subratllador">
         <button type="button" disabled={busy} onPointerDown={(event) => event.preventDefault()} onClick={() => void add()}><span className="gci-hl-swatch" aria-hidden="true" /> Subratlla</button>
         {error && <span className="gci-hl-note error">{error}</span>}
-      </div>)}
+      </div>);
+  return <div ref={zone} className="hl-zone" onClick={onClick}>
+    {children}
+    {bar && createPortal(bar, document.body)}
   </div>;
 }

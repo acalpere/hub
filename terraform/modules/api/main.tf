@@ -94,6 +94,12 @@ resource "aws_iam_role_policy" "app" {
           "arn:aws:bedrock:*:${data.aws_caller_identity.current.account_id}:inference-profile/eu.anthropic.claude-*",
         ]
       },
+      {
+        # Veu dels assistents d'estudi (Polly, veu catalana Arlet). Polly no admet restringir per recurs.
+        Effect   = "Allow"
+        Action   = ["polly:SynthesizeSpeech"]
+        Resource = ["*"]
+      },
     ])
   })
 }

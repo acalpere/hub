@@ -35,6 +35,7 @@ from .adapters.persistence.repos import (
     SqlUserRepository,
     SqlVerseRepository,
 )
+from .adapters.speech import PollySpeaker
 from .adapters.tutor import AnthropicTutor, BedrockTutor
 from .application.auth import AuthService
 from .application.aws_notes import AwsNotesService
@@ -47,6 +48,7 @@ from .application.hub import HubService
 from .application.inheritance import InheritanceService
 from .application.menu import MenuService
 from .application.mfa import MfaService
+from .application.speech import SpeechService
 from .application.tfm_notes import TfmNotesService
 from .application.tfm_tutor import TfmTutorService
 from .application.tutor import TutorService
@@ -74,6 +76,7 @@ class Container:
     gci_tutor: GciTutorService
     gci_notes: GciNotesService
     highlights: HighlightService
+    speech: SpeechService
     session_factory: sessionmaker
 
 
@@ -158,5 +161,6 @@ def build_container(settings: Settings) -> Container:
             SqlGciMarkRepository(sf), SqlGciSavedRepository(sf), SqlGciHighlightRepository(sf)
         ),
         highlights=HighlightService(SqlHighlightRepository(sf)),
+        speech=SpeechService(PollySpeaker(settings.aws_region)),
         session_factory=sf,
     )

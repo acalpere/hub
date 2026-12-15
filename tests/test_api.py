@@ -983,3 +983,27 @@ def test_aws_professional_exam_questions_and_misses(admin, client, container):
 def test_aws_professional_exam_is_closed_to_non_admins(germa, client):
     assert client.post("/api/v1/aws/exam", json={"domain": "org"}).status_code == 403
     assert client.get("/api/v1/aws/exam/misses").status_code == 403
+
+
+def test_speech_reads_text_with_the_catalan_voice(admin, client, container):
+    class FakeSpeaker:
+        def __init__(self):
+            self.calls: list[str] = []
+
+        def synthesize(self, text: str) -> bytes:
+            self.calls.append(text)
+            return b"ID3fake"
+
+    speaker = FakeSpeaker()
+    container.speech._speaker = speaker
+    response = client.post("/api/v1/speech", json={"text": "  Hola,\n  Pere.  "})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/mpeg"
+    assert response.content == b"ID3fake"
+    assert speaker.calls == ["Hola, Pere."]
+    assert client.post("/api/v1/speech", json={"text": " "}).status_code == 400
+    assert client.post("/api/v1/speech", json={"text": "a" * 1600}).status_code == 400
+
+
+def test_speech_is_closed_to_non_admins(germa, client):
+    assert client.post("/api/v1/speech", json={"text": "Hola"}).status_code == 403

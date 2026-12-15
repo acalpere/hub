@@ -52,6 +52,16 @@ export function usePageHighlights(page?: string) {
   return store.items.filter((item) => item.topic === key);
 }
 
+/** Subratllats de les respostes de l'assistent: es desen amb la pàgina on l'has obert i «#assistent». */
+export const ASSISTANT = "#assistent";
+export function AssistantHighlighter({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const store = useHighlightStore();
+  const topic = `${pathname}${ASSISTANT}`;
+  const mine = useMemo(() => store.items.filter((item) => item.topic === topic), [store.items, topic]);
+  return <HighlightZone name="assist-hl" items={mine} onAdd={(text, part) => store.add(topic, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
+}
+
 /** Embolcalla el contingut de totes les pàgines: s'hi pot subratllar qualsevol text. */
 export function PageHighlighter({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -62,18 +72,21 @@ export function PageHighlighter({ children }: { children: ReactNode }) {
 
 // Nom llegible de la pàgina on és el subratllat, a partir del camí (p. ex. /gci/temari/xarxes → «GSI · Temari · Xarxes»).
 const SECTIONS: Record<string, string> = { gci: "GSI", aws: "AWS", tfm: "TFM", cyrano: "Cyrano" };
-export function pageLabel(path: string): string {
+export function pageLabel(topic: string): string {
+  const [path = "", hash] = topic.split("#");
   const parts = path.split("/").filter(Boolean).map((part) => decodeURIComponent(part));
-  if (!parts.length) return "Inici";
   const words = parts.map((part, i) => (i === 0 && SECTIONS[part]) || part.replace(/[-_]+/g, " ").replace(/^\p{L}/u, (c) => c.toUpperCase()));
+  if (!words.length) words.push("Inici");
+  if (hash === ASSISTANT.slice(1)) words.push("Respostes de l'assistent");
   return words.join(" · ");
 }
+const pageOf = (topic: string) => topic.split("#")[0] ?? topic;
 
 /** Finestra amb tots els subratllats: es poden revisar, anar-hi i treure (s'esborren també del text). */
 export function HighlightsDialog({ onClose }: { onClose: () => void }) {
   const { pathname } = useLocation();
   const { items, remove } = useHighlightStore();
-  const here = items.filter((item) => item.topic === pathname);
+  const here = items.filter((item) => pageOf(item.topic) === pathname);
   const [scope, setScope] = useState<"here" | "all">(here.length ? "here" : "all");
   const shown = scope === "here" ? here : items;
   const groups = useMemo(() => {
@@ -102,7 +115,7 @@ export function HighlightsDialog({ onClose }: { onClose: () => void }) {
           {groups.length === 0 && <p className="muted">{scope === "here" ? "En aquesta pàgina encara no has subratllat res." : "Encara no has subratllat res."} Selecciona una frase i prem <b>Subratlla</b>.</p>}
           {groups.map(([page, list]) => (
             <section key={page} className="hl-list-group">
-              {scope === "all" && <h3>{page === pathname ? "Aquesta pàgina" : <Link to={page} onClick={onClose}>{pageLabel(page)} →</Link>}</h3>}
+              {(scope === "all" || page !== pathname) && <h3>{page === pathname ? "Aquesta pàgina" : pageOf(page) === pathname ? pageLabel(page) : <Link to={pageOf(page)} onClick={onClose}>{pageLabel(page)} →</Link>}</h3>}
               <ul>
                 {list.map((item) => (
                   <li key={item.id}>

@@ -85,21 +85,30 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
 // `supported` és fals als navegadors que no ho admeten.
 // Si el micròfon no es pot compartir amb el reconeixement de veu (passa en alguns Android), l'equalitzador deixa de
 // llegir el so real i es limita a animar-se.
-let meterBlocked = false;
+// Al mòbil (Android, iPhone) l'equalitzador mai no obre el micròfon: si ho fa, el reconeixement de veu rep un so
+// retallat o gairebé mut i no entén res. Allà les barres es mouen quan el reconeixedor diu que sent veu.
+const MOBILE = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+let meterBlocked = MOBILE;
 const METER_OFF = "voice-meter-off";
+const HEARING = "voice-hearing"; // detail: true quan sent veu, false quan calla
 
 export function useDictation(onText: (said: string) => void, onError: (msg: string) => void, onInterim?: (heard: string) => void) {
   const [listening, setListening] = useState(false);
   const recognizer = useRef<any>(null);
   const wanted = useRef(false);
+  const pendingText = useRef(""); // el que s'ha sentit però encara no és definitiu
   const callbacks = useRef({ onText, onError, onInterim });
   callbacks.current = { onText, onError, onInterim };
 
   function stop() {
     wanted.current = false;
     setListening(false);
+    const left = pendingText.current;
+    pendingText.current = "";
     callbacks.current.onInterim?.("");
-    recognizer.current?.stop();
+    if (left) callbacks.current.onText(left);
+    // `abort` i no `stop`: el que quedava a mig sentir ja s'ha afegit i així no arriba repetit.
+    recognizer.current?.abort();
   }
   useEffect(() => () => { wanted.current = false; recognizer.current?.abort(); }, []);
 
@@ -109,13 +118,20 @@ export function useDictation(onText: (said: string) => void, onError: (msg: stri
     r.lang = "ca-ES";
     r.continuous = true;
     r.interimResults = true;
+    r.maxAlternatives = 1;
+    const hearing = (on: boolean) => window.dispatchEvent(new CustomEvent(HEARING, { detail: on }));
+    r.onspeechstart = () => hearing(true);
+    r.onspeechend = () => hearing(false);
     r.onresult = (ev: any) => {
+      hearing(true);
       // Només el que ja és definitiu, i només el nou: així no es repeteix res (sobretot als mòbils).
+      if (recognizer.current !== r) return;
       let heard = "";
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         if (ev.results[i].isFinal) callbacks.current.onText(ev.results[i][0].transcript.trim());
         else heard += ev.results[i][0].transcript;
       }
+      pendingText.current = heard.trim();
       // El que encara no és definitiu es mostra mentre parles (transcripció en directe).
       callbacks.current.onInterim?.(heard.trim());
     };
@@ -136,6 +152,12 @@ export function useDictation(onText: (said: string) => void, onError: (msg: stri
       );
     };
     r.onend = () => {
+      hearing(false);
+      if (recognizer.current !== r) return;
+      // Al mòbil el reconeixedor sovint s'atura abans de donar per definitiu el que has dit: no es perd, s'afegeix.
+      const left = pendingText.current;
+      pendingText.current = "";
+      if (left) { callbacks.current.onInterim?.(""); callbacks.current.onText(left); }
       if (!wanted.current) return setListening(false);
       window.setTimeout(() => {
         if (!wanted.current) return;
@@ -158,6 +180,17 @@ export function useDictation(onText: (said: string) => void, onError: (msg: stri
 export function VoiceMeter() {
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const [live, setLive] = useState(false);
+  const [heard, setHeard] = useState(false);
+  useEffect(() => {
+    let quiet = 0;
+    const on = (e: Event) => {
+      window.clearTimeout(quiet);
+      if ((e as CustomEvent<boolean>).detail) { setHeard(true); quiet = window.setTimeout(() => setHeard(false), 1200); }
+      else setHeard(false);
+    };
+    window.addEventListener(HEARING, on);
+    return () => { window.removeEventListener(HEARING, on); window.clearTimeout(quiet); };
+  }, []);
   useEffect(() => {
     let stream: MediaStream | null = null;
     let ctx: AudioContext | null = null;
@@ -199,7 +232,7 @@ export function VoiceMeter() {
     return () => { stopped = true; window.removeEventListener(METER_OFF, off); release(); };
   }, []);
   return (
-    <div className={`voice-meter${live ? " live" : ""}`} role="status" aria-label="Gravant">
+    <div className={`voice-meter${live ? " live" : heard ? " hearing" : ""}`} role="status" aria-label="Gravant">
       <span className="voice-dot" aria-hidden="true" />
       <span className="voice-bars" aria-hidden="true">
         {Array.from({ length: 9 }, (_, i) => <span key={i} ref={(el) => { bars.current[i] = el; }} style={{ animationDelay: `${(i % 5) * 0.11}s` }} />)}
