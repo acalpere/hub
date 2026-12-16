@@ -21,7 +21,7 @@ export function TfmReview() {
   // Frontera entre la memòria i l'assistent (part de la memòria), arrossegable; es recorda en aquest dispositiu.
   const [split, setSplit] = useState(() => {
     const v = Number(localStorage.getItem("tfm-repas-split"));
-    return v >= 0.2 && v <= 0.85 ? v : narrow() ? 0.5 : 0.58;
+    return v >= 0.2 && v <= (narrow() ? 0.65 : 0.85) ? v : narrow() ? 0.45 : 0.58;
   });
   useEffect(() => { try { localStorage.setItem("tfm-repas-split", String(split)); } catch { /* sense emmagatzematge */ } }, [split]);
   function dragGutter(e: React.PointerEvent<HTMLDivElement>) {
@@ -32,7 +32,7 @@ export function TfmReview() {
     gutter.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
       const f = narrow() ? (ev.clientY - box.top) / box.height : (ev.clientX - box.left) / box.width;
-      setSplit(Math.min(0.85, Math.max(0.2, f)));
+      setSplit(Math.min(narrow() ? 0.65 : 0.85, Math.max(0.2, f)));
     };
     const up = () => { gutter.removeEventListener("pointermove", move); gutter.removeEventListener("pointerup", up); gutter.removeEventListener("pointercancel", up); };
     gutter.addEventListener("pointermove", move);
