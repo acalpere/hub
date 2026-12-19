@@ -37,6 +37,7 @@ def _to_domain(record: PoemRecord, recited_at: datetime | None = None) -> Poem:
         published_at=_aware(record.published_at),
         marks=_load_marks(record.marks),
         recited_at=_aware(recited_at),
+        reference_id=record.reference_id,
     )
 
 
@@ -50,6 +51,7 @@ def _fill(record: PoemRecord, poem: Poem) -> None:
     record.finished_at = poem.finished_at
     record.published_at = poem.published_at
     record.marks = json.dumps(list(poem.marks))
+    record.reference_id = poem.reference_id
 
 
 class SqlAlchemyPoemRepository:

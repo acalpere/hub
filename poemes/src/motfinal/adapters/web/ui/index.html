@@ -22,7 +22,13 @@
         <div id="poem-area" class="poem-area">
         <div class="poem-card">
           <div class="poem-top">
-            <p class="eyebrow" id="poem-heading">El poema</p>
+            <span class="poem-heading">
+              <p class="eyebrow" id="poem-heading">El poema</p>
+              <button id="reference-toggle" class="reference-toggle" type="button" aria-pressed="false" aria-controls="reference-card" title="Obre al costat un poema de referència per escriure'n un de nou">
+                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M8 4h9a2 2 0 0 1 2 2v11M5 8h9a1 1 0 0 1 1 1v11H6a1 1 0 0 1-1-1z"/></svg>
+                <span id="reference-toggle-text">Referència</span>
+              </button>
+            </span>
             <span class="poem-top-actions">
               <button id="mark-mode" class="mark-toggle" type="button" aria-pressed="false" aria-label="Marcador: clica el número d'un vers per marcar-lo o desmarcar-lo" title="Marcador: clica el número d'un vers per marcar-lo o desmarcar-lo">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h7M14.5 4.5l5 5L10 19l-5 .5.5-5z"/></svg>
@@ -51,6 +57,7 @@
                 <option value="in_progress">En procés</option>
                 <option value="finished">Acabat</option>
                 <option value="published">Publicat</option>
+                <option value="reference" hidden>Referència</option>
               </select>
             </label>
             <span class="poem-buttons">
@@ -76,6 +83,33 @@
           </div>
           <p id="poem-message" class="poem-message" role="status" hidden></p>
           <dl id="poem-dates" class="poem-dates" hidden></dl>
+        </div>
+        <!-- Poema de referència: un model del qual en surt el poema de veritat. Sense estat ni recitat. -->
+        <div id="reference-card" class="poem-card reference-card" aria-labelledby="reference-heading" hidden>
+          <div class="poem-top">
+            <p class="eyebrow" id="reference-heading">Poema de referència</p>
+            <button id="reference-close" class="reference-close" type="button" aria-label="Amaga la referència" title="Amaga la referència (no l'esborra)">×</button>
+          </div>
+          <input id="reference-title" class="poem-title" placeholder="Títol de la referència" maxlength="200" aria-label="Títol del poema de referència">
+          <div class="poem-editor reference-editor">
+            <div class="poem-text">
+              <textarea id="reference-body" class="poem-body reference-body" rows="14" spellcheck="true" lang="ca" placeholder="Enganxa, escriu o dicta el poema que et fa de model…" aria-label="Versos del poema de referència"></textarea>
+            </div>
+            <button id="reference-mic" class="mic-button poem-mic" type="button" aria-pressed="false" aria-label="Dictar la referència" title="Dictar la referència" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg></button>
+          </div>
+          <div id="reference-meter" class="voice-meter" role="status" aria-live="polite" hidden>
+            <span class="voice-dot" aria-hidden="true"></span>
+            <span class="voice-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="voice-label">T'escolto… digues «nova línia» per canviar de vers i «nova estrofa» per deixar una línia en blanc. Toca el micròfon per acabar.</span>
+          </div>
+          <div class="poem-actions reference-actions">
+            <span class="reference-remove">
+              <button id="reference-delete" class="reference-delete" type="button">Eliminar la referència</button>
+              <span id="reference-confirm" class="poem-confirm" role="alert" hidden>Eliminar-la? <button type="button" id="reference-delete-yes" class="poem-confirm-yes">Elimina</button><button type="button" id="reference-delete-no" class="poem-confirm-no">No</button></span>
+            </span>
+            <button id="reference-save" type="button">Desar</button>
+          </div>
+          <p id="reference-message" class="poem-message" role="status" hidden></p>
         </div>
         <div class="poem-card poem-list-card">
           <p class="eyebrow">Els meus poemes</p>

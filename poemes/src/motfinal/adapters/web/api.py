@@ -18,6 +18,7 @@ from motfinal.adapters.web.schemas import (
     DefinitionsResponse,
     PoemInput,
     PoemResponse,
+    ReferenceInput,
     SearchHitResponse,
     SearchQueryResponse,
     SearchResponse,
@@ -27,6 +28,7 @@ from motfinal.adapters.web.schemas import (
 from motfinal.application.poems import (
     MAX_RECITATION_BYTES,
     InvalidRecitation,
+    InvalidReference,
     ManagePoems,
     PoemNotFound,
 )
@@ -225,6 +227,22 @@ def build_router(
 
 
     # Recitat: l'àudio va en brut al cos (Content-Type audio/...). Només es guarda el darrer.
+    @poems_router.post("/poems/{poem_id}/reference", response_model=PoemResponse, status_code=201)
+    def add_reference(poem_id: int, payload: ReferenceInput, poems: PoemsUseCase) -> PoemResponse:
+        try:
+            return _poem_response(poems.add_reference(poem_id, payload.title, payload.body))
+        except PoemNotFound:
+            raise HTTPException(status_code=404, detail="Poema no trobat") from None
+        except InvalidReference as error:
+            raise HTTPException(status_code=409, detail=str(error)) from None
+
+    @poems_router.delete("/poems/{poem_id}/reference", status_code=204)
+    def remove_reference(poem_id: int, poems: PoemsUseCase) -> None:
+        try:
+            poems.remove_reference(poem_id)
+        except PoemNotFound:
+            raise HTTPException(status_code=404, detail="Aquest poema no té referència") from None
+
     @poems_router.put("/poems/{poem_id}/recitation", response_model=PoemResponse)
     async def save_recitation(poem_id: int, request: Request, poems: PoemsUseCase) -> PoemResponse:
         declared = request.headers.get("content-length")

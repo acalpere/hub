@@ -301,3 +301,37 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
 .poem-confirm-yes:hover { background: #a93226; }
 .poem-confirm-no { color: var(--muted); background: transparent; border: 1px solid var(--line); }
 .poem-confirm-no:hover { color: var(--ink); background: transparent; }
+
+/* Poema de referència: botó al costat de «El poema» i un segon quadre, en blau pissarra per distingir-lo */
+.poem-heading { display: inline-flex; align-items: center; gap: 12px; }
+.poem-heading .eyebrow { margin: 0; }
+.reference-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 0; font: 500 .7rem "DM Sans", sans-serif; letter-spacing: .02em; }
+.reference-toggle:hover { color: #4f6684; border-color: #8fa3bf; background: transparent; transform: none; }
+.reference-toggle[aria-pressed="true"] { color: #4f6684; border-color: #8fa3bf; }
+.reference-toggle span { margin: 0; font-size: inherit; }
+.reference-toggle.has-reference::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #8fa3bf; }
+.reference-card { border-color: rgba(79, 102, 132, .35); }
+.reference-card .eyebrow { color: #4f6684; }
+.reference-close { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; color: var(--muted); background: transparent; border: 0; border-radius: 50%; font-size: 1.2rem; line-height: 1; }
+.reference-close:hover { color: var(--ink); background: rgba(127, 127, 127, .12); transform: none; }
+.reference-editor .poem-text { padding-left: 0; }
+.reference-actions { align-items: center; }
+.reference-remove { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.reference-delete { padding: 6px 0; color: #a05a4c; background: transparent; border: 0; font-size: .78rem; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.reference-delete:hover { color: #c0392b; background: transparent; transform: none; }
+.reference-remove .poem-confirm { flex: none; padding: 0; justify-content: flex-start; }
+.badge.reference { background: #e7ecf3; color: #4f6684; }
+.poem-row.is-reference { padding-left: 18px; position: relative; }
+.poem-row.is-reference::before { content: ""; position: absolute; left: 6px; top: 0; height: 22px; width: 8px; border-left: 1px solid #8fa3bf; border-bottom: 1px solid #8fa3bf; opacity: .6; }
+.poem-list li.is-reference { border-top: 0; }
+/* Pantalla gran: el poema i la referència de costat; el cercador, més estret i compacte */
+@media (min-width: 1200px) {
+  main.workspace.with-reference { grid-template-columns: minmax(660px, 920px) minmax(320px, 1fr); }
+  .with-reference .poem-area { grid-template-columns: 1fr 1fr; align-items: start; }
+  .with-reference .poem-list-card { grid-column: 1 / -1; }
+}
+@media (min-width: 981px) {
+  main.workspace { grid-template-columns: minmax(340px, 440px) minmax(0, 720px); }
+  .search-card { padding: 22px 26px; }
+  .form-actions { margin-top: 14px; }
+}

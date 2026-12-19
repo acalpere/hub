@@ -69,6 +69,7 @@ class PoemStatus(StrEnum):
     IN_PROGRESS = "in_progress"
     FINISHED = "finished"
     PUBLISHED = "published"
+    REFERENCE = "reference"  # poema d'un altre (o esborrany) que serveix de model per escriure'n un
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +85,7 @@ class Poem:
     id: int | None = None
     marks: tuple[int, ...] = ()  # números dels versos marcats (fluorescent)
     recited_at: datetime | None = None  # darrer recitat gravat (només se'n guarda un)
+    reference_id: int | None = None  # poema de referència enllaçat (només en un poema de veritat)
 
 
 @dataclass(frozen=True, slots=True)

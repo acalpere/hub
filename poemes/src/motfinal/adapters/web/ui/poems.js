@@ -8,8 +8,9 @@ const poemList = document.querySelector("#poem-list");
 const savePoemButton = document.querySelector("#save-poem");
 const newPoemButton = document.querySelector("#new-poem");
 
-const STATUS_LABELS = { in_progress: "En procés", finished: "Acabat", published: "Publicat" };
+const STATUS_LABELS = { in_progress: "En procés", finished: "Acabat", published: "Publicat", reference: "Referència" };
 let currentPoem = null;
+let currentReference = null; // poema de referència obert al costat (vegeu el final)
 let lastList = [];
 let marks = new Set(); // números dels versos marcats
 const markButton = document.querySelector("#mark-mode");
@@ -201,10 +202,19 @@ function renderList(poems) {
     poemList.innerHTML = '<li class="poem-empty">Encara no n\'hi ha cap.</li>';
     return;
   }
+  // La referència d'un poema va just a sota seu, una mica entrada; les òrfenes, al final.
+  const byId = new Map(poems.map((p) => [p.id, p]));
+  const linked = new Set(poems.map((p) => p.reference_id).filter((id) => byId.get(id)?.status === "reference"));
+  const ordered = [];
+  for (const p of poems) {
+    if (p.status === "reference" && linked.has(p.id)) continue;
+    ordered.push(p);
+    if (p.reference_id && linked.has(p.reference_id)) ordered.push(byId.get(p.reference_id));
+  }
   // Cada fila: títol, estat i, si hi ha recitat, el botó per escoltar-lo a la dreta.
-  poemList.innerHTML = poems
+  poemList.innerHTML = ordered
     .map(
-      (p) => `<li class="poem-row"><button type="button" class="poem-item ${currentPoem?.id === p.id ? "current" : ""}" data-id="${p.id}">
+      (p) => `<li class="poem-row${p.status === "reference" ? " is-reference" : ""}"><button type="button" class="poem-item ${currentPoem?.id === p.id || currentReference?.id === p.id ? "current" : ""}" data-id="${p.id}">
         <strong>${esc(p.title) || "<em>Sense títol</em>"}</strong>
         <span class="badge ${p.status}">${STATUS_LABELS[p.status]}</span><small>${formatDate(p.updated_at)}</small>
       </button>${p.recited_at
@@ -226,6 +236,7 @@ function fill(poem) {
   renderDates();
   renderRecitation();
   showMessage("");
+  loadReference(poem);
 }
 
 async function loadList() {
@@ -286,7 +297,9 @@ poemList.addEventListener("click", async (event) => {
   if (yes) return deletePoem(Number(yes.dataset.deleteYes));
   const item = event.target.closest("[data-id]");
   if (!item) return;
-  const response = await api(`${window.MOTFINAL.api}/poems/${item.dataset.id}`);
+  // Una referència s'obre amb el seu poema al costat.
+  const parent = lastList.find((p) => p.reference_id === Number(item.dataset.id));
+  const response = await api(`${window.MOTFINAL.api}/poems/${parent ? parent.id : item.dataset.id}`);
   if (!response.ok) return showMessage("No s'ha pogut obrir el poema.", true);
   fill(await response.json());
   loadList();
@@ -303,6 +316,7 @@ async function deletePoem(id) {
     const response = await api(`${window.MOTFINAL.api}/poems/${id}`, { method: "DELETE" });
     if (!response.ok && response.status !== 404) throw new Error();
     if (currentPoem?.id === id) fill(null);
+    else if (currentReference?.id === id) { currentPoem = currentPoem && { ...currentPoem, reference_id: null }; fillReference(null); showReference(false); }
     showMessage("Poema esborrat.");
   } catch {
     showMessage("No s'ha pogut esborrar el poema.", true);
@@ -482,3 +496,138 @@ poemBody.addEventListener("keyup", (event) => {
   if (event.shiftKey || event.key === "Shift") sendSelectionToReference();
 });
 poemBody.addEventListener("dblclick", sendSelectionToReference);
+
+// ---- Poema de referència: un altre quadre al costat del poema, amb el model del qual surt el poema ----
+// Es desa a part (estat «Referència», sense recitat) i queda enllaçat al poema; «Eliminar» el tanca.
+const referenceToggle = document.querySelector("#reference-toggle");
+const referenceCard = document.querySelector("#reference-card");
+const referenceTitle = document.querySelector("#reference-title");
+const referenceBody = document.querySelector("#reference-body");
+const referenceSave = document.querySelector("#reference-save");
+const referenceMessage = document.querySelector("#reference-message");
+const referenceDelete = document.querySelector("#reference-delete");
+const referenceConfirm = document.querySelector("#reference-confirm");
+const workspace = document.querySelector("main.workspace");
+let referenceLoad = 0;
+
+function referenceSays(text, error = false) {
+  referenceMessage.hidden = !text;
+  referenceMessage.textContent = text;
+  referenceMessage.classList.toggle("error", error);
+}
+function growReference() {
+  referenceBody.style.height = "auto";
+  referenceBody.style.height = `${Math.max(320, referenceBody.scrollHeight)}px`;
+}
+function showReference(on) {
+  referenceCard.hidden = !on;
+  workspace.classList.toggle("with-reference", on);
+  referenceToggle.setAttribute("aria-pressed", String(on));
+  referenceToggle.classList.toggle("has-reference", !!currentReference);
+  referenceToggle.title = on ? "Amaga el poema de referència" : "Obre al costat un poema de referència per escriure'n un de nou";
+  referenceConfirm.hidden = true;
+  referenceDelete.hidden = false;
+  if (on) growReference();
+  updateGutter(); // el quadre del poema pot haver canviat d'amplada
+}
+function fillReference(reference) {
+  currentReference = reference;
+  referenceTitle.value = reference?.title ?? "";
+  referenceBody.value = reference?.body ?? "";
+  referenceSays("");
+  referenceToggle.classList.toggle("has-reference", !!reference);
+}
+async function loadReference(poem) {
+  const ticket = ++referenceLoad;
+  fillReference(null);
+  if (!poem?.reference_id) return showReference(false);
+  try {
+    const response = await api(`${window.MOTFINAL.api}/poems/${poem.reference_id}`);
+    if (ticket !== referenceLoad) return;
+    if (!response.ok) return showReference(false);
+    fillReference(await response.json());
+    showReference(true);
+  } catch {
+    showReference(false);
+  }
+}
+
+async function saveReference() {
+  referenceSave.disabled = true;
+  try {
+    // La referència penja d'un poema: si el poema encara no s'ha desat, es desa primer.
+    if (!currentPoem && !(await savePoem())) throw new Error();
+    const payload = { title: referenceTitle.value, body: referenceBody.value };
+    const response = currentReference
+      ? await api(`${window.MOTFINAL.api}/poems/${currentReference.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, status: "reference" }),
+        })
+      : await api(`${window.MOTFINAL.api}/poems/${currentPoem.id}/reference`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+    if (!response.ok) throw new Error();
+    fillReference(await response.json());
+    currentPoem = { ...currentPoem, reference_id: currentReference.id };
+    referenceSays(`Referència desada el ${formatDate(currentReference.updated_at)}.`);
+    referenceToggle.classList.add("has-reference");
+    await loadList();
+  } catch {
+    referenceSays("No s'ha pogut desar la referència.", true);
+  } finally {
+    referenceSave.disabled = false;
+  }
+}
+
+async function removeReference() {
+  try {
+    if (currentReference && currentPoem) {
+      const response = await api(`${window.MOTFINAL.api}/poems/${currentPoem.id}/reference`, { method: "DELETE" });
+      if (!response.ok && response.status !== 404) throw new Error();
+      currentPoem = { ...currentPoem, reference_id: null };
+    }
+    fillReference(null);
+    showReference(false);
+    showMessage("Referència eliminada.");
+    await loadList();
+  } catch {
+    referenceSays("No s'ha pogut eliminar la referència.", true);
+  }
+}
+
+referenceToggle.addEventListener("click", () => {
+  const open = referenceCard.hidden;
+  showReference(open);
+  if (open && !currentReference) referenceBody.focus();
+});
+document.querySelector("#reference-close").addEventListener("click", () => showReference(false));
+referenceSave.addEventListener("click", saveReference);
+referenceBody.addEventListener("input", growReference);
+for (const field of [referenceTitle, referenceBody]) {
+  field.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      saveReference();
+    }
+  });
+}
+referenceDelete.addEventListener("click", () => {
+  if (!currentReference) return removeReference(); // encara no desada: només es tanca
+  referenceDelete.hidden = true;
+  referenceConfirm.hidden = false;
+});
+document.querySelector("#reference-delete-no").addEventListener("click", () => {
+  referenceConfirm.hidden = true;
+  referenceDelete.hidden = false;
+});
+document.querySelector("#reference-delete-yes").addEventListener("click", removeReference);
+window.MotVoice?.attach({
+  button: document.querySelector("#reference-mic"),
+  field: referenceBody,
+  meterEl: document.querySelector("#reference-meter"),
+  verses: true,
+  onChange: growReference,
+});

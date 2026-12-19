@@ -122,6 +122,14 @@ writeFileSync(
 /* Incrustat al hub: fons transparent perquè es vegin la lluna i les estrelles del hub, com a la resta de la web */
 html, body { background: transparent !important; }
 :root[data-theme="dark"] .poem-delete { color: #a99a85; background: transparent; border: 0; }
+/* Poema de referència en blau pissarra (discret, sobre el fons fosc) */
+:root[data-theme="dark"] .reference-card { border-color: rgba(143, 163, 191, .28); }
+:root[data-theme="dark"] .reference-card .eyebrow, :root[data-theme="dark"] .reference-toggle[aria-pressed="true"], :root[data-theme="dark"] .reference-toggle:hover { color: #a9bad2; border-color: rgba(143, 163, 191, .55); }
+:root[data-theme="dark"] .reference-toggle { color: #a99a85; background: transparent; border-color: rgba(224, 170, 96, .22); }
+:root[data-theme="dark"] .badge.reference { background: #1a1e25; color: #a9bad2; }
+:root[data-theme="dark"] .reference-delete { color: #d39a8c; background: transparent; border: 0; }
+:root[data-theme="dark"] .reference-delete:hover { color: #ee9a86; }
+:root[data-theme="dark"] .reference-close { color: #a99a85; background: transparent; border: 0; }
 :root[data-theme="dark"] .poem-delete:hover { color: #ee9a86; background: rgba(238, 154, 134, .1); }
 :root[data-theme="dark"] .poem-confirm-yes { color: #fff; background: #b8432f; border: 0; box-shadow: none; }
 :root[data-theme="dark"] .poem-confirm-no { color: #a99a85; background: transparent; border: 1px solid #2c2a29; }

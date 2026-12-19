@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from motfinal.adapters.persistence.models import Base
 from motfinal.adapters.persistence.poem_repository import SqlAlchemyPoemRepository
-from motfinal.application.poems import ManagePoems
+from motfinal.application.poems import InvalidReference, ManagePoems
 from motfinal.domain.models import PoemStatus
 
 
@@ -91,3 +91,42 @@ def test_only_the_latest_recitation_is_kept() -> None:
         poems.delete(poem.id)
         with pytest.raises(PoemNotFound):
             poems.recite(poem.id, "audio/webm", b"x")
+
+
+def test_reference_poem_is_linked_and_closed_with_its_poem() -> None:
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        poems = ManagePoems(SqlAlchemyPoemRepository(session))
+        poem = poems.create("Meu", "vers meu", PoemStatus.IN_PROGRESS)
+        reference = poems.add_reference(poem.id, "", "vers d'un altre\nsegon")
+        assert reference.status is PoemStatus.REFERENCE
+        assert reference.title == "vers d'un altre"
+        assert poems.get(poem.id).reference_id == reference.id
+
+        # una referència no canvia d'estat, i un poema no es torna referència desant-lo
+        saved = poems.save(reference.id, "Model", "nou text", PoemStatus.FINISHED)
+        assert saved.status is PoemStatus.REFERENCE and saved.body == "nou text"
+        kept = poems.save(poem.id, "Meu", "vers meu", PoemStatus.REFERENCE)
+        assert kept.status is PoemStatus.IN_PROGRESS
+        assert poems.create("x", "", PoemStatus.REFERENCE).status is PoemStatus.IN_PROGRESS
+
+        try:
+            poems.add_reference(poem.id, "", "")
+            raise AssertionError("només una referència per poema")
+        except InvalidReference:
+            pass
+
+        poems.remove_reference(poem.id)
+        assert poems.get(poem.id).reference_id is None
+        assert all(p.id != reference.id for p in poems.list())
+
+        # esborrar una referència desenllaça el poema; esborrar el poema s'endú la referència
+        second = poems.add_reference(poem.id, "Dos", "")
+        poems.delete(second.id)
+        assert poems.get(poem.id).reference_id is None
+        third = poems.add_reference(poem.id, "Tres", "")
+        poems.delete(poem.id)
+        assert all(p.id != third.id for p in poems.list())

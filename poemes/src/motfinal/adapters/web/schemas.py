@@ -67,6 +67,12 @@ class PoemResponse(BaseModel):
     published_at: datetime | None
     marks: list[int] = []
     recited_at: datetime | None = None
+    reference_id: int | None = None
+
+
+class ReferenceInput(BaseModel):
+    title: str = Field(default="", max_length=200)
+    body: str = Field(default="", max_length=50_000)
 
 
 class WordInfo(BaseModel):

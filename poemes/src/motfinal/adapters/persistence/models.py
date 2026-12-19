@@ -61,6 +61,7 @@ class PoemRecord(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     marks: Mapped[str] = mapped_column(Text, nullable=False, default="[]", server_default="[]")
+    reference_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     __table_args__ = (Index("ix_poems_updated_at", "updated_at"),)
 

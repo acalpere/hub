@@ -52,3 +52,22 @@ def test_admin_records_and_plays_the_latest_recitation(admin, client):
     assert bad.status_code == 422
     assert client.delete(url).status_code == 204
     assert client.get(url).status_code == 404
+
+
+def test_admin_opens_saves_and_closes_a_reference_poem(admin, client):
+    poem = client.post(f"{API}/poems", json={"title": "Meu", "body": "vers"}).json()
+    created = client.post(f"{API}/poems/{poem['id']}/reference", json={"body": "model"})
+    assert created.status_code == 201
+    reference = created.json()
+    assert reference["status"] == "reference"
+    assert client.get(f"{API}/poems/{poem['id']}").json()["reference_id"] == reference["id"]
+    again = client.post(f"{API}/poems/{poem['id']}/reference", json={})
+    assert again.status_code == 409
+    saved = client.put(
+        f"{API}/poems/{reference['id']}", json={"title": "Model", "body": "canviat"}
+    )
+    assert saved.json()["status"] == "reference" and saved.json()["body"] == "canviat"
+    assert client.delete(f"{API}/poems/{poem['id']}/reference").status_code == 204
+    assert client.get(f"{API}/poems/{reference['id']}").status_code == 404
+    assert client.get(f"{API}/poems/{poem['id']}").json()["reference_id"] is None
+    assert client.delete(f"{API}/poems/{poem['id']}/reference").status_code == 404
