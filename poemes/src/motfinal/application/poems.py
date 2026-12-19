@@ -110,8 +110,7 @@ class ManagePoems:
         poem = self.get(poem_id)
         if poem.status is PoemStatus.REFERENCE:
             self._unlink(poem_id)
-        elif poem.reference_id is not None:
-            self._repository.delete(poem.reference_id)  # la referència no té sentit sense el poema
+        # La referència d'un poema esborrat queda al repositori, marcada com a utilitzada.
         if not self._repository.delete(poem_id):
             raise PoemNotFound(poem_id)
 
@@ -120,15 +119,19 @@ class ManagePoems:
             if parent.reference_id == reference_id:
                 self._repository.update(replace(parent, reference_id=None))
 
-    def add_reference(self, poem_id: int, title: str, body: str) -> Poem:
-        """Obre un poema de referència enllaçat al poema (només un per poema)."""
-        poem = self.get(poem_id)
-        if poem.status is PoemStatus.REFERENCE:
-            raise InvalidReference("Una referència no pot tenir una altra referència.")
-        if poem.reference_id is not None and self._repository.get(poem.reference_id):
-            raise InvalidReference("Aquest poema ja té un poema de referència.")
+    # ---- Repositori de poemes de referència ----
+    def references(self) -> list[Poem]:
+        return [p for p in self._repository.list() if p.status is PoemStatus.REFERENCE]
+
+    def reference(self, reference_id: int) -> Poem:
+        reference = self.get(reference_id)
+        if reference.status is not PoemStatus.REFERENCE:
+            raise PoemNotFound(reference_id)
+        return reference
+
+    def create_reference(self, title: str, author: str, body: str, used: bool = False) -> Poem:
         now = self._clock()
-        reference = self._repository.add(
+        return self._repository.add(
             Poem(
                 title=title.strip() or (provisional_title(body) if body.strip() else "Referència"),
                 body=body,
@@ -136,17 +139,67 @@ class ManagePoems:
                 created_at=now,
                 updated_at=now,
                 status_changed_at=now,
+                author=" ".join(author.split()),
+                used_at=now if used else None,
             )
         )
+
+    def update_reference(
+        self, reference_id: int, title: str, author: str, body: str, used: bool | None = None
+    ) -> Poem:
+        current = self.reference(reference_id)
+        changes: dict[str, object] = {
+            "title": title.strip() or provisional_title(body),
+            "author": " ".join(author.split()),
+            "body": body,
+            "updated_at": self._clock(),
+        }
+        if used is not None and used != (current.used_at is not None):
+            changes["used_at"] = self._clock() if used else None
+            if not used:
+                changes["used_by_id"] = None
+        updated = self._repository.update(replace(current, **changes))
+        if updated is None:
+            raise PoemNotFound(reference_id)
+        return updated
+
+    def delete_reference(self, reference_id: int) -> None:
+        self.reference(reference_id)
+        self.delete(reference_id)
+
+    def _check_can_link(self, poem: Poem) -> None:
+        if poem.status is PoemStatus.REFERENCE:
+            raise InvalidReference("Una referència no pot tenir una altra referència.")
+        if poem.reference_id is not None and self._repository.get(poem.reference_id):
+            raise InvalidReference("Aquest poema ja té un poema de referència.")
+
+    def add_reference(self, poem_id: int, title: str, body: str, author: str = "") -> Poem:
+        """Escriu una referència nova per al poema: entra al repositori ja com a utilitzada."""
+        poem = self.get(poem_id)
+        self._check_can_link(poem)
+        reference = self.create_reference(title, author, body, used=True)
+        reference = self._repository.update(replace(reference, used_by_id=poem.id)) or reference
+        self._repository.update(replace(poem, reference_id=reference.id))
+        return reference
+
+    def use_reference(self, poem_id: int, reference_id: int) -> Poem:
+        """Tria una referència del repositori per al poema (només si no s'ha fet servir mai)."""
+        poem = self.get(poem_id)
+        self._check_can_link(poem)
+        reference = self.reference(reference_id)
+        if reference.used_at is not None and reference.used_by_id != poem.id:
+            raise InvalidReference("Aquesta referència ja s'ha fet servir per a un altre poema.")
+        used = replace(reference, used_at=reference.used_at or self._clock(), used_by_id=poem.id)
+        reference = self._repository.update(used) or used
         self._repository.update(replace(poem, reference_id=reference.id))
         return reference
 
     def remove_reference(self, poem_id: int) -> None:
-        """Tanca la referència d'un poema: s'esborra i el poema queda sense enllaç."""
+        """Tanca la referència del poema: es treu l'enllaç i la referència queda al repositori,
+        marcada com a utilitzada per aquest poema."""
         poem = self.get(poem_id)
         if poem.reference_id is None:
             raise PoemNotFound(poem_id)
-        self._repository.delete(poem.reference_id)
         self._repository.update(replace(poem, reference_id=None))
 
     def recite(self, poem_id: int, mime: str, audio: bytes) -> Poem:

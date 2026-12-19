@@ -68,11 +68,20 @@ class PoemResponse(BaseModel):
     marks: list[int] = []
     recited_at: datetime | None = None
     reference_id: int | None = None
+    author: str = ""
+    used_at: datetime | None = None
+    used_by_id: int | None = None
 
 
 class ReferenceInput(BaseModel):
     title: str = Field(default="", max_length=200)
+    author: str = Field(default="", max_length=200)
     body: str = Field(default="", max_length=50_000)
+    used: bool | None = None  # None: no es toca
+
+
+class ReferenceResponse(PoemResponse):
+    used_by_title: str | None = None  # títol del poema que l'ha feta servir (si encara hi és)
 
 
 class WordInfo(BaseModel):

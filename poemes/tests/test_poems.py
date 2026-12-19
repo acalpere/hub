@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from motfinal.adapters.persistence.models import Base
 from motfinal.adapters.persistence.poem_repository import SqlAlchemyPoemRepository
-from motfinal.application.poems import InvalidReference, ManagePoems
+from motfinal.application.poems import InvalidReference, ManagePoems, PoemNotFound
 from motfinal.domain.models import PoemStatus
 
 
@@ -101,9 +101,10 @@ def test_reference_poem_is_linked_and_closed_with_its_poem() -> None:
     with Session(engine) as session:
         poems = ManagePoems(SqlAlchemyPoemRepository(session))
         poem = poems.create("Meu", "vers meu", PoemStatus.IN_PROGRESS)
-        reference = poems.add_reference(poem.id, "", "vers d'un altre\nsegon")
+        reference = poems.add_reference(poem.id, "", "vers d'un altre\nsegon", "  Joan   Maragall ")
         assert reference.status is PoemStatus.REFERENCE
-        assert reference.title == "vers d'un altre"
+        assert reference.title == "vers d'un altre" and reference.author == "Joan Maragall"
+        assert reference.used_at is not None and reference.used_by_id == poem.id
         assert poems.get(poem.id).reference_id == reference.id
 
         # una referència no canvia d'estat, i un poema no es torna referència desant-lo
@@ -119,14 +120,50 @@ def test_reference_poem_is_linked_and_closed_with_its_poem() -> None:
         except InvalidReference:
             pass
 
+        # tancar-la treu l'enllaç però la referència es queda al repositori, utilitzada
         poems.remove_reference(poem.id)
         assert poems.get(poem.id).reference_id is None
-        assert all(p.id != reference.id for p in poems.list())
+        kept_ref = poems.reference(reference.id)
+        assert kept_ref.used_at is not None and kept_ref.used_by_id == poem.id
 
-        # esborrar una referència desenllaça el poema; esborrar el poema s'endú la referència
+        # esborrar una referència desenllaça el poema; esborrar el poema no s'endú la referència
         second = poems.add_reference(poem.id, "Dos", "")
-        poems.delete(second.id)
+        poems.delete_reference(second.id)
         assert poems.get(poem.id).reference_id is None
         third = poems.add_reference(poem.id, "Tres", "")
         poems.delete(poem.id)
-        assert all(p.id != third.id for p in poems.list())
+        assert poems.reference(third.id).used_at is not None
+
+
+def test_reference_pool_offers_each_reference_only_once() -> None:
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        poems = ManagePoems(SqlAlchemyPoemRepository(session))
+        model = poems.create_reference("Oda", "Aribau", "vers model")
+        assert model.used_at is None
+        assert [r.id for r in poems.references()] == [model.id]
+        first = poems.create("Un", "", PoemStatus.IN_PROGRESS)
+        second = poems.create("Dos", "", PoemStatus.IN_PROGRESS)
+        used = poems.use_reference(first.id, model.id)
+        assert used.used_by_id == first.id and poems.get(first.id).reference_id == model.id
+        poems.remove_reference(first.id)
+        try:
+            poems.use_reference(second.id, model.id)
+            raise AssertionError("una referència utilitzada no es torna a fer servir")
+        except InvalidReference:
+            pass
+        assert poems.use_reference(first.id, model.id).used_by_id == first.id  # el mateix poema sí
+        poems.remove_reference(first.id)
+
+        # es pot desmarcar a mà des del repositori, i llavors torna a estar disponible
+        freed = poems.update_reference(model.id, "Oda", "B. C. Aribau", "vers model", used=False)
+        assert freed.used_at is None and freed.used_by_id is None and freed.author == "B. C. Aribau"
+        assert poems.use_reference(second.id, model.id).used_by_id == second.id
+        try:
+            poems.reference(first.id)
+            raise AssertionError("un poema no és una referència")
+        except PoemNotFound:
+            pass

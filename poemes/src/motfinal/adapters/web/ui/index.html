@@ -12,6 +12,12 @@
       <span aria-hidden="true">←</span> Hub
     </a>
     <main class="workspace">
+      <div class="top-tools">
+        <button id="manage-references" class="manage-references" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5 4.5h4v15H5zM10 4.5h4v15h-4zM15.5 5.2l3.6-.9 3 14.6-3.6.8z"/></svg>
+          <span>Gestionar poemes de referència</span>
+        </button>
+      </div>
       <section class="poem-pane" aria-labelledby="poem-heading">
         <form id="login-card" class="poem-card login-card" hidden>
           <p class="eyebrow">Accés als poemes</p>
@@ -88,9 +94,13 @@
         <div id="reference-card" class="poem-card reference-card" aria-labelledby="reference-heading" hidden>
           <div class="poem-top">
             <p class="eyebrow" id="reference-heading">Poema de referència</p>
-            <button id="reference-close" class="reference-close" type="button" aria-label="Amaga la referència" title="Amaga la referència (no l'esborra)">×</button>
+            <span class="reference-top-actions">
+              <button id="reference-pick" class="reference-pick" type="button" aria-haspopup="dialog">Tria del repositori</button>
+              <button id="reference-close" class="reference-close" type="button" aria-label="Amaga la referència" title="Amaga la referència (no l'esborra)">×</button>
+            </span>
           </div>
           <input id="reference-title" class="poem-title" placeholder="Títol de la referència" maxlength="200" aria-label="Títol del poema de referència">
+          <input id="reference-author" class="reference-author" placeholder="Autor" maxlength="200" aria-label="Autor del poema de referència" list="reference-authors">
           <div class="poem-editor reference-editor">
             <div class="poem-text">
               <textarea id="reference-body" class="poem-body reference-body" rows="14" spellcheck="true" lang="ca" placeholder="Enganxa, escriu o dicta el poema que et fa de model…" aria-label="Versos del poema de referència"></textarea>
@@ -104,8 +114,8 @@
           </div>
           <div class="poem-actions reference-actions">
             <span class="reference-remove">
-              <button id="reference-delete" class="reference-delete" type="button">Eliminar la referència</button>
-              <span id="reference-confirm" class="poem-confirm" role="alert" hidden>Eliminar-la? <button type="button" id="reference-delete-yes" class="poem-confirm-yes">Elimina</button><button type="button" id="reference-delete-no" class="poem-confirm-no">No</button></span>
+              <button id="reference-delete" class="reference-delete" type="button" title="Treu la referència d'aquest poema; es queda al repositori com a utilitzada">Treure la referència</button>
+              <span id="reference-confirm" class="poem-confirm" role="alert" hidden>Treure-la del poema? <button type="button" id="reference-delete-yes" class="poem-confirm-yes">Treu-la</button><button type="button" id="reference-delete-no" class="poem-confirm-no">No</button></span>
             </span>
             <button id="reference-save" type="button">Desar</button>
           </div>
@@ -223,6 +233,44 @@
       <div id="word-dialog-content" class="word-dialog-content" aria-live="polite"></div>
       <small>Fonts: <a href="https://www.softcatala.org/diccionari-de-sinonims/" target="_blank" rel="noreferrer">Softcatalà</a> (CC BY 4.0) · <a href="https://ca.wiktionary.org/" target="_blank" rel="noreferrer">Viccionari</a></small>
     </dialog>
+    <!-- Repositori de poemes de referència: llista amb filtres, alta, canvis i baixa; també per triar-ne una -->
+    <dialog id="references-dialog" class="references-dialog" aria-labelledby="references-title">
+      <button id="close-references" class="dialog-close" type="button" aria-label="Tancar">×</button>
+      <p class="eyebrow" id="references-label">Repositori</p>
+      <h2 id="references-title">Poemes de referència</h2>
+      <section id="references-browse" class="references-browse">
+        <div class="references-filters">
+          <input id="references-search" type="search" placeholder="Cerca pel títol" aria-label="Cerca pel títol">
+          <select id="references-author" aria-label="Autor"><option value="">Tots els autors</option></select>
+          <select id="references-used" aria-label="Utilitzats o no">
+            <option value="">Tots</option>
+            <option value="free">Per utilitzar</option>
+            <option value="used">Utilitzats</option>
+          </select>
+        </div>
+        <ul id="references-list" class="references-list" aria-live="polite"></ul>
+        <div class="references-foot">
+          <small id="references-count"></small>
+          <button id="references-new" class="secondary-small" type="button">+ Nou poema de referència</button>
+        </div>
+      </section>
+      <form id="references-edit" class="references-edit" hidden>
+        <input id="ref-edit-title" class="poem-title" placeholder="Títol" maxlength="200" aria-label="Títol">
+        <input id="ref-edit-author" class="reference-author" placeholder="Autor" maxlength="200" aria-label="Autor" list="reference-authors">
+        <textarea id="ref-edit-body" class="poem-body ref-edit-body" rows="10" spellcheck="true" lang="ca" placeholder="Enganxa o escriu el poema…" aria-label="Versos"></textarea>
+        <label class="ref-used"><input id="ref-edit-used" type="checkbox"> <span>Ja l'he utilitzat</span> <small id="ref-edit-used-by"></small></label>
+        <p id="ref-edit-message" class="poem-message" role="status" hidden></p>
+        <div class="references-edit-actions">
+          <button id="ref-edit-back" class="secondary-small" type="button">← Tornar a la llista</button>
+          <span class="reference-remove">
+            <button id="ref-edit-delete" class="reference-delete" type="button">Eliminar</button>
+            <span id="ref-edit-confirm" class="poem-confirm" role="alert" hidden>Eliminar-lo del repositori? <button type="button" id="ref-edit-delete-yes" class="poem-confirm-yes">Elimina</button><button type="button" id="ref-edit-delete-no" class="poem-confirm-no">No</button></span>
+          </span>
+          <button id="ref-edit-save" type="submit">Desar</button>
+        </div>
+      </form>
+    </dialog>
+    <datalist id="reference-authors"></datalist>
     <script src="config.js"></script>
     <script src="voice.js" defer></script>
     <script src="poems.js" defer></script>

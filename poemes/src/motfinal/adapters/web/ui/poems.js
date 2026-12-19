@@ -198,16 +198,16 @@ let confirmingId = null; // fila on es demana confirmació per esborrar
 const PAUSE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
 
 function renderList(poems) {
-  if (!poems.length) {
+  if (!poems.some((p) => p.status !== "reference")) {
     poemList.innerHTML = '<li class="poem-empty">Encara no n\'hi ha cap.</li>';
     return;
   }
-  // La referència d'un poema va just a sota seu, una mica entrada; les òrfenes, al final.
+  // La referència d'un poema va just a sota seu, una mica entrada; les altres són al repositori.
   const byId = new Map(poems.map((p) => [p.id, p]));
   const linked = new Set(poems.map((p) => p.reference_id).filter((id) => byId.get(id)?.status === "reference"));
   const ordered = [];
   for (const p of poems) {
-    if (p.status === "reference" && linked.has(p.id)) continue;
+    if (p.status === "reference") continue;
     ordered.push(p);
     if (p.reference_id && linked.has(p.reference_id)) ordered.push(byId.get(p.reference_id));
   }
@@ -503,6 +503,8 @@ const referenceToggle = document.querySelector("#reference-toggle");
 const referenceCard = document.querySelector("#reference-card");
 const referenceTitle = document.querySelector("#reference-title");
 const referenceBody = document.querySelector("#reference-body");
+const referenceAuthor = document.querySelector("#reference-author");
+const referencePick = document.querySelector("#reference-pick");
 const referenceSave = document.querySelector("#reference-save");
 const referenceMessage = document.querySelector("#reference-message");
 const referenceDelete = document.querySelector("#reference-delete");
@@ -533,6 +535,8 @@ function showReference(on) {
 function fillReference(reference) {
   currentReference = reference;
   referenceTitle.value = reference?.title ?? "";
+  referenceAuthor.value = reference?.author ?? "";
+  referencePick.hidden = !!reference;
   referenceBody.value = reference?.body ?? "";
   referenceSays("");
   referenceToggle.classList.toggle("has-reference", !!reference);
@@ -557,12 +561,12 @@ async function saveReference() {
   try {
     // La referència penja d'un poema: si el poema encara no s'ha desat, es desa primer.
     if (!currentPoem && !(await savePoem())) throw new Error();
-    const payload = { title: referenceTitle.value, body: referenceBody.value };
+    const payload = { title: referenceTitle.value, author: referenceAuthor.value, body: referenceBody.value };
     const response = currentReference
-      ? await api(`${window.MOTFINAL.api}/poems/${currentReference.id}`, {
+      ? await api(`${window.MOTFINAL.api}/references/${currentReference.id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...payload, status: "reference" }),
+          body: JSON.stringify(payload),
         })
       : await api(`${window.MOTFINAL.api}/poems/${currentPoem.id}/reference`, {
           method: "POST",
@@ -591,7 +595,7 @@ async function removeReference() {
     }
     fillReference(null);
     showReference(false);
-    showMessage("Referència eliminada.");
+    showMessage("Referència treta del poema (es queda al repositori com a utilitzada).");
     await loadList();
   } catch {
     referenceSays("No s'ha pogut eliminar la referència.", true);
@@ -606,7 +610,7 @@ referenceToggle.addEventListener("click", () => {
 document.querySelector("#reference-close").addEventListener("click", () => showReference(false));
 referenceSave.addEventListener("click", saveReference);
 referenceBody.addEventListener("input", growReference);
-for (const field of [referenceTitle, referenceBody]) {
+for (const field of [referenceTitle, referenceAuthor, referenceBody]) {
   field.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
@@ -631,3 +635,175 @@ window.MotVoice?.attach({
   verses: true,
   onChange: growReference,
 });
+
+// ---- Repositori de poemes de referència (finestra): llista amb filtres, alta, canvis, baixa i triar ----
+const refsDialog = document.querySelector("#references-dialog");
+const refsBrowse = document.querySelector("#references-browse");
+const refsList = document.querySelector("#references-list");
+const refsSearch = document.querySelector("#references-search");
+const refsAuthor = document.querySelector("#references-author");
+const refsUsed = document.querySelector("#references-used");
+const refsCount = document.querySelector("#references-count");
+const refsLabel = document.querySelector("#references-label");
+const refsTitle = document.querySelector("#references-title");
+const refsForm = document.querySelector("#references-edit");
+const refEditTitle = document.querySelector("#ref-edit-title");
+const refEditAuthor = document.querySelector("#ref-edit-author");
+const refEditBody = document.querySelector("#ref-edit-body");
+const refEditUsed = document.querySelector("#ref-edit-used");
+const refEditUsedBy = document.querySelector("#ref-edit-used-by");
+const refEditMessage = document.querySelector("#ref-edit-message");
+const refEditDelete = document.querySelector("#ref-edit-delete");
+const refEditConfirm = document.querySelector("#ref-edit-confirm");
+const authorsList = document.querySelector("#reference-authors");
+let pool = [];
+let picking = false; // oberta des del quadre de referència per triar-ne una
+let editing = null; // referència que s'edita (null: una de nova)
+
+const collator = new Intl.Collator("ca", { sensitivity: "base" });
+const plain = (text) => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+async function loadPool() {
+  const response = await api(`${window.MOTFINAL.api}/references`);
+  if (!response.ok) throw new Error();
+  pool = await response.json();
+  const authors = [...new Set(pool.map((r) => r.author).filter(Boolean))].sort(collator.compare);
+  const chosen = refsAuthor.value;
+  refsAuthor.innerHTML = '<option value="">Tots els autors</option>' + authors.map((a) => `<option>${esc(a)}</option>`).join("");
+  refsAuthor.value = authors.includes(chosen) ? chosen : "";
+  authorsList.innerHTML = authors.map((a) => `<option value="${esc(a)}"></option>`).join("");
+}
+
+function renderPool() {
+  const q = plain(refsSearch.value.trim());
+  const rows = pool
+    .filter((r) => !refsAuthor.value || r.author === refsAuthor.value)
+    .filter((r) => refsUsed.value === "" || (refsUsed.value === "used") === !!r.used_at)
+    .filter((r) => !q || plain(r.title).includes(q))
+    .sort((a, b) => collator.compare(a.author || "~", b.author || "~") || collator.compare(a.title, b.title));
+  refsCount.textContent = `${rows.length} de ${pool.length}`;
+  if (!rows.length) {
+    refsList.innerHTML = `<li class="poem-empty">${pool.length ? "Cap poema amb aquests filtres." : "Encara no n'hi ha cap. Afegeix-ne amb «+ Nou poema de referència»."}</li>`;
+    return;
+  }
+  refsList.innerHTML = rows
+    .map((r) => {
+      const used = r.used_at
+        ? `<span class="badge used">Utilitzat${r.used_by_title ? ` · «${esc(r.used_by_title)}»` : ""}</span>`
+        : '<span class="badge free">Per utilitzar</span>';
+      const use = picking && !r.used_at ? `<button type="button" class="ref-use" data-use="${r.id}">Fes-la servir</button>` : "";
+      return `<li class="ref-row"><button type="button" class="ref-item" data-ref="${r.id}">
+        <strong>${esc(r.title)}</strong><small>${esc(r.author) || "Autor desconegut"}</small>${used}
+      </button>${use}</li>`;
+    })
+    .join("");
+}
+
+function showBrowse() {
+  refsForm.hidden = true;
+  refsBrowse.hidden = false;
+  renderPool();
+}
+
+function editReference(reference) {
+  editing = reference;
+  refEditTitle.value = reference?.title ?? "";
+  refEditAuthor.value = reference?.author ?? "";
+  refEditBody.value = reference?.body ?? "";
+  refEditUsed.checked = !!reference?.used_at;
+  refEditUsedBy.textContent = reference?.used_at ? (reference.used_by_title ? `per «${reference.used_by_title}»` : "") : "";
+  refEditDelete.hidden = !reference;
+  refEditConfirm.hidden = true;
+  refEditMessage.hidden = true;
+  refsBrowse.hidden = true;
+  refsForm.hidden = false;
+  (reference ? refEditBody : refEditTitle).focus();
+}
+
+async function openPool(pick) {
+  picking = pick;
+  refsLabel.textContent = pick ? "Tria una referència" : "Repositori";
+  refsTitle.textContent = pick ? "Quin poema et fa de model?" : "Poemes de referència";
+  if (pick) refsUsed.value = "free";
+  refsList.innerHTML = '<li class="poem-empty">Carregant…</li>';
+  showBrowse();
+  if (!refsDialog.open) refsDialog.showModal();
+  try {
+    await loadPool();
+    renderPool();
+  } catch {
+    refsList.innerHTML = '<li class="poem-empty">No s\'ha pogut carregar el repositori.</li>';
+  }
+}
+
+async function useReference(id) {
+  try {
+    if (!currentPoem && !(await savePoem())) throw new Error();
+    const response = await api(`${window.MOTFINAL.api}/poems/${currentPoem.id}/reference/${id}`, { method: "PUT" });
+    if (!response.ok) throw new Error();
+    const reference = await response.json();
+    currentPoem = { ...currentPoem, reference_id: reference.id };
+    refsDialog.close();
+    fillReference(reference);
+    showReference(true);
+    referenceSays("Referència triada del repositori. Ja queda marcada com a utilitzada.");
+    await loadList();
+  } catch {
+    refsCount.textContent = "No s'ha pogut fer servir aquesta referència.";
+  }
+}
+
+refsForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const payload = { title: refEditTitle.value, author: refEditAuthor.value, body: refEditBody.value, used: refEditUsed.checked };
+  try {
+    const response = await api(editing ? `${window.MOTFINAL.api}/references/${editing.id}` : `${window.MOTFINAL.api}/references`, {
+      method: editing ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error();
+    const saved = await response.json();
+    if (currentReference?.id === saved.id) fillReference(saved); // si és la que hi ha oberta al costat
+    await loadPool();
+    showBrowse();
+    refsCount.textContent = `Desat «${saved.title}».`;
+  } catch {
+    refEditMessage.textContent = "No s'ha pogut desar.";
+    refEditMessage.classList.add("error");
+    refEditMessage.hidden = false;
+  }
+});
+refEditDelete.addEventListener("click", () => { refEditDelete.hidden = true; refEditConfirm.hidden = false; });
+document.querySelector("#ref-edit-delete-no").addEventListener("click", () => { refEditConfirm.hidden = true; refEditDelete.hidden = false; });
+document.querySelector("#ref-edit-delete-yes").addEventListener("click", async () => {
+  try {
+    const response = await api(`${window.MOTFINAL.api}/references/${editing.id}`, { method: "DELETE" });
+    if (!response.ok && response.status !== 404) throw new Error();
+    if (currentReference?.id === editing.id) {
+      currentPoem = currentPoem && { ...currentPoem, reference_id: null };
+      fillReference(null);
+      showReference(false);
+    }
+    await loadPool();
+    showBrowse();
+    await loadList();
+  } catch {
+    refEditMessage.textContent = "No s'ha pogut eliminar.";
+    refEditMessage.classList.add("error");
+    refEditMessage.hidden = false;
+  }
+});
+document.querySelector("#ref-edit-back").addEventListener("click", showBrowse);
+document.querySelector("#references-new").addEventListener("click", () => editReference(null));
+document.querySelector("#close-references").addEventListener("click", () => refsDialog.close());
+refsDialog.addEventListener("click", (event) => { if (event.target === refsDialog) refsDialog.close(); });
+for (const control of [refsSearch, refsAuthor, refsUsed]) control.addEventListener("input", renderPool);
+refsList.addEventListener("click", (event) => {
+  const use = event.target.closest("[data-use]");
+  if (use) return useReference(Number(use.dataset.use));
+  const row = event.target.closest("[data-ref]");
+  if (row) editReference(pool.find((r) => r.id === Number(row.dataset.ref)));
+});
+document.querySelector("#manage-references").addEventListener("click", () => openPool(false));
+referencePick.addEventListener("click", () => openPool(true));

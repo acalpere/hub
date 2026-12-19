@@ -130,6 +130,17 @@ html, body { background: transparent !important; }
 :root[data-theme="dark"] .reference-delete { color: #d39a8c; background: transparent; border: 0; }
 :root[data-theme="dark"] .reference-delete:hover { color: #ee9a86; }
 :root[data-theme="dark"] .reference-close { color: #a99a85; background: transparent; border: 0; }
+:root[data-theme="dark"] .manage-references { color: #a99a85; background: transparent; border: 0; border-bottom: 1px solid transparent; }
+:root[data-theme="dark"] .manage-references:hover { color: #a9bad2; border-bottom-color: rgba(143, 163, 191, .55); }
+:root[data-theme="dark"] .reference-pick { color: #a9bad2; background: transparent; border: 1px solid rgba(143, 163, 191, .4); }
+:root[data-theme="dark"] .reference-pick:hover { border-color: rgba(143, 163, 191, .8); }
+:root[data-theme="dark"] .reference-author { color: #c9b89c; background: transparent; border-bottom-color: rgba(224, 170, 96, .3); }
+:root[data-theme="dark"] .references-filters select { background: #121110; color: #f3e6d0; }
+:root[data-theme="dark"] .ref-item { color: #f3e6d0; background: transparent; }
+:root[data-theme="dark"] .ref-item:hover { background: #1a1918; }
+:root[data-theme="dark"] .badge.free { background: #1a1e25; color: #a9bad2; }
+:root[data-theme="dark"] .badge.used { background: #241f19; color: #c9a878; }
+:root[data-theme="dark"] .references-list, :root[data-theme="dark"] .ref-row { border-color: rgba(224, 170, 96, .14); }
 :root[data-theme="dark"] .poem-delete:hover { color: #ee9a86; background: rgba(238, 154, 134, .1); }
 :root[data-theme="dark"] .poem-confirm-yes { color: #fff; background: #b8432f; border: 0; box-shadow: none; }
 :root[data-theme="dark"] .poem-confirm-no { color: #a99a85; background: transparent; border: 1px solid #2c2a29; }

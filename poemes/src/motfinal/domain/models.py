@@ -86,6 +86,11 @@ class Poem:
     marks: tuple[int, ...] = ()  # números dels versos marcats (fluorescent)
     recited_at: datetime | None = None  # darrer recitat gravat (només se'n guarda un)
     reference_id: int | None = None  # poema de referència enllaçat (només en un poema de veritat)
+    # Només en les referències (el repositori): autor i si ja s'ha fet servir (i per a quin poema).
+    # Una referència utilitzada no es torna a oferir: el poema nou s'assemblaria massa al vell.
+    author: str = ""
+    used_at: datetime | None = None
+    used_by_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

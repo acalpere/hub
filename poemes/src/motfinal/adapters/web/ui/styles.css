@@ -335,3 +335,42 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
   .search-card { padding: 22px 26px; }
   .form-actions { margin-top: 14px; }
 }
+
+/* Repositori de poemes de referència: botó discret a dalt de tot i finestra amb llista i edició */
+.top-tools { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-bottom: -10px; }
+.manage-references { display: inline-flex; align-items: center; gap: 7px; padding: 5px 2px; color: var(--muted); background: transparent; border: 0; border-bottom: 1px solid transparent; font: 500 .78rem "DM Sans", sans-serif; letter-spacing: .02em; }
+.manage-references span { margin: 0; font-size: inherit; }
+.manage-references:hover { color: #4f6684; border-bottom-color: #8fa3bf; background: transparent; transform: none; }
+.reference-top-actions { display: inline-flex; align-items: center; gap: 6px; }
+.reference-pick { padding: 3px 9px; color: #4f6684; background: transparent; border: 1px solid rgba(79, 102, 132, .4); font: 500 .7rem "DM Sans", sans-serif; }
+.reference-pick:hover { background: transparent; border-color: #4f6684; transform: none; }
+.reference-author { margin: -6px 0 12px; padding: 4px 0; font: italic 400 .9rem "Playfair Display", serif; color: var(--muted); border: 0; border-bottom: 1px solid var(--line); background: transparent; }
+.references-dialog { width: min(720px, calc(100% - 24px)); max-height: calc(100vh - 40px); padding: 24px 26px; }
+.references-filters { display: grid; grid-template-columns: 1.4fr 1fr .8fr; gap: 12px; margin-bottom: 12px; }
+.references-filters input, .references-filters select { width: 100%; padding: 7px 4px; font: 400 .85rem "DM Sans", sans-serif; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.references-list { max-height: min(52vh, 460px); overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.ref-row { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.ref-item { flex: 1; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 10px 4px; color: var(--ink); background: transparent; text-align: left; font-weight: 400; }
+.ref-item:hover { background: rgba(127, 127, 127, .08); transform: none; }
+.ref-item strong { font: 600 1rem "Playfair Display", serif; }
+.ref-item small { grid-row: 2; color: var(--muted); font-size: .76rem; font-style: italic; }
+.ref-item .badge { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; }
+.ref-use { flex: none; padding: 6px 11px; font-size: .75rem; }
+.badge.free { background: #e7ecf3; color: #4f6684; }
+.badge.used { background: #f1ece4; color: #8a7352; }
+.references-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.references-foot small { color: var(--muted); font-size: .75rem; }
+.references-edit { display: grid; gap: 8px; }
+.ref-edit-body { min-height: 260px; max-height: 50vh; overflow-y: auto; padding: 10px 12px; border: 1px solid var(--line); white-space: pre-wrap; }
+.ref-used { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+.ref-used input { width: auto; }
+.ref-used small { color: var(--muted); font-style: italic; }
+.references-edit-actions { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.references-edit-actions > button[type="submit"] { margin-left: auto; }
+@media (max-width: 680px) {
+  .references-dialog { padding: 20px 16px; }
+  .references-filters { grid-template-columns: 1fr 1fr; }
+  .references-filters input { grid-column: 1 / -1; }
+  .top-tools { margin-bottom: -6px; }
+  .references-edit-actions { flex-wrap: wrap; }
+}

@@ -19,6 +19,7 @@ from motfinal.adapters.web.schemas import (
     PoemInput,
     PoemResponse,
     ReferenceInput,
+    ReferenceResponse,
     SearchHitResponse,
     SearchQueryResponse,
     SearchResponse,
@@ -230,11 +231,60 @@ def build_router(
     @poems_router.post("/poems/{poem_id}/reference", response_model=PoemResponse, status_code=201)
     def add_reference(poem_id: int, payload: ReferenceInput, poems: PoemsUseCase) -> PoemResponse:
         try:
-            return _poem_response(poems.add_reference(poem_id, payload.title, payload.body))
+            reference = poems.add_reference(poem_id, payload.title, payload.body, payload.author)
+            return _poem_response(reference)
         except PoemNotFound:
             raise HTTPException(status_code=404, detail="Poema no trobat") from None
         except InvalidReference as error:
             raise HTTPException(status_code=409, detail=str(error)) from None
+
+    @poems_router.put("/poems/{poem_id}/reference/{reference_id}", response_model=PoemResponse)
+    def use_reference(poem_id: int, reference_id: int, poems: PoemsUseCase) -> PoemResponse:
+        try:
+            return _poem_response(poems.use_reference(poem_id, reference_id))
+        except PoemNotFound:
+            raise HTTPException(status_code=404, detail="Poema no trobat") from None
+        except InvalidReference as error:
+            raise HTTPException(status_code=409, detail=str(error)) from None
+
+    # ---- Repositori de poemes de referència ----
+    def _reference_response(poem: Poem, titles: dict[int, str]) -> ReferenceResponse:
+        fields = {name: getattr(poem, name) for name in PoemResponse.model_fields}
+        return ReferenceResponse(**fields, used_by_title=titles.get(poem.used_by_id or 0))
+
+    def _titles(poems: ManagePoems) -> dict[int, str]:
+        return {p.id: p.title for p in poems.list() if p.id is not None}
+
+    @poems_router.get("/references", response_model=list[ReferenceResponse])
+    def list_references(poems: PoemsUseCase) -> list[ReferenceResponse]:
+        titles = _titles(poems)
+        return [_reference_response(p, titles) for p in poems.references()]
+
+    @poems_router.post("/references", response_model=ReferenceResponse, status_code=201)
+    def create_reference(payload: ReferenceInput, poems: PoemsUseCase) -> ReferenceResponse:
+        created = poems.create_reference(
+            payload.title, payload.author, payload.body, bool(payload.used)
+        )
+        return _reference_response(created, {})
+
+    @poems_router.put("/references/{reference_id}", response_model=ReferenceResponse)
+    def update_reference(
+        reference_id: int, payload: ReferenceInput, poems: PoemsUseCase
+    ) -> ReferenceResponse:
+        try:
+            updated = poems.update_reference(
+                reference_id, payload.title, payload.author, payload.body, payload.used
+            )
+        except PoemNotFound:
+            raise HTTPException(status_code=404, detail="Referència no trobada") from None
+        return _reference_response(updated, _titles(poems))
+
+    @poems_router.delete("/references/{reference_id}", status_code=204)
+    def delete_reference(reference_id: int, poems: PoemsUseCase) -> None:
+        try:
+            poems.delete_reference(reference_id)
+        except PoemNotFound:
+            raise HTTPException(status_code=404, detail="Referència no trobada") from None
 
     @poems_router.delete("/poems/{poem_id}/reference", status_code=204)
     def remove_reference(poem_id: int, poems: PoemsUseCase) -> None:

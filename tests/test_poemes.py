@@ -68,6 +68,31 @@ def test_admin_opens_saves_and_closes_a_reference_poem(admin, client):
     )
     assert saved.json()["status"] == "reference" and saved.json()["body"] == "canviat"
     assert client.delete(f"{API}/poems/{poem['id']}/reference").status_code == 204
-    assert client.get(f"{API}/poems/{reference['id']}").status_code == 404
     assert client.get(f"{API}/poems/{poem['id']}").json()["reference_id"] is None
     assert client.delete(f"{API}/poems/{poem['id']}/reference").status_code == 404
+    # la referència es queda al repositori, utilitzada per aquest poema
+    pool = client.get(f"{API}/references").json()
+    assert [(r["id"], r["used_by_title"]) for r in pool] == [(reference["id"], "Meu")]
+
+
+def test_admin_manages_the_reference_pool(admin, client):
+    created = client.post(
+        f"{API}/references", json={"title": "Oda", "author": "Aribau", "body": "Adéu-siau"}
+    )
+    assert created.status_code == 201
+    ref = created.json()
+    assert ref["author"] == "Aribau" and ref["used_at"] is None
+    changed = client.put(
+        f"{API}/references/{ref['id']}", json={"title": "Oda", "author": "Aribau", "used": True}
+    )
+    assert changed.json()["used_at"] is not None
+    poem = client.post(f"{API}/poems", json={"title": "Meu", "body": "vers"}).json()
+    taken = client.put(f"{API}/poems/{poem['id']}/reference/{ref['id']}")
+    assert taken.status_code == 409  # ja utilitzada
+    client.put(f"{API}/references/{ref['id']}", json={"title": "Oda", "used": False})
+    taken = client.put(f"{API}/poems/{poem['id']}/reference/{ref['id']}")
+    assert taken.status_code == 200 and taken.json()["used_by_id"] == poem["id"]
+    assert client.delete(f"{API}/references/{ref['id']}").status_code == 204
+    assert client.get(f"{API}/poems/{poem['id']}").json()["reference_id"] is None
+    assert client.get(f"{API}/references").json() == []
+    assert client.delete(f"{API}/references/{poem['id']}").status_code == 404
