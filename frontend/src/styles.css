@@ -2039,10 +2039,6 @@ button.hl-list-remove:hover { border-color: #d9534f; color: #d9534f; filter: non
 :root[data-theme="dark"] .gci-hl-bar { background: rgba(18, 17, 16, 0.97); border-color: rgba(224, 170, 96, 0.3); backdrop-filter: blur(8px); }
 /* «Subratlla» (en Pere, 2026-12-22): el groc només a la vora; lletra blanca al fosc i marró fosc al clar. */
 :root .gci-hl-bar button:not(.ghost) { border: 1px solid #d9a960; background: transparent; color: #2b1a0c; box-shadow: none; }
-/* La barra sense res seleccionat: per sota de les finestres, i amagada mentre n'hi ha una d'activa al mateix lloc. */
-.gci-hl-bar.idle { z-index: 9; align-items: center; animation: none; box-shadow: none; }
-body:has(> .gci-hl-bar:not(.idle)) .gci-hl-bar.idle { visibility: hidden; }
-.gci-hl-bar.idle .gci-hl-note { padding: 0 0.6rem; }
 /* Amb un sol botó, la barra no hi afegeix una segona vora. */
 :root .gci-hl-bar:has(> button:only-child) { padding: 0; border: 0; }
 :root .gci-hl-bar button:not(.ghost):hover { background: rgba(217, 169, 96, 0.14); }

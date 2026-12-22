@@ -69,15 +69,12 @@ export function AssistantHighlighter({ children }: { children: ReactNode }) {
   return <HighlightZone name="assist-hl" items={mine} onAdd={(text, part) => store.add(topic, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
 }
 
-// A les seccions d'estudi la barra de subratllar es veu sempre (a l'ordinador).
-const STUDY = /^\/(tfm|aws|gci)(\/|$)/;
-
 /** Embolcalla el contingut de totes les pàgines: s'hi pot subratllar qualsevol text. */
 export function PageHighlighter({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const store = useHighlightStore();
   const mine = useMemo(() => store.items.filter((item) => item.topic === pathname), [store.items, pathname]);
-  return <HighlightZone always={STUDY.test(pathname)} items={mine} actions={store.actions} onAdd={(text, part) => store.add(pathname, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
+  return <HighlightZone items={mine} actions={store.actions} onAdd={(text, part) => store.add(pathname, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
 }
 
 // Nom llegible de la pàgina on és el subratllat, a partir del camí (p. ex. /gci/temari/xarxes → «GSI · Temari · Xarxes»).
