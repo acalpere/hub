@@ -121,18 +121,24 @@ function placeBar(root: HTMLElement | null): CSSProperties | undefined {
   return { top: header.bottom + 10, left: "auto", right: document.documentElement.clientWidth - header.right, transform: "none", width: "max-content", maxWidth: header.width };
 }
 
+// Sense res seleccionat, la barra només es queda a la vista si no tapa el text: cal lloc a la dreta de la columna
+// (al Repàs general sempre n'hi ha, perquè la pàgina no es desplaça per sota).
+const roomForIdle = () => window.innerWidth >= (document.documentElement.classList.contains("review-lock") ? 900 : 1200);
+
 const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
 
 // `name`: cada zona pinta amb el seu nom de ressaltat (la de l'assistent no esborra la de la pàgina, i al revés).
 // `actions`: botons de més a la barra de la selecció (el Repàs general hi posa «Explica-m'ho»); reben tot el
 // text seleccionat i una funció per tancar la barra.
-export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME, actions }: {
+// `always`: a l'ordinador la barra es veu sempre, també sense res seleccionat (llavors, en prémer-la, diu què cal fer).
+export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME, actions, always = false }: {
   items: GciHighlight[];
   onAdd: (text: string, part: number) => Promise<void>;
   onRemove: (id: number) => void;
   children: ReactNode;
   name?: string;
   actions?: ((selected: string, done: () => void) => ReactNode) | null;
+  always?: boolean;
 }) {
   const zone = useRef<HTMLDivElement>(null);
   const painted = useRef<Painted[]>([]);
@@ -140,6 +146,7 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
   const [picked, setPicked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [hint, setHint] = useState(false);
   const keep = useRef<{ text: string; part: number; already: number | null } | null>(null);
   const hide = useRef<number>(undefined);
 
@@ -185,6 +192,7 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
           setPending(next);
           setPicked(null);
           setError("");
+          setHint(false);
           return;
         }
       }
@@ -234,7 +242,12 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
     setPending(null);
   }
 
-  const showing = picked !== null || pending !== null;
+  const showing = always || picked !== null || pending !== null;
+  useEffect(() => {
+    if (!hint) return;
+    const timer = window.setTimeout(() => setHint(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [hint]);
   const [place, setPlace] = useState<CSSProperties | undefined>(undefined);
   useLayoutEffect(() => {
     if (!showing) return;
@@ -242,7 +255,9 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
     sync();
     window.addEventListener("resize", sync);
     window.addEventListener("scroll", sync, true);
-    return () => { window.removeEventListener("resize", sync); window.removeEventListener("scroll", sync, true); };
+    const size = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
+    size?.observe(document.body);
+    return () => { size?.disconnect(); window.removeEventListener("resize", sync); window.removeEventListener("scroll", sync, true); };
   }, [showing]);
 
   // La barra va a part (al document), perquè surti també per sobre de les finestres com la de l'assistent.
@@ -261,8 +276,15 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
         {actions?.(selectedText(), dismiss)}
         {error && <span className="gci-hl-note error">{error}</span>}
       </div>);
+  // Sense selecció: els mateixos botons al mateix lloc; premuts, recorden que primer cal seleccionar un text.
+  const idle = !bar && always && place && roomForIdle() && <div className="gci-hl-bar idle" style={place} role="toolbar" aria-label="Subratllador"
+    onPointerDownCapture={(event) => event.preventDefault()} onClickCapture={(event) => { event.stopPropagation(); setHint(true); }}>
+    {hint && <span className="gci-hl-note" role="status">Selecciona primer un tros de text.</span>}
+    <button type="button" title="Selecciona un text i prem per subratllar-lo">Subratlla</button>
+    {actions?.("", dismiss)}
+  </div>;
   return <div ref={zone} className="hl-zone" onClick={onClick}>
     {children}
-    {bar && createPortal(bar, document.body)}
+    {(bar || idle) && createPortal(bar || idle, document.body)}
   </div>;
 }
