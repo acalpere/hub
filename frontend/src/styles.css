@@ -2037,7 +2037,12 @@ button.hl-list-remove:hover { border-color: #d9534f; color: #d9534f; filter: non
 :root[data-theme="dark"] .gci .quiz-cta, :root[data-theme="dark"] .quiz-cta { border: 1px solid rgba(224, 170, 96, 0.45); background: transparent; color: #e7c48b; box-shadow: none; }
 :root[data-theme="dark"] .gci .quiz-cta:hover, :root[data-theme="dark"] .quiz-cta:hover { background: #d9a960; border-color: #d9a960; color: #120d06; }
 :root[data-theme="dark"] .gci-hl-bar { background: rgba(18, 17, 16, 0.97); border-color: rgba(224, 170, 96, 0.3); backdrop-filter: blur(8px); }
-:root[data-theme="dark"] .gci-hl-bar button:not(.ghost) { background: #d9a960; color: #120d06; box-shadow: none; }
+/* «Subratlla» (en Pere, 2026-12-22): el groc només a la vora; lletra blanca al fosc i marró fosc al clar. */
+:root .gci-hl-bar button:not(.ghost) { border: 1px solid #d9a960; background: transparent; color: #2b1a0c; box-shadow: none; }
+/* Amb un sol botó, la barra no hi afegeix una segona vora. */
+:root .gci-hl-bar:has(> button:only-child) { padding: 0; border: 0; }
+:root .gci-hl-bar button:not(.ghost):hover { background: rgba(217, 169, 96, 0.14); }
+:root[data-theme="dark"] .gci-hl-bar button:not(.ghost) { color: #fff; }
 :root[data-theme="dark"] .gci-hl-bar button.ghost { background: transparent; border: 0; color: #e7c48b; }
 /* Caixes i finestres: carbó neutre amb vora daurada fina */
 :root[data-theme="dark"] .dlg, :root[data-theme="dark"] .card, :root[data-theme="dark"] .project, :root[data-theme="dark"] .hub-tiles a, :root[data-theme="dark"] .hub-card, :root[data-theme="dark"] .hub-note,

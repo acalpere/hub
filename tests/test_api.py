@@ -946,6 +946,17 @@ def test_highlights_work_on_any_page_for_any_user(germa, client):
     assert client.get("/api/v1/highlights").json() == []
 
 
+def test_highlights_work_on_assistant_answers(germa, client):
+    page = "/tfm/repas#assistent"
+    text = "B1 supera tots els models entrenats a validació creuada (F1 macro de 0,516)"
+    created = client.post("/api/v1/highlights", json={"page": page, "text": text, "part": 1})
+    assert created.status_code == 201
+    assert (created.json()["topic"], created.json()["text"]) == (page, text)
+    assert [h["topic"] for h in client.get("/api/v1/highlights").json()] == [page]
+    bad = client.post("/api/v1/highlights", json={"page": "/tfm/repas#altre", "text": "abc"})
+    assert bad.status_code == 400
+
+
 def test_gci_is_closed_to_non_admins(germa, client):
     assert client.get("/api/v1/gci/marks").status_code == 403
     assert client.post("/api/v1/gci/tutor", json={"question": "Què és TCP?"}).status_code == 403

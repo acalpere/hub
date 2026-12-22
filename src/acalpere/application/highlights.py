@@ -8,7 +8,8 @@ from ..domain.aws import Highlight
 from ..domain.errors import InvalidInput, NotFound
 from ..domain.ports import HighlightRepository
 
-PAGE = re.compile(r"/[A-Za-z0-9/_.~%-]{0,198}")
+# El camí de la pàgina; «#assistent» al final si el text és d'una resposta de l'assistent.
+PAGE = re.compile(r"/[A-Za-z0-9/_.~%-]{0,198}(#assistent)?")
 MAX_TEXT = 600
 
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { GciHighlight } from "../api";
 
@@ -7,7 +7,8 @@ import type { GciHighlight } from "../api";
  * desats amb l'API de ressaltats del navegador (CSS Custom Highlight), sense tocar l'HTML.
  * Cada subratllat es queda només allà on s'ha fet: es desa el text i quina aparició és (`part`, comptant des d'1),
  * de manera que si la mateixa frase surt més avall no es pinta. Els antics (`part` 0) es pinten a la primera aparició.
- * La barra «Subratlla» surt a dalt de la pantalla perquè el menú de selecció del mòbil (a baix) no la tapi.
+ * La barra «Subratlla» surt a dalt de la pantalla perquè el menú de selecció del mòbil (a baix) no la tapi; a
+ * l'ordinador, si el text és de l'assistent, surt just a sobre del seu tauler.
  */
 
 const HL_NAME = "study-hl";
@@ -95,6 +96,25 @@ function readable(flat: Flat, span: Span): string {
   return out;
 }
 
+// Retalla el tros perquè el text desat, comptant-hi els espais, no passi del límit del servidor.
+function capped(flat: Flat, span: Span): Span {
+  let length = 0;
+  for (let i = span.start; i < span.end; i++) {
+    length += i > span.start && flat.gap[i] ? 2 : 1;
+    if (length > MAX) return { start: span.start, end: i };
+  }
+  return span;
+}
+
+// Lloc de la barra just a sobre del tauler de l'assistent; si no hi cap (mòbil, finestra a dalt de tot), el de sempre.
+const BAR_ROOM = 60;
+function abovePanel(root: HTMLElement | null): CSSProperties | undefined {
+  const panel = root?.closest(".aws-assist")?.getBoundingClientRect();
+  if (!panel || window.innerWidth < 900 || panel.top < BAR_ROOM) return undefined;
+  // Els 7rem deixen lliure el botó dels subratllats, a la dreta.
+  return { top: "auto", bottom: window.innerHeight - panel.top + 8, left: panel.left + panel.width / 2, width: "max-content", maxWidth: `calc(${panel.width}px - 7rem)` };
+}
+
 const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
 
 // `name`: cada zona pinta amb el seu nom de ressaltat (la de l'assistent no esborra la de la pàgina, i al revés).
@@ -150,7 +170,7 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
         const flat = flatten(root);
         let span = spanOf(flat, sel.getRangeAt(0));
         if (span) {
-          if (span.end - span.start > MAX) span = { start: span.start, end: span.start + MAX };
+          span = capped(flat, span);
           const needle = flat.text.slice(span.start, span.end);
           const part = occurrences(flat, needle).findIndex((at) => at === span!.start) + 1;
           const hit = painted.current.find((p) => overlaps(p, span!));
@@ -208,19 +228,30 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
     setPending(null);
   }
 
+  const showing = picked !== null || pending !== null;
+  const [place, setPlace] = useState<CSSProperties | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!showing) return;
+    const sync = () => setPlace(abovePanel(zone.current));
+    sync();
+    window.addEventListener("resize", sync);
+    window.addEventListener("scroll", sync, true);
+    return () => { window.removeEventListener("resize", sync); window.removeEventListener("scroll", sync, true); };
+  }, [showing]);
+
   // La barra va a part (al document), perquè surti també per sobre de les finestres com la de l'assistent.
-  const bar = picked !== null ? <div className="gci-hl-bar" role="toolbar" aria-label="Subratllat">
+  const bar = picked !== null ? <div className="gci-hl-bar" style={place} role="toolbar" aria-label="Subratllat">
       <button type="button" onClick={() => { onRemove(picked); setPicked(null); }}>Treu el subratllat</button>
       <button type="button" className="ghost" onClick={() => setPicked(null)}>Deixa'l</button>
     </div> : pending && (pending.already !== null
-      ? <div className="gci-hl-bar already" role="alert" aria-label="Subratllador">
+      ? <div className="gci-hl-bar already" style={place} role="alert" aria-label="Subratllador">
         <span className="gci-hl-note"><span className="gci-hl-swatch" aria-hidden="true" /> Això ja està subratllat.</span>
         <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => { onRemove(pending.already!); dismiss(); }}>Treu-lo</button>
         <button type="button" className="ghost" onPointerDown={(event) => event.preventDefault()} onClick={dismiss}>D'acord</button>
         {actions?.(selectedText(), dismiss)}
       </div>
-      : <div className="gci-hl-bar" role="toolbar" aria-label="Subratllador">
-        <button type="button" disabled={busy} onPointerDown={(event) => event.preventDefault()} onClick={() => void add()}><span className="gci-hl-swatch" aria-hidden="true" /> Subratlla</button>
+      : <div className="gci-hl-bar" style={place} role="toolbar" aria-label="Subratllador">
+        <button type="button" disabled={busy} onPointerDown={(event) => event.preventDefault()} onClick={() => void add()}>Subratlla</button>
         {actions?.(selectedText(), dismiss)}
         {error && <span className="gci-hl-note error">{error}</span>}
       </div>);
