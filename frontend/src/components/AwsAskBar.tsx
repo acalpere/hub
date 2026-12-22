@@ -87,7 +87,8 @@ export function AwsLayout() {
     <div className="aws-shell">
       <AwsCrumbs />
       <Outlet />
-      <StudyAssistant mode="aws" storageKey="aws-session" label="Assistent d'AWS: què necessites?" logo={<AwsLogo alt="AWS" className="concept-logo" height={30} />}
+      <StudyAssistant mode="aws" explain="Explica'm millor això que he seleccionat: què vol dir, quan importa a l'hora de dissenyar i com pot sortir a l'examen d'AWS Solutions Architect."
+        storageKey="aws-session" label="Assistent d'AWS: què necessites?" logo={<AwsLogo alt="AWS" className="concept-logo" height={30} />}
         drawer="/aws/calaix" save={(q, a) => api.saveAwsAnswer(q, a)} placeholder="Què necessites?" hint="Què volem saber avui?"
         context={context} starters={context ? ["Ajuda'm a raonar-la sense dir-me la resposta", "Quins requisits són la clau?", "Per què fallen les altres opcions?"] : []} />
     </div>

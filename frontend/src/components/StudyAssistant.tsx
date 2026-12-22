@@ -3,8 +3,9 @@ import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
 import { canSpeak, speak, unlockSpeech } from "./speech";
 import { Conversation, MicButton, VoiceMeter, useDictation, useTutor, type Turn } from "./TutorChat";
-import { AssistantHighlighter, HighlightsButton } from "../highlights";
-import { CLIP_EVENT, FIGURE_MIME, MAX_CLIP, short, withClips, type Clip, type ClipThen } from "../tfm/clips";
+import { AssistantHighlighter, HighlightsButton, useHighlightStore } from "../highlights";
+import { CLIP_EVENT, FIGURE_MIME, MAX_CLIP, short, withClips, type Clip, type ClipThen } from "./clips";
+import { selectionActions } from "./SelectionActions";
 
 // Parelles pregunta → resposta d'una conversa (les que ja tenen resposta).
 function pairs(turns: Turn[]): { q: string; a: string }[] {
@@ -25,6 +26,8 @@ function SaveButton({ onSave }: { onSave: () => Promise<unknown> }) {
   );
 }
 
+const EXPLAIN = "Explica'm millor això que he seleccionat: què vol dir, per què és important i un exemple concret.";
+
 export interface StudyAssistantProps {
   mode: "aws" | "tfm" | "gci";
   storageKey: string;
@@ -39,7 +42,10 @@ export interface StudyAssistantProps {
   context?: { service: string; concept: string; label: string } | null;
   starters?: string[];
   extras?: (answer: string) => ReactNode; // sota cada resposta (el TFM hi posa les figures que anomena)
-  // Dins de la pàgina (Repàs general) en lloc d'un pop-up: sempre obert, i accepta trossos de la memòria.
+  // Pregunta que es fa amb «Explica-m'ho» si no n'has escrit cap, i d'on surt el text seleccionat.
+  explain?: string;
+  source?: string;
+  // Dins de la pàgina (Repàs general) en lloc d'un pop-up: sempre obert.
   inline?: boolean;
   onClose?: () => void; // amb `inline`, la X de dalt a la dreta crida això (p. ex. el Repàs general amaga l'assistent)
 }
@@ -47,15 +53,16 @@ export interface StudyAssistantProps {
 /**
  * Assistent de les seccions d'estudi (model: AWS). Un botó rodó «?» a baix a la dreta que obre un pop-up gran al centre
  * amb el camp per preguntar, la conversa, l'historial de la sessió i l'accés al calaix de sastre. És el mateix
- * component a totes les seccions perquè la mida, la posició i el comportament siguin idèntics.
+ * component a totes les seccions perquè la mida, la posició i el comportament siguin idèntics. També posa a la barra
+ * de selecció «Explica-m'ho», «En veu» i «Al xat»: una secció d'estudi nova ho té tot només de fer-lo servir.
  */
-export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, placeholder, hint, fabClassName = "", context = null, starters = [], extras, inline = false, onClose }: StudyAssistantProps) {
+export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, placeholder, hint, fabClassName = "", context = null, starters = [], extras, explain = EXPLAIN, source = "", inline = false, onClose }: StudyAssistantProps) {
   const chat = useTutor({ mode, storageKey, service: context?.service ?? "", concept: context?.concept ?? "" });
   const [text, setText] = useState("");
   const [interim, setInterim] = useState("");
   const [opened, setOpen] = useState(false);
   const open = inline || opened;
-  // Trossos de la memòria adjunts a la propera pregunta (només al Repàs general).
+  // Trossos de text adjunts a la propera pregunta.
   const [clips, setClips] = useState<Clip[]>([]);
   const [dropping, setDropping] = useState(false);
   const [tab, setTab] = useState<"chat" | "history">("chat");
@@ -124,7 +131,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     if ((!question.trim() && !attached.length) || chat.busy) return;
     let images: string[] = [];
     if (attached.length) {
-      const composed = withClips(question, attached);
+      const composed = withClips(question, attached, explain, source || pageName());
       question = composed.sent;
       opts = { ...opts, shown: composed.shown };
       images = composed.images;
@@ -249,25 +256,36 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     if (!voice.listening) voice.toggle();
   }
 
-  // Un tros de la memòria arriba al xat (botó o arrossegat). Amb `then`, es pregunta de seguida en text o en veu.
+  // El títol de la pàgina oberta (p. ex. «EC2»), perquè el tutor sàpiga d'on surt el fragment.
+  function pageName() {
+    const title = context?.label || (document.querySelector("main h1")?.textContent ?? "").trim();
+    return title ? `de la pàgina «${short(title, 120)}»` : "";
+  }
+
+  // Botons de la barra de selecció, iguals a totes les seccions d'estudi.
+  const { setActions } = useHighlightStore();
+  useEffect(() => { setActions(selectionActions); return () => setActions(null); }, [setActions]);
+
+  // Un tros de text arriba al xat (botó o arrossegat). Amb `then`, es pregunta de seguida en text o en veu.
   function attach(clip: Clip, then?: ClipThen) {
     if (clip.kind === "text" && !clip.text.trim()) return;
     if (clip.kind === "crop" && !clip.text.trim() && !clip.image) return;
     const next = [...clips.filter((c) => JSON.stringify(c) !== JSON.stringify(clip)), clip].slice(-3);
-    if (!then) { setClips(next); field.current?.focus(); return; }
+    setOpen(true);
+    setTab("chat");
+    // Si encara respon l'anterior, el tros queda adjunt i no es perd.
+    if (!then || chat.busy) { setClips(next); field.current?.focus(); return; }
     if (then === "voice") { unlockSpeech(); ask(shown, { listen: true, with: next }); }
     else ask(shown, { with: next });
   }
   const attachRef = useRef(attach);
   attachRef.current = attach;
   useEffect(() => {
-    if (!inline) return;
     const on = (e: Event) => { const d = (e as CustomEvent<{ clip: Clip; then?: ClipThen }>).detail; attachRef.current(d.clip, d.then); };
     window.addEventListener(CLIP_EVENT, on);
     return () => window.removeEventListener(CLIP_EVENT, on);
-  }, [inline]);
+  }, []);
   function onDrop(e: React.DragEvent) {
-    if (!inline) return;
     e.preventDefault();
     setDropping(false);
     const figure = e.dataTransfer.getData(FIGURE_MIME);
@@ -330,14 +348,14 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                 <Link to={drawer} className="link" onClick={() => setOpen(false)}>Calaix de sastre</Link>
                 {chat.turns.length > 0 && <button type="button" className="link aws-new" onClick={newConversation}>Nova conversa</button>}
               </div>
-              {tab === "chat" ? (
+              <AssistantHighlighter>{tab === "chat" ? (
                 <div className="aws-assist-body">
                   {context && <p className="assist-context">Ara llegeixes: <strong>{context.label}</strong></p>}
                   {chat.turns.length === 0 && !chat.busy && !chat.error && <p className="muted aws-hint">{hint}</p>}
                   {chat.turns.length === 0 && !chat.busy && context && starters.length > 0 && (
                     <div className="chat-starters">{starters.map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}</div>
                   )}
-                  <AssistantHighlighter><Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await save(q, a))} onListen={canSpeak ? listenTo : undefined} speakingAt={speakingAt} extras={extras} /></AssistantHighlighter>
+                  <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await save(q, a))} onListen={canSpeak ? listenTo : undefined} speakingAt={speakingAt} extras={extras} />
                 </div>
               ) : (
                 <div className="aws-assist-body aws-history">
@@ -350,7 +368,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                     </details>
                   ))}
                 </div>
-              )}
+              )}</AssistantHighlighter>
               {(talk || speaking || long.current) && <div className={`talk-status${speaking ? " speaking" : ""}`} role="status">
                 {speaking ? <>Parlant{long.current ? ` (part ${long.current.part})` : ""}… <button type="button" className="link" onClick={() => { long.current = null; stopSpeaking(); if (talk && !voice.listening) voice.toggle(); }}>{talk ? "Interromp i parla tu" : "Atura"}</button></>
                   : chat.busy ? "Pensant la resposta…" : talk ? "Conversa en veu: parla i, quan facis una pausa, et responc parlant i per escrit." : ""}
@@ -365,8 +383,8 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
               </div>}
               {/* Com el xat de Claude: el quadre a dalt i, a sota, el micròfon (dicta al quadre), la conversa en veu, el «10» i enviar. */}
               <form className={`aws-ask chat-box${dropping ? " dropping" : ""}`} onSubmit={send}
-                onDragOver={inline ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setDropping(true); } : undefined}
-                onDragLeave={inline ? () => setDropping(false) : undefined} onDrop={inline ? onDrop : undefined}>
+                onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setDropping(true); }}
+                onDragLeave={() => setDropping(false)} onDrop={onDrop}>
                 {clips.length > 0 && <div className="chat-clips">
                   {clips.map((clip, i) => (
                     <span key={i} className="chat-clip">
@@ -377,7 +395,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                     </span>
                   ))}
                 </div>}
-                {inline && dropping && <p className="chat-drop-hint">Deixa-ho anar aquí</p>}
+                {dropping && <p className="chat-drop-hint">Deixa-ho anar aquí</p>}
                 <textarea ref={field} autoFocus={!inline} rows={1} value={shown} onChange={(e) => { setInterim(""); setText(e.target.value); }} onKeyDown={onKey} placeholder={voice.listening ? "T'escolto…" : clips.length ? "Què vols saber d'això? (o envia per «explica'm-ho»)" : placeholder} aria-label="Pregunta" maxLength={600} enterKeyHint="send" />
                 <div className="chat-box-tools">
                   {voice.supported && !talk && <MicButton listening={voice.listening} onClick={voice.toggle} />}

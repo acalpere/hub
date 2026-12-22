@@ -1,3 +1,4 @@
+import { PopupHighlighter } from "../highlights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
@@ -28,13 +29,13 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
     document.body.style.overflow = "hidden";
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = before; };
   }, [onClose]);
-  return createPortal(<div className="dlg-backdrop gci-sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+  return createPortal(<PopupHighlighter><div className="dlg-backdrop gci-sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
     <div className="gci-sheet" role="dialog" aria-modal="true" aria-label={title}>
       <header><strong>{title}</strong><button type="button" className="gci-sheet-x" aria-label="Tanca" onClick={onClose}>×</button></header>
       <div className="gci-sheet-body">{children}</div>
       <footer><button type="button" className="gci-btn primary" onClick={onClose}>Entesos</button></footer>
     </div>
-  </div>, document.body);
+  </div></PopupHighlighter>, document.body);
 }
 
 /**

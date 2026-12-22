@@ -1933,7 +1933,7 @@ mark.gci-hl { padding: 0.05em 0.1em; border-radius: 0; background: var(--g-hl); 
 .talk-status .link { margin-left: 0.4rem; }
 
 /* Subratllats pintats pel navegador (AWS i altres seccions): mateix color que al GSI. */
-::highlight(study-hl), ::highlight(assist-hl) { background-color: var(--g-hl); color: inherit; }
+::highlight(study-hl), ::highlight(assist-hl), ::highlight(popup-hl) { background-color: var(--g-hl); color: inherit; }
 .gci-hl-bar button { background: var(--g-accent, var(--wine)); }
 .hl-tip { margin: 0.2rem 0 1rem; color: var(--muted); font: 0.82rem/1.45 var(--sans); }
 .hl-tip a { color: var(--wine); font-weight: 600; }

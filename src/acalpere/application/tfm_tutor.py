@@ -9,10 +9,7 @@ from importlib.resources import files
 
 from ..domain.errors import InvalidInput, Unavailable
 from ..domain.ports import Tutor
-from .tutor import LEVELS, MAX_CARDS, MAX_TURNS
-
-# Al Repàs general la pregunta pot portar trossos de la memòria adjunts.
-MAX_QUESTION = 5000
+from .tutor import LEVELS, MAX_CARDS, MAX_QUESTION, MAX_TURNS
 
 STOPWORDS = {
     "a",

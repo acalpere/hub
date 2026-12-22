@@ -15,7 +15,7 @@ interface Store {
   loaded: boolean;
   add: (page: string, text: string, part: number) => Promise<void>;
   remove: (id: number) => Promise<void>;
-  // Botons de més a la barra de selecció de la pàgina (els posa el Repàs general del TFM).
+  // Botons de més a la barra de selecció (els posa l'assistent de les seccions d'estudi).
   actions: SelectionActions;
   setActions: (actions: SelectionActions) => void;
 }
@@ -61,13 +61,19 @@ export function usePageHighlights(page?: string) {
 
 /** Subratllats de les respostes de l'assistent: es desen amb la pàgina on l'has obert i «#assistent». */
 export const ASSISTANT = "#assistent";
-export function AssistantHighlighter({ children }: { children: ReactNode }) {
+/** Subratllats del text d'una finestra (una llei, una fitxa del calaix, «Més detalls»…): la pàgina i «#finestra». */
+const POPUP = "#finestra";
+
+function PanelHighlighter({ suffix, name, children }: { suffix: string; name: string; children: ReactNode }) {
   const { pathname } = useLocation();
   const store = useHighlightStore();
-  const topic = `${pathname}${ASSISTANT}`;
+  const topic = `${pathname}${suffix}`;
   const mine = useMemo(() => store.items.filter((item) => item.topic === topic), [store.items, topic]);
-  return <HighlightZone name="assist-hl" items={mine} onAdd={(text, part) => store.add(topic, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
+  return <HighlightZone contents name={name} items={mine} actions={store.actions} onAdd={(text, part) => store.add(topic, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
 }
+export const AssistantHighlighter = ({ children }: { children: ReactNode }) => <PanelHighlighter suffix={ASSISTANT} name="assist-hl">{children}</PanelHighlighter>;
+/** Embolcalla tota la finestra (el «dlg-backdrop»): qualsevol text de dins té la mateixa barra que la pàgina. */
+export const PopupHighlighter = ({ children }: { children: ReactNode }) => <PanelHighlighter suffix={POPUP} name="popup-hl">{children}</PanelHighlighter>;
 
 /** Embolcalla el contingut de totes les pàgines: s'hi pot subratllar qualsevol text. */
 export function PageHighlighter({ children }: { children: ReactNode }) {
@@ -85,6 +91,7 @@ export function pageLabel(topic: string): string {
   const words = parts.map((part, i) => (i === 0 && SECTIONS[part]) || part.replace(/[-_]+/g, " ").replace(/^\p{L}/u, (c) => c.toUpperCase()));
   if (!words.length) words.push("Inici");
   if (hash === ASSISTANT.slice(1)) words.push("Respostes de l'assistent");
+  if (hash === POPUP.slice(1)) words.push("Finestra");
   return words.join(" · ");
 }
 const pageOf = (topic: string) => topic.split("#")[0] ?? topic;

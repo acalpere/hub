@@ -320,7 +320,7 @@ function Highlightable({ children }: { page?: string; children: ReactNode }) {
   return (
     <>
       {children}
-      <p className="hl-tip aws" data-no-hl="">
+      <p className="hl-tip aws">
         <span className="gci-hl-swatch" aria-hidden="true" /> Selecciona una frase i prem <b>Subratlla</b> per repassar-la als tests.{" "}
         {mine.length > 0 ? <Link to="/aws/subratllats">{mine.length} subratllats aquí: fes-me un test →</Link> : <Link to="/aws/subratllats">Els meus subratllats →</Link>}
       </p>

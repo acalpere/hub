@@ -1,3 +1,4 @@
+import { PopupHighlighter } from "../highlights";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, type SavedAnswer } from "../api";
@@ -12,7 +13,7 @@ function SavedDialog({ item, onClose, onDelete }: { item: SavedAnswer; onClose: 
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
   return createPortal(
-    <div className="dlg-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <PopupHighlighter><div className="dlg-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="dlg concept" role="dialog" aria-modal="true" aria-label={item.question}>
         <div className="concept-head"><TfmLogo /><button type="button" className="concept-x" aria-label="Tanca" onClick={onClose}>×</button></div>
         <p className="concept-service">Calaix del TFM{item.created_at ? ` · ${item.created_at.slice(0, 10)}` : ""}</p>
@@ -20,7 +21,7 @@ function SavedDialog({ item, onClose, onDelete }: { item: SavedAnswer; onClose: 
         <div className="concept-chat"><div className="bot"><RichText text={item.answer} /></div></div>
         <p className="need-actions"><button type="button" className="link danger" onClick={onDelete}>Elimina la fitxa</button></p>
       </div>
-    </div>,
+    </div></PopupHighlighter>,
     document.body,
   );
 }

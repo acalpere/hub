@@ -603,6 +603,21 @@ class FakeTutor:
         return self.reply
 
 
+def test_study_tutors_accept_selected_fragments(admin, client, container):
+    """«Explica-m'ho» envia fins a tres fragments de 1500 caràcters a qualsevol app d'estudi."""
+    question = "Explica'm això.\n\n" + "\n\n".join(f"FRAGMENT:\n«{'a' * 1500}»" for _ in range(3))
+    for path, service in (
+        ("/api/v1/aws/tutor", container.tutor),
+        ("/api/v1/gci/tutor", container.gci_tutor),
+        ("/api/v1/tfm/tutor", container.tfm_tutor),
+    ):
+        tutor = FakeTutor()
+        service._tutor = tutor
+        response = client.post(path, json={"question": question})
+        assert response.status_code == 200, (path, response.text)
+        assert question in tutor.calls[-1][2]
+
+
 def test_aws_tutor_answers_and_is_admin_only(admin, client, container):
     tutor = FakeTutor()
     container.tutor._tutor = tutor
@@ -953,6 +968,8 @@ def test_highlights_work_on_assistant_answers(germa, client):
     assert created.status_code == 201
     assert (created.json()["topic"], created.json()["text"]) == (page, text)
     assert [h["topic"] for h in client.get("/api/v1/highlights").json()] == [page]
+    popup = {"page": "/gci/temari/b1-t1#finestra", "text": "Article 62"}
+    assert client.post("/api/v1/highlights", json=popup).status_code == 201
     bad = client.post("/api/v1/highlights", json={"page": "/tfm/repas#altre", "text": "abc"})
     assert bad.status_code == 400
 

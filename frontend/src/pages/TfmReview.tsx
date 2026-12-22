@@ -2,10 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { api } from "../api";
 import { RichText } from "../components/RichText";
 import { StudyAssistant } from "../components/StudyAssistant";
+import { TFM_EXPLAIN } from "../components/TfmAskBar";
 import { TfmLogo } from "../components/TfmLogo";
-import { HighlightsButton, useHighlightStore } from "../highlights";
+import { HighlightsButton } from "../highlights";
 import { CHAPTERS, childrenOf } from "../tfm/content";
-import { CLIP_EVENT, FIGURE_MIME, MAX_CLIP, sendClip, type Clip, type ClipThen } from "../tfm/clips";
+import { CLIP_EVENT, FIGURE_MIME, sendClip, type Clip } from "../components/clips";
 import { MentionedFigures, figuresOf, type TfmFigure } from "../tfm/Figures";
 import { CropTool } from "../tfm/CropTool";
 
@@ -39,7 +40,6 @@ export function TfmReview() {
     gutter.addEventListener("pointerup", up);
     gutter.addEventListener("pointercancel", up);
   }
-  const { setActions } = useHighlightStore();
   const [cropping, setCropping] = useState(false); // «Retalla»: la creueta per marcar un rectangle
   const doc = useRef<HTMLDivElement>(null);
   const stopCrop = useCallback(() => setCropping(false), []);
@@ -69,25 +69,6 @@ export function TfmReview() {
       ro.disconnect();
     };
   }, []);
-
-  // Botons de més a la barra que surt quan selecciones text de la memòria.
-  useEffect(() => {
-    const keep = (event: React.PointerEvent) => event.preventDefault(); // no perdre la selecció en tocar
-    setActions((selected, done) => {
-      const go = (then?: ClipThen) => () => {
-        const text = selected.slice(0, MAX_CLIP);
-        if (text) sendClip({ kind: "text", text }, then);
-        window.getSelection()?.removeAllRanges();
-        done();
-      };
-      return <>
-        <button type="button" className="ghost review-act" onPointerDown={keep} onClick={go("text")}>Explica-m'ho</button>
-        <button type="button" className="ghost review-act" onPointerDown={keep} onClick={go("voice")}>🔊 En veu</button>
-        <button type="button" className="ghost review-act" onPointerDown={keep} onClick={go()}>📎 Al xat</button>
-      </>;
-    });
-    return () => setActions(null);
-  }, [setActions]);
 
   // Quan un tros va al xat, al mòbil es passa a la pestanya de l'assistent.
   useEffect(() => {
@@ -131,7 +112,7 @@ export function TfmReview() {
         </div>
         <div className="review-gutter" role="separator" aria-label="Arrossega per canviar la mida" title="Arrossega per canviar la mida" onPointerDown={dragGutter} />
         <div className="review-chat">
-          <StudyAssistant inline mode="tfm" storageKey="tfm-repas" label="Assistent del repàs" onClose={() => setChatOpen(false)} logo={<TfmLogo />} drawer="/tfm/calaix"
+          <StudyAssistant inline mode="tfm" explain={TFM_EXPLAIN} source="de la memòria" storageKey="tfm-repas" label="Assistent del repàs" onClose={() => setChatOpen(false)} logo={<TfmLogo />} drawer="/tfm/calaix"
             save={(q, a) => api.saveTfmAnswer(q, a)} placeholder="Pregunta, o adjunta un tros de la memòria…"
             hint="Selecciona qualsevol tros de la memòria (o una figura) i prem «Explica-m'ho», en text o en veu. També pots arrossegar-lo aquí sota i fer-hi la teva pregunta."
             extras={(answer) => <MentionedFigures text={answer} />} />

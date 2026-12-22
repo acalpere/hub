@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { MAX_CLIP, sendClip, short, type Clip, type ClipThen } from "./clips";
+import { MAX_CLIP, sendClip, short, type Clip, type ClipThen } from "../components/clips";
 
 type Box = { left: number; top: number; right: number; bottom: number };
 const MAX_SIDE = 1400; // costat més llarg de la imatge retallada que s'envia

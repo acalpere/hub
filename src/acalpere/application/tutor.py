@@ -8,7 +8,7 @@ from ..domain.aws import EXAM_DOMAINS
 from ..domain.errors import InvalidInput, Unavailable
 from ..domain.ports import Tutor
 
-MAX_QUESTION = 600
+MAX_QUESTION = 6000  # la pregunta i fins a tres fragments seleccionats de la pàgina
 MAX_TURNS = 12  # missatges d'història que s'envien (els més recents)
 LEVELS = {
     "basic": "bàsic (primers passos; sense suposar coneixements previs; analogies senzilles)",

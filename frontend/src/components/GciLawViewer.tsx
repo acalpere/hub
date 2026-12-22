@@ -1,3 +1,4 @@
+import { PopupHighlighter } from "../highlights";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LAWS, LAW_GROUPS, lawBySlug, loadLaw, officialUrl, type LawBlock, type LawRef, type LawText } from "../gci/normes";
@@ -113,7 +114,7 @@ function LawViewer({ initial, onClose }: { initial: Request; onClose: () => void
     body.current?.scrollTo({ top: 0 });
   }
 
-  return createPortal(<div className="dlg-backdrop law-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+  return createPortal(<PopupHighlighter><div className="dlg-backdrop law-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
     <div className="dlg law-viewer" role="dialog" aria-modal="true" aria-label={law?.title ?? "Normativa"}>
       <header className="law-top">
         <div className="law-title">
@@ -154,7 +155,7 @@ function LawViewer({ initial, onClose }: { initial: Request; onClose: () => void
         </div>
       </div>
     </div>
-  </div>, document.body);
+  </div></PopupHighlighter>, document.body);
 }
 
 /** Botons per obrir directament els articles que resolen una pregunta. */

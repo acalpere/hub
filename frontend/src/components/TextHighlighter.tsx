@@ -107,11 +107,11 @@ function capped(flat: Flat, span: Span): Span {
 }
 
 // Lloc de la barra a l'ordinador: sempre sota la línia de la capçalera, a la dreta, hi hagi o no l'assistent al costat.
-// Si l'assistent és una finestra al mig, a sobre d'ella. Al mòbil (o si no hi cap), a dalt de tot, com diu el CSS.
+// Si el text és dins d'una finestra al mig (l'assistent, una llei…), a sobre d'ella. Al mòbil (o si no hi cap), a dalt de tot, com diu el CSS.
 const BAR_ROOM = 60;
 function placeBar(root: HTMLElement | null): CSSProperties | undefined {
   if (!root || window.innerWidth < 900) return undefined;
-  const dialog = root.closest(".aws-assist:not(.inline)")?.getBoundingClientRect();
+  const dialog = (root.closest(".aws-assist:not(.inline)") ?? root.querySelector(":scope > .dlg-backdrop > *"))?.getBoundingClientRect();
   if (dialog) {
     if (dialog.top < BAR_ROOM) return undefined;
     return { top: "auto", bottom: window.innerHeight - dialog.top + 8, left: dialog.left + dialog.width / 2, width: "max-content", maxWidth: dialog.width };
@@ -124,15 +124,16 @@ function placeBar(root: HTMLElement | null): CSSProperties | undefined {
 const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
 
 // `name`: cada zona pinta amb el seu nom de ressaltat (la de l'assistent no esborra la de la pàgina, i al revés).
-// `actions`: botons de més a la barra de la selecció (el Repàs general hi posa «Explica-m'ho»); reben tot el
+// `actions`: botons de més a la barra de la selecció (l'assistent d'estudi hi posa «Explica-m'ho»); reben tot el
 // text seleccionat i una funció per tancar la barra.
-export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME, actions }: {
+export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME, actions, contents = false }: {
   items: GciHighlight[];
   onAdd: (text: string, part: number) => Promise<void>;
   onRemove: (id: number) => void;
   children: ReactNode;
   name?: string;
   actions?: ((selected: string, done: () => void) => ReactNode) | null;
+  contents?: boolean; // l'embolcall no compta per a la maquetació (finestres i panells)
 }) {
   const zone = useRef<HTMLDivElement>(null);
   const painted = useRef<Painted[]>([]);
@@ -166,11 +167,14 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
   useEffect(() => {
     function onChange() {
       const sel = window.getSelection();
-      const node = sel?.anchorNode;
-      const el = node && (node.nodeType === 1 ? (node as Element) : node.parentElement);
-      const editable = el?.closest("input, textarea, [contenteditable=''], [contenteditable='true'], [data-no-hl]");
       const root = zone.current;
-      const inside = root && node && !editable && root.contains(node) && el?.closest(".hl-zone") === root;
+      const zoneOf = (node: Node | null | undefined) => {
+        const el = node && (node.nodeType === 1 ? (node as Element) : node.parentElement);
+        if (!el || el.closest("input, textarea, [contenteditable=''], [contenteditable='true'], [data-no-hl]")) return null;
+        return el.closest(".hl-zone");
+      };
+      // Mana on comença la selecció; si comença fora de tot text (un marge, la capçalera), on acaba.
+      const inside = root && (zoneOf(sel?.anchorNode) ?? zoneOf(sel?.focusNode)) === root;
       window.clearTimeout(hide.current);
       if (sel && !sel.isCollapsed && sel.rangeCount && inside) {
         const flat = flatten(root);
@@ -261,7 +265,7 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
         {actions?.(selectedText(), dismiss)}
         {error && <span className="gci-hl-note error">{error}</span>}
       </div>);
-  return <div ref={zone} className="hl-zone" onClick={onClick}>
+  return <div ref={zone} className="hl-zone" style={contents ? { display: "contents" } : undefined} onClick={onClick}>
     {children}
     {bar && createPortal(bar, document.body)}
   </div>;

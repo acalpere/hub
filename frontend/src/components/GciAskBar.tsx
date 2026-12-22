@@ -41,7 +41,8 @@ export function GciLayout() {
   return <AssistContextSetter.Provider value={setContext}><GciLawProvider><div className="aws-shell gci-shell">
     <GciCrumbs />
     <Outlet />
-    <StudyAssistant mode="gci" storageKey="gci-session" label="Assistent GCI" logo={<GciLogo />} drawer="/gci/calaix"
+    <StudyAssistant mode="gci" explain="Explica'm millor això que he seleccionat: què vol dir, per què és important i com pot sortir a l'examen de l'oposició GSI."
+      storageKey="gci-session" label="Assistent GCI" logo={<GciLogo />} drawer="/gci/calaix"
       save={(q, a) => api.saveGciAnswer(q, a)} placeholder="Què vols estudiar o practicar?"
       hint={context ? "Pregunta el que no entenguis del que estàs llegint." : "Pregunta qualsevol tema del programa GSI A2, demana una explicació o assaja un supòsit pràctic."}
       context={context} starters={["Explica'm això amb altres paraules", "Posa'm un exemple", "Què és el que més cau a l'examen d'aquí?"]} />

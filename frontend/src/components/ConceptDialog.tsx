@@ -1,3 +1,4 @@
+import { PopupHighlighter } from "../highlights";
 import { AwsLogo } from "./AwsLogo";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -23,7 +24,7 @@ export function ConceptDialog({ service, concept, onClose }: Props) {
   }, [onClose]);
 
   return createPortal(
-    <div className="dlg-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <PopupHighlighter><div className="dlg-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="dlg concept" role="dialog" aria-modal="true" aria-label={`Més detalls: ${service}`}>
         <div className="concept-head">
           <AwsLogo alt="AWS" className="concept-logo" height={30} />
@@ -33,7 +34,7 @@ export function ConceptDialog({ service, concept, onClose }: Props) {
         <p className="concept-topic">{concept}</p>
         <TutorChat service={service} concept={concept} autoStart placeholder="Pregunta'n més…" />
       </div>
-    </div>,
+    </div></PopupHighlighter>,
     document.body,
   );
 }

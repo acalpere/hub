@@ -41,6 +41,8 @@ function TfmCrumbs() {
   );
 }
 
+export const TFM_EXPLAIN = "Explica'm millor això que he seleccionat de la memòria: què vol dir, per què és important al TFM i com ho defensaria davant del tribunal.";
+
 export function TfmLayout() {
   const { pathname } = useLocation();
   const review = pathname.startsWith("/tfm/repas"); // el Repàs general ja té l'assistent al costat
@@ -48,7 +50,7 @@ export function TfmLayout() {
     <div className={`aws-shell tfm-shell${review ? " tfm-shell-review" : ""}`}>
       <TfmCrumbs />
       <Outlet />
-      {!review && <StudyAssistant mode="tfm" storageKey="tfm-session" label="Assistent del TFM" logo={<TfmLogo />} drawer="/tfm/calaix"
+      {!review && <StudyAssistant mode="tfm" explain={TFM_EXPLAIN} storageKey="tfm-session" label="Assistent del TFM" logo={<TfmLogo />} drawer="/tfm/calaix"
         save={(q, a) => api.saveTfmAnswer(q, a)} placeholder="Què vols entendre o assajar?" hint="Pregunta qualsevol detall de la memòria, de P1/P2 o de l'arquitectura AWS. Si vols que et comenti una gràfica, digues-ne el número (p. ex. «comenta'm la figura 5.3»)."
         extras={(answer) => <MentionedFigures text={answer} />} />}
     </div>

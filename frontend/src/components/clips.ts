@@ -1,5 +1,5 @@
-// Trossos de la memòria (text o figura) que s'adjunten al xat de l'assistent del «Repàs general»,
-// com una foto adjunta a Claude. La pàgina de repàs els envia amb un esdeveniment i l'assistent els recull.
+// Trossos de text (o figures i retalls de la memòria del TFM) que s'adjunten al xat de l'assistent d'estudi, com una
+// foto adjunta a Claude. La barra de selecció els envia amb un esdeveniment i l'assistent de la pàgina els recull.
 
 export type Clip =
   | { kind: "text"; text: string }
@@ -8,7 +8,7 @@ export type Clip =
   | { kind: "crop"; text: string; image?: string; label: string };
 export type ClipThen = "text" | "voice"; // si cal preguntar-ho de seguida i com vols la resposta
 
-export const CLIP_EVENT = "tfm-clip";
+export const CLIP_EVENT = "study-clip";
 export const FIGURE_MIME = "application/x-tfm-figure";
 export const MAX_CLIP = 1500;
 
@@ -16,13 +16,13 @@ export function sendClip(clip: Clip, then?: ClipThen) {
   window.dispatchEvent(new CustomEvent(CLIP_EVENT, { detail: { clip, then } }));
 }
 
-/** Pregunta que va al tutor: la teva (o una per defecte) i, a sota, els trossos adjunts. */
-export function withClips(question: string, clips: Clip[]): { sent: string; shown: string; images: string[] } {
+/** Pregunta que va al tutor: la teva (o `explain`, la de la secció) i, a sota, els trossos adjunts. `source`: d'on surten. */
+export function withClips(question: string, clips: Clip[], explain: string, source: string): { sent: string; shown: string; images: string[] } {
   const own = question.trim();
-  const base = own || "Explica'm millor això que he seleccionat de la memòria: què vol dir, per què és important al TFM i com ho defensaria davant del tribunal.";
+  const base = own || explain;
   const parts = clips.map((clip) =>
     clip.kind === "text"
-      ? `FRAGMENT SELECCIONAT DE LA MEMÒRIA:\n«${clip.text.slice(0, MAX_CLIP)}»`
+      ? `FRAGMENT SELECCIONAT${source ? ` (${source})` : ""}:\n«${clip.text.slice(0, MAX_CLIP)}»`
       : clip.kind === "crop"
         ? [
             "RETALL DE LA MEMÒRIA (el que he marcat amb un rectangle):",

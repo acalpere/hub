@@ -164,7 +164,7 @@ export function GciTopic() {
     <h1>{topic.title}</h1>
     <p className="lead">{summary?.idea ?? topic.summary}</p>
     <Progress {...progress} />
-    <p className="gci-hl-tip" data-no-hl=""><span className="gci-hl-swatch" aria-hidden="true" /> Selecciona qualsevol frase i prem <b>Subratlla</b>: és el que després et preguntaré als tests. {mine.length > 0 && <Link to={`/gci/subratllats?tema=${topic.slug}`}>{mine.length} subratllats en aquest tema →</Link>}</p>
+    <p className="gci-hl-tip"><span className="gci-hl-swatch" aria-hidden="true" /> Selecciona qualsevol frase i prem <b>Subratlla</b>: és el que després et preguntaré als tests. {mine.length > 0 && <Link to={`/gci/subratllats?tema=${topic.slug}`}>{mine.length} subratllats en aquest tema →</Link>}</p>
 
     <h2>Punts a estudiar</h2>
     <ol className="gci-points">

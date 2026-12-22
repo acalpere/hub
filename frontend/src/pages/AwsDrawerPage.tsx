@@ -1,3 +1,4 @@
+import { PopupHighlighter } from "../highlights";
 import { AwsLogo } from "../components/AwsLogo";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -16,7 +17,7 @@ function SavedDialog({ item, onClose, onDelete }: { item: SavedAnswer; onClose: 
     };
   }, [onClose]);
   return createPortal(
-    <div className="dlg-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <PopupHighlighter><div className="dlg-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="dlg concept" role="dialog" aria-modal="true" aria-label={item.question}>
         <div className="concept-head">
           <AwsLogo alt="AWS" className="concept-logo" height={30} />
@@ -27,7 +28,7 @@ function SavedDialog({ item, onClose, onDelete }: { item: SavedAnswer; onClose: 
         <div className="concept-chat"><p className="bot">{item.answer}</p></div>
         <p className="need-actions"><button type="button" className="link danger" onClick={onDelete}>Elimina la fitxa</button></p>
       </div>
-    </div>,
+    </div></PopupHighlighter>,
     document.body,
   );
 }
