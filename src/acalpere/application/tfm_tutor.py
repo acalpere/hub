@@ -136,6 +136,7 @@ class TfmTutorService:
         history: list[tuple[str, str]],
         level: str = "",
         crops: list[bytes] | None = None,
+        crops_again: bool = False,
     ) -> str:
         topic, concept, question = topic.strip(), concept.strip(), question.strip()
         if not concept and not question:
@@ -170,18 +171,25 @@ class TfmTutorService:
         crops = (crops or [])[:MAX_CROPS]
         if crops:
             seen = seen[: MAX_FIGURES - 1]
-        images = [png for png in (self._knowledge.figure_png(i) for i in seen) if png]
-        if seen and images:
-            names = ", ".join(f"Figura {i}" for i in seen)
+        # Cada imatge es descriu pel seu ordre: si no, el model pot dir que no n'ha rebut cap.
+        images = list(crops)
+        notes = [
+            "retall d'una pregunta anterior, per si t'hi pregunto"
+            if crops_again
+            else "el retall que acabo de fer de la memòria: explica el que s'hi veu"
+            for _ in crops
+        ]
+        for figure_id in seen:
+            png = self._knowledge.figure_png(figure_id)
+            if png:
+                images.append(png)
+                notes.append(f"Figura {figure_id} sencera")
+        if images:
+            listed = "; ".join(f"imatge {n}: {note}" for n, note in enumerate(notes, 1))
             question += (
-                f"\n\n(Tens adjuntes les imatges de: {names}. Mira-les i comenta-les pel que s'hi "
-                "veu, no només pel peu.)"
-            )
-        if crops:
-            images = crops + images
-            question += (
-                "\n\n(Les primeres imatges adjuntes són el retall que he fet de la memòria: "
-                "comenta el que s'hi veu.)"
+                "\n\n(Aquest missatge porta imatges adjuntes i les pots veure: "
+                f"{listed}. Mira-les i respon pel que s'hi veu, no només pel peu. Si abans has dit "
+                "que no rebies alguna imatge, no ho tinguis en compte.)"
             )
         if images:
             return self._tutor.answer(

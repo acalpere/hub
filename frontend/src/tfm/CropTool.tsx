@@ -7,14 +7,23 @@ const MAX_SIDE = 1400; // costat més llarg de la imatge retallada que s'envia
 /**
  * «Retalla», com una captura de pantalla: amb la creueta marques un rectangle sobre la memòria i et quedes amb
  * tot el que hi cau a dins (les línies de text i, si agafa un tros de figura, aquest tros com a imatge).
- * Després tries «Explica-m'ho», «En veu» o «Al xat».
+ * Després tries «Explica-m'ho», «En veu» o «Al xat», o arrossegues el rectangle fins a l'assistent.
  */
 export function CropTool({ on, area, onDone }: { on: boolean; area: RefObject<HTMLElement | null>; onDone: () => void }) {
   const [box, setBox] = useState<Box | null>(null);
   const [clip, setClip] = useState<Clip | null>(null);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  // Mentre arrossegues el retall fet cap a l'assistent: on és el punter i si ja hi és a sobre.
+  const [drag, setDrag] = useState<{ x: number; y: number; over: boolean } | null>(null);
+  const over = drag?.over ?? false;
 
-  useEffect(() => { if (!on) { setBox(null); setClip(null); } }, [on]);
+  useEffect(() => { if (!on) { setBox(null); setClip(null); setDrag(null); } }, [on]);
+  useEffect(() => {
+    if (!over) return;
+    const target = document.querySelector(".review-chat .chat-box");
+    target?.classList.add("crop-over");
+    return () => target?.classList.remove("crop-over");
+  }, [over]);
 
   useEffect(() => {
     const root = area.current;
@@ -65,10 +74,21 @@ export function CropTool({ on, area, onDone }: { on: boolean; area: RefObject<HT
   if (!on || !box) return null;
   const go = (then?: ClipThen) => () => { if (clip) sendClip(clip, then); setBox(null); setClip(null); onDone(); };
   const empty = clip && clip.kind === "crop" && !clip.text && !clip.image;
+  const ready = !!clip && !empty;
+  const overChat = (e: React.PointerEvent) => !!document.elementFromPoint(e.clientX, e.clientY)?.closest(".review-chat");
+  const image = clip?.kind === "crop" ? clip.image : undefined;
   const below = box.bottom + 56 < window.innerHeight;
   return <>
-    <div className="crop-box" style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }} />
-    {clip && (
+    <div className={`crop-box${ready ? " ready" : ""}`} style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }}
+      title={ready ? "Arrossega'l fins a l'assistent" : undefined}
+      onPointerDown={(e) => { if (!ready || e.button !== 0) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setDrag({ x: e.clientX, y: e.clientY, over: false }); }}
+      onPointerMove={(e) => { if (drag) setDrag({ x: e.clientX, y: e.clientY, over: overChat(e) }); }}
+      onPointerUp={(e) => { if (!drag) return; setDrag(null); if (overChat(e)) go()(); }}
+      onPointerCancel={() => setDrag(null)} />
+    {drag && <div className="crop-ghost" style={{ left: drag.x + 10, top: drag.y + 10 }}>
+      {image ? <img src={image} alt="" /> : <span>{clip?.kind === "crop" ? short(clip.text, 80) : ""}</span>}
+    </div>}
+    {clip && !drag && (
       <div className="crop-bar" style={{ left: Math.max(8, Math.min(box.left, window.innerWidth - 330)), top: below ? box.bottom + 8 : Math.max(8, box.top - 52) }}>
         {empty ? <span className="crop-empty">Aquí no hi ha res: torna-ho a provar</span> : <>
           <button type="button" onClick={go("text")}>Explica-m'ho</button>

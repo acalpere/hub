@@ -33,6 +33,7 @@ class AskIn(BaseModel):
     images: list[Annotated[str, Field(max_length=3_000_000)]] = Field(
         default_factory=list, max_length=2
     )
+    images_again: bool = False  # el retall és d'una pregunta anterior (s'hi torna a enviar)
 
 
 class ExplainIn(BaseModel):
@@ -50,7 +51,13 @@ def ask(body: AskIn, c: Container = Depends(container)):
     crops = [_png(image) for image in body.images]
     return {
         "answer": c.tfm_tutor.ask(
-            body.topic, body.concept, body.question, history, body.level, crops=crops
+            body.topic,
+            body.concept,
+            body.question,
+            history,
+            body.level,
+            crops=crops,
+            crops_again=body.images_again,
         )
     }
 

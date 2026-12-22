@@ -1044,9 +1044,11 @@ def test_tfm_tutor_sees_the_figure_it_is_asked_about(admin, client, container):
         def __init__(self):
             self.images: list[bytes] = []
             self.prompts: list[str] = []
+            self.questions: list[str] = []
 
         def answer(self, service, concept, question, history, max_tokens=900, images=None):
             self.images = images or []
+            self.questions.append(question)
             self.prompts.append(concept)
             return "A la Figura 5.3 es veu que M3 guanya."
 
@@ -1069,6 +1071,13 @@ def test_tfm_tutor_sees_the_figure_it_is_asked_about(admin, client, container):
     body = {"question": "Explica'm això", "history": [], "images": [crop]}
     r = client.post("/api/v1/tfm/tutor", json=body)
     assert r.status_code == 200 and tutor.images[0] == png
+    assert "imatge 1: el retall que acabo de fer" in tutor.questions[-1]
+    # En una continuació es torna a enviar i es diu que és el d'abans; la figura citada va darrere.
+    body = {"question": "I la figura 1.1?", "history": [], "images": [crop], "images_again": True}
+    assert client.post("/api/v1/tfm/tutor", json=body).status_code == 200
+    assert len(tutor.images) == 2 and tutor.images[0] == png
+    assert "imatge 1: retall d'una pregunta anterior" in tutor.questions[-1]
+    assert "imatge 2: Figura 1.1 sencera" in tutor.questions[-1]
     bad = {"question": "Explica'm això", "history": [], "images": ["no és un png"]}
     assert client.post("/api/v1/tfm/tutor", json=bad).status_code in (400, 422)
 

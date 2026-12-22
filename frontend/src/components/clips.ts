@@ -41,6 +41,15 @@ export function withClips(question: string, clips: Clip[], explain: string, sour
   };
 }
 
+/** Retalls que acompanyen una pregunta: els seus o, si només és una continuació, els de fins a FOLLOW_UPS preguntes enrere. */
+const FOLLOW_UPS = 3;
+export function cropsFor(turns: { role: string; images?: string[] }[], own: string[] = []): { images: string[]; again: boolean } {
+  if (own.length) return { images: own.slice(-2), again: false };
+  const asked = turns.filter((t) => t.role === "user").slice(-FOLLOW_UPS);
+  for (const turn of asked.reverse()) if (turn.images?.length) return { images: turn.images.slice(-2), again: true };
+  return { images: [], again: false };
+}
+
 export function short(text: string, n: number) {
   const t = text.replace(/\s+/g, " ").trim();
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;

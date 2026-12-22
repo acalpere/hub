@@ -2128,7 +2128,7 @@ button.listen-answer.on { color: #d93025; }
 .chat-clip img { width: 2.6rem; height: 1.8rem; object-fit: cover; background: #fff; }
 .chat-clip > span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .chat-clip button { flex: none; width: 1.4rem; height: 1.4rem; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 1rem; }
-.aws-ask.chat-box.dropping { border-style: dashed; border-color: var(--wine); }
+.aws-ask.chat-box.dropping, .aws-ask.chat-box.crop-over { border-style: dashed; border-color: var(--wine); }
 .chat-drop-hint { margin: 0; color: var(--wine); font: 600 0.85rem var(--sans); }
 @media (max-width: 900px) {
   .aws-shell > .aws.tfm-review { --rv-w: calc(100vw - 1rem); }
@@ -2157,6 +2157,10 @@ button.listen-answer.on { color: #d93025; }
 .review-doc.cropping, .review-doc.cropping * { cursor: crosshair !important; user-select: none; -webkit-user-select: none; }
 .review-doc.cropping { touch-action: none; outline: 2px dashed color-mix(in srgb, var(--wine) 55%, transparent); outline-offset: -2px; }
 .crop-box { position: fixed; z-index: 110; border: 2px solid #d9a960; background: rgba(217, 169, 96, 0.14); pointer-events: none; }
+.crop-box.ready { pointer-events: auto; cursor: grab; touch-action: none; }
+.crop-box.ready:active { cursor: grabbing; }
+.crop-ghost { position: fixed; z-index: 120; max-width: 200px; padding: 0.3rem; border: 1px solid #d9a960; background: var(--card); color: var(--fg); font: 0.8rem var(--sans); opacity: 0.92; pointer-events: none; }
+.crop-ghost img { display: block; max-width: 100%; max-height: 130px; }
 .crop-bar { position: fixed; z-index: 115; display: flex; gap: 0.3rem; padding: 0.3rem; border: 1px solid var(--g-line, var(--rule)); background: var(--card); box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6); }
 :root[data-theme="dark"] .crop-bar { background: rgba(18, 17, 16, 0.97); border-color: rgba(224, 170, 96, 0.3); }
 .crop-bar button { padding: 0.45rem 0.7rem; border: 1px solid var(--rule); background: transparent; color: var(--fg); font: 600 0.85rem var(--sans); white-space: nowrap; }

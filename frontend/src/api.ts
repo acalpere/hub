@@ -100,7 +100,7 @@ export const api = {
   awsSaved: () => request<SavedAnswer[]>("GET", "/aws/saved"),
   saveAwsAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/aws/saved", { question, answer }),
   deleteAwsSaved: (id: number) => request<void>("DELETE", `/aws/saved/${id}`),
-  tfmTutor: (q: { topic?: string; concept?: string; question: string; history: { role: "user" | "assistant"; text: string }[]; level?: string; images?: string[] }) =>
+  tfmTutor: (q: { topic?: string; concept?: string; question: string; history: { role: "user" | "assistant"; text: string }[]; level?: string; images?: string[]; images_again?: boolean }) =>
     request<{ answer: string }>("POST", "/tfm/tutor", q),
   tfmExplain: (topic: string, level: string) =>
     request<{ answer: string }>("POST", "/tfm/explain", { topic, level }),

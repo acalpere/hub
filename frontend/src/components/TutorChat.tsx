@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api";
 import { RichText } from "./RichText";
+import { cropsFor } from "./clips";
 import { CenterSpinner } from "./LoadingSpinner";
 
 // `shown`: el que es veu a la conversa quan el que s'envia al tutor porta instruccions afegides (botó «10», parts d'una explicació llarga).
-export interface Turn { role: "user" | "assistant"; text: string; shown?: string }
+export interface Turn { role: "user" | "assistant"; text: string; shown?: string; images?: string[] } // `images`: retalls (PNG en base64)
 
 // Reconeixement de veu del navegador (Chrome, Edge, Safari); si no n'hi ha, el micròfon no es mostra.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -43,9 +44,11 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     setError("");
     // El servidor admet fins a 40 torns de 4000 caràcters: s'hi envien els darrers, retallats.
     const before = all.slice(-30).map((t) => ({ role: t.role, text: t.text.slice(0, 3900) }));
+    // Una pregunta de continuació («i això?») torna a portar el retall: el model no recorda les imatges d'abans.
+    const crops = cropsFor(all, images);
     try {
       const { answer } = mode === "tfm"
-        ? await api.tfmTutor({ topic: service, concept, question, history: before, level, ...(images?.length ? { images } : {}) })
+        ? await api.tfmTutor({ topic: service, concept, question, history: before, level, ...(crops.images.length ? { images: crops.images, images_again: crops.again } : {}) })
         : mode === "gci"
           ? await api.gciTutor({ topic: service, concept, question, history: before, level })
           : await api.awsTutor({ service, concept, question, history: before, level });
@@ -61,15 +64,17 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
   function ask(question: string, shown?: string, images?: string[]) {
     question = question.trim();
     if (!question || busy) return;
-    setTurns((t) => [...t, { role: "user", text: question, ...(shown ? { shown } : {}) }]);
+    setTurns((t) => [...t, { role: "user", text: question, ...(shown ? { shown } : {}), ...(images?.length ? { images } : {}) }]);
     void request(question, turns, images);
   }
 
   useEffect(() => {
     if (!storageKey) return;
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify(turns));
+      // De retalls només es desen els de les darreres preguntes: són imatges i l'espai és limitat.
+      sessionStorage.setItem(storageKey, JSON.stringify(turns.map((t, i) => (t.images && i < turns.length - 6 ? { ...t, images: undefined } : t))));
     } catch {
+      try { sessionStorage.setItem(storageKey, JSON.stringify(turns.map((t) => ({ ...t, images: undefined })))); } catch { /* idem */ }
       /* sense emmagatzematge: la conversa només dura mentre la pàgina és oberta */
     }
   }, [turns, storageKey]);
