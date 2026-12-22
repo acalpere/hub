@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api";
 import { RichText } from "./RichText";
-import { cropsFor } from "./clips";
+import { cropsFor, type Look } from "./clips";
 import { CenterSpinner } from "./LoadingSpinner";
 
 // `shown`: el que es veu a la conversa quan el que s'envia al tutor porta instruccions afegides (botó «10», parts d'una explicació llarga).
-export interface Turn { role: "user" | "assistant"; text: string; shown?: string; images?: string[] } // `images`: retalls (PNG en base64)
+export interface Turn { role: "user" | "assistant"; text: string; shown?: string; images?: string[]; look?: Look } // `images`: retalls (PNG en base64)
 
 // Reconeixement de veu del navegador (Chrome, Edge, Safari); si no n'hi ha, el micròfon no es mostra.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -38,14 +38,14 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
   const started = useRef(false);
   const round = useRef(0); // «Nova conversa» canvia de ronda: una resposta que arribi tard de l'anterior es descarta
 
-  async function request(question: string, all: Turn[], images?: string[]) {
+  async function request(question: string, all: Turn[], images?: string[], look?: Look) {
     const mine = round.current;
     setBusy(true);
     setError("");
     // El servidor admet fins a 40 torns de 4000 caràcters: s'hi envien els darrers, retallats.
     const before = all.slice(-30).map((t) => ({ role: t.role, text: t.text.slice(0, 3900) }));
     // Una pregunta de continuació («i això?») torna a portar el retall: el model no recorda les imatges d'abans.
-    const crops = cropsFor(all, images);
+    const crops = cropsFor(all, images, look);
     try {
       const { answer } = mode === "tfm"
         ? await api.tfmTutor({ topic: service, concept, question, history: before, level, ...(crops.images.length ? { images: crops.images, images_again: crops.again } : {}) })
@@ -61,20 +61,21 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     }
   }
 
-  function ask(question: string, shown?: string, images?: string[]) {
+  function ask(question: string, shown?: string, images?: string[], look?: Look) {
     question = question.trim();
     if (!question || busy) return;
-    setTurns((t) => [...t, { role: "user", text: question, ...(shown ? { shown } : {}), ...(images?.length ? { images } : {}) }]);
-    void request(question, turns, images);
+    setTurns((t) => [...t, { role: "user", text: question, ...(shown ? { shown } : {}), ...(images?.length ? { images } : {}), ...(look ? { look } : {}) }]);
+    void request(question, turns, images, look);
   }
 
   useEffect(() => {
     if (!storageKey) return;
     try {
-      // De retalls només es desen els de les darreres preguntes: són imatges i l'espai és limitat.
-      sessionStorage.setItem(storageKey, JSON.stringify(turns.map((t, i) => (t.images && i < turns.length - 6 ? { ...t, images: undefined } : t))));
+      sessionStorage.setItem(storageKey, JSON.stringify(turns));
     } catch {
-      try { sessionStorage.setItem(storageKey, JSON.stringify(turns.map((t) => ({ ...t, images: undefined })))); } catch { /* idem */ }
+      // Els retalls són imatges i l'espai és limitat: si no hi caben tots, es deixen els de les darreres preguntes.
+      const light = (keep: number) => JSON.stringify(turns.map((t, i) => (t.images && i < turns.length - keep ? { ...t, images: undefined } : t)));
+      try { sessionStorage.setItem(storageKey, light(6)); } catch { try { sessionStorage.setItem(storageKey, light(0)); } catch { /* idem */ } }
       /* sense emmagatzematge: la conversa només dura mentre la pàgina és oberta */
     }
   }, [turns, storageKey]);
@@ -283,6 +284,16 @@ export function MicButton({ listening, onClick }: { listening: boolean; onClick:
   );
 }
 
+// La pregunta tal com es veu: si portava imatges, la miniatura (i el que hi has escrit) en lloc del text automàtic.
+function Asked({ turn }: { turn: Turn }) {
+  const pictures = turn.look ? [...(turn.images ?? []).map((i) => `data:image/png;base64,${i}`), ...turn.look.figures.map((f) => `/tfm/figures/${f}`)] : [];
+  if (!turn.look || !pictures.length) return <p>{turn.shown ?? turn.text}</p>;
+  return <>
+    <div className="asked-pics">{pictures.map((src, i) => <img key={i} src={src} alt="Imatge adjunta a la pregunta" />)}</div>
+    {turn.look.text && <p>{turn.look.text}</p>}
+  </>;
+}
+
 export function Conversation({ turns, busy, error, onSave, onListen, speakingAt = null, extras }: {
   turns: Turn[]; busy: boolean; error: string; onSave?: (question: string, answer: string) => Promise<void>;
   extras?: (answer: string) => ReactNode; // el que va sota cada resposta (p. ex. les figures del TFM)
@@ -307,13 +318,16 @@ export function Conversation({ turns, busy, error, onSave, onListen, speakingAt 
       return;
     }
     const answer = el.querySelector<HTMLElement>("[data-last-answer]");
-    el.scrollTo({ top: answer ? Math.max(0, answer.offsetTop - 4) : 0 });
+    // Si la pregunta portava una imatge, també s'ha de veure: queda just a sobre de la resposta.
+    const asked = answer?.previousElementSibling;
+    const top = asked?.querySelector(".asked-pics") ? (asked as HTMLElement) : answer;
+    el.scrollTo({ top: top ? Math.max(0, top.offsetTop - 4) : 0 });
   }, [turns, busy, error]);
   return (
     <div className="concept-chat" aria-live="polite" ref={box}>
       {turns.map((t, i) => (
         <div key={i} className={t.role === "user" ? "me" : "bot-wrap"} data-last-answer={t.role === "assistant" && i === turns.length - 1 ? "" : undefined}>
-          {t.role === "user" ? <p>{t.shown ?? t.text}</p> : <div className="bot"><RichText text={t.text} />{extras?.(t.text)}</div>}
+          {t.role === "user" ? <Asked turn={t} /> : <div className="bot"><RichText text={t.text} />{extras?.(t.text)}</div>}
           {t.role === "assistant" && (onListen || (onSave && turns[i - 1]?.role === "user")) && (
             <span className="answer-tools">
               {onListen && (

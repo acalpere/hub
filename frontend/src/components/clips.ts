@@ -16,8 +16,12 @@ export function sendClip(clip: Clip, then?: ClipThen) {
   window.dispatchEvent(new CustomEvent(CLIP_EVENT, { detail: { clip, then } }));
 }
 
+/** Com es veu a la conversa una pregunta amb imatges: la miniatura i el que has escrit tu, sense el text automàtic.
+ *  `figures` són fitxers de la memòria; els retalls surten d'`images`. */
+export interface Look { text: string; figures: string[] }
+
 /** Pregunta que va al tutor: la teva (o `explain`, la de la secció) i, a sota, els trossos adjunts. `source`: d'on surten. */
-export function withClips(question: string, clips: Clip[], explain: string, source: string): { sent: string; shown: string; images: string[] } {
+export function withClips(question: string, clips: Clip[], explain: string, source: string): { sent: string; shown: string; images: string[]; look?: Look } {
   const own = question.trim();
   const base = own || explain;
   const parts = clips.map((clip) =>
@@ -34,7 +38,11 @@ export function withClips(question: string, clips: Clip[], explain: string, sour
   const labels = clips.map((clip) =>
     clip.kind === "text" ? `«${short(clip.text, 90)}»` : clip.kind === "crop" ? `Retall: ${short(clip.text || clip.label, 80)}` : `Figura ${clip.id}`);
   const images = clips.flatMap((clip) => (clip.kind === "crop" && clip.image ? [clip.image.replace(/^data:image\/png;base64,/, "")] : []));
+  const figures = clips.flatMap((clip) => (clip.kind === "figure" ? [clip.file] : []));
+  // Els adjunts sense imatge (text seleccionat) es continuen dient amb paraules.
+  const words = labels.filter((_, i) => { const c = clips[i]!; return c.kind === "text" || (c.kind === "crop" && !c.image); });
   return {
+    ...(images.length || figures.length ? { look: { text: [own, words.length ? `📎 ${words.join(" · ")}` : ""].filter(Boolean).join("\n"), figures } } : {}),
     sent: `${base}\n\n${parts.join("\n\n")}`,
     shown: `${own || "Explica'm això millor"}\n📎 ${labels.join(" · ")}`,
     images,
@@ -43,10 +51,14 @@ export function withClips(question: string, clips: Clip[], explain: string, sour
 
 /** Retalls que acompanyen una pregunta: els seus o, si només és una continuació, els de fins a FOLLOW_UPS preguntes enrere. */
 const FOLLOW_UPS = 3;
-export function cropsFor(turns: { role: string; images?: string[] }[], own: string[] = []): { images: string[]; again: boolean } {
+export function cropsFor(turns: { role: string; images?: string[]; look?: Look }[], own: string[] = [], look?: Look): { images: string[]; again: boolean } {
   if (own.length) return { images: own.slice(-2), again: false };
+  if (look) return { images: [], again: false }; // ara es parla d'una altra figura
   const asked = turns.filter((t) => t.role === "user").slice(-FOLLOW_UPS);
-  for (const turn of asked.reverse()) if (turn.images?.length) return { images: turn.images.slice(-2), again: true };
+  for (const turn of asked.reverse()) {
+    if (turn.images?.length) return { images: turn.images.slice(-2), again: true };
+    if (turn.look) break;
+  }
   return { images: [], again: false };
 }
 

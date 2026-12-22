@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router";
 import { canSpeak, speak, unlockSpeech } from "./speech";
 import { Conversation, MicButton, VoiceMeter, useDictation, useTutor, type Turn } from "./TutorChat";
 import { AssistantHighlighter, HighlightsButton, useHighlightStore } from "../highlights";
-import { CLIP_EVENT, FIGURE_MIME, MAX_CLIP, short, withClips, type Clip, type ClipThen } from "./clips";
+import { CLIP_EVENT, FIGURE_MIME, MAX_CLIP, short, withClips, type Clip, type ClipThen, type Look } from "./clips";
 import { selectionActions } from "./SelectionActions";
 
 // Parelles pregunta → resposta d'una conversa (les que ja tenen resposta).
@@ -130,11 +130,13 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     const attached = opts.with ?? clips;
     if ((!question.trim() && !attached.length) || chat.busy) return;
     let images: string[] = [];
+    let look: Look | undefined;
     if (attached.length) {
       const composed = withClips(question, attached, explain, source || pageName());
       question = composed.sent;
       opts = { ...opts, shown: composed.shown };
       images = composed.images;
+      look = composed.look;
       setClips([]);
     }
     window.clearTimeout(pause.current);
@@ -152,7 +154,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     } else if (aloud) {
       sent = `${question}\n\n(${VOICE_STYLE})`;
     }
-    chat.ask(sent, sent !== question ? (opts.shown ?? question) : opts.shown, images);
+    chat.ask(sent, sent !== question ? (opts.shown ?? question) : opts.shown, images, look);
     setText("");
     setInterim("");
     setTab("chat");
