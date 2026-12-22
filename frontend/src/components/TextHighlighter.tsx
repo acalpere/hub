@@ -8,7 +8,7 @@ import type { GciHighlight } from "../api";
  * Cada subratllat es queda només allà on s'ha fet: es desa el text i quina aparició és (`part`, comptant des d'1),
  * de manera que si la mateixa frase surt més avall no es pinta. Els antics (`part` 0) es pinten a la primera aparició.
  * La barra «Subratlla» surt a dalt de la pantalla perquè el menú de selecció del mòbil (a baix) no la tapi; a
- * l'ordinador, si el text és de l'assistent, surt just a sobre del seu tauler.
+ * l'ordinador, sota la línia de la capçalera, a la dreta.
  */
 
 const HL_NAME = "study-hl";
@@ -106,13 +106,19 @@ function capped(flat: Flat, span: Span): Span {
   return span;
 }
 
-// Lloc de la barra just a sobre del tauler de l'assistent; si no hi cap (mòbil, finestra a dalt de tot), el de sempre.
+// Lloc de la barra a l'ordinador: sempre sota la línia de la capçalera, a la dreta, hi hagi o no l'assistent al costat.
+// Si l'assistent és una finestra al mig, a sobre d'ella. Al mòbil (o si no hi cap), a dalt de tot, com diu el CSS.
 const BAR_ROOM = 60;
-function abovePanel(root: HTMLElement | null): CSSProperties | undefined {
-  const panel = root?.closest(".aws-assist")?.getBoundingClientRect();
-  if (!panel || window.innerWidth < 900 || panel.top < BAR_ROOM) return undefined;
-  // Els 7rem deixen lliure el botó dels subratllats, a la dreta.
-  return { top: "auto", bottom: window.innerHeight - panel.top + 8, left: panel.left + panel.width / 2, width: "max-content", maxWidth: `calc(${panel.width}px - 7rem)` };
+function placeBar(root: HTMLElement | null): CSSProperties | undefined {
+  if (!root || window.innerWidth < 900) return undefined;
+  const dialog = root.closest(".aws-assist:not(.inline)")?.getBoundingClientRect();
+  if (dialog) {
+    if (dialog.top < BAR_ROOM) return undefined;
+    return { top: "auto", bottom: window.innerHeight - dialog.top + 8, left: dialog.left + dialog.width / 2, width: "max-content", maxWidth: dialog.width };
+  }
+  const header = document.querySelector("header.top")?.getBoundingClientRect();
+  if (!header || header.bottom < 0) return undefined;
+  return { top: header.bottom + 10, left: "auto", right: document.documentElement.clientWidth - header.right, transform: "none", width: "max-content", maxWidth: header.width };
 }
 
 const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
@@ -232,7 +238,7 @@ export function HighlightZone({ items, onAdd, onRemove, children, name = HL_NAME
   const [place, setPlace] = useState<CSSProperties | undefined>(undefined);
   useLayoutEffect(() => {
     if (!showing) return;
-    const sync = () => setPlace(abovePanel(zone.current));
+    const sync = () => setPlace(placeBar(zone.current));
     sync();
     window.addEventListener("resize", sync);
     window.addEventListener("scroll", sync, true);
