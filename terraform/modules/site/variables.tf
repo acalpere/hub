@@ -5,6 +5,16 @@ variable "api_domain" {
   type        = string
 }
 
+variable "stream_domain" {
+  description = "Domini de la URL de funció que respon a trossos (sense https:// ni barra final)"
+  type        = string
+}
+
+variable "stream_function_name" {
+  description = "Lambda de la URL anterior: només aquesta distribució la pot invocar"
+  type        = string
+}
+
 variable "domain_names" {
   description = "Noms de domini de la web (el primer és el principal). Buit = només el domini de CloudFront."
   type        = list(string)

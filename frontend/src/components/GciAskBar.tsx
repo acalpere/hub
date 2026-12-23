@@ -19,6 +19,7 @@ function titleFor(section: string, slug?: string) {
   if (section === "documentacio") return "Documentació";
   if (section === "quiz") return "Quiz";
   if (section === "calaix") return "Calaix de sastre";
+  if (section === "glossari") return "Glossari";
   if (section === "subratllats") return "Subratllats";
   return undefined;
 }

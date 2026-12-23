@@ -12,6 +12,7 @@ import { AwsStudy } from "./pages/AwsStudyPage";
 import { TfmLayout } from "./components/TfmAskBar";
 import { TfmArchitecture, TfmArchitectures, TfmChapter, TfmChapters, TfmConcept, TfmConcepts, TfmHome } from "./pages/TfmPage";
 import { TfmDrawer } from "./pages/TfmDrawerPage";
+import { TfmDecisions } from "./pages/TfmDecisionsPage";
 import { TfmReview } from "./pages/TfmReview";
 import { TfmStudy } from "./pages/TfmStudyPage";
 import { GciLayout } from "./components/GciAskBar";
@@ -23,6 +24,7 @@ import { GciDocuments } from "./pages/GciDocumentsPage";
 import { GciHighlights } from "./pages/GciHighlightsPage";
 import { AwsHighlights } from "./pages/AwsHighlightsPage";
 import { AwsExam } from "./pages/AwsExamPage";
+import { GlossaryPage } from "./pages/GlossaryPage";
 import { CyranoPage } from "./pages/CyranoPage";
 import { GestioLayout } from "./pages/GestioPage";
 import { GeneralPage } from "./pages/GeneralPage";
@@ -63,6 +65,7 @@ export function App() {
             <Route path="necessitats/:slug" element={<AwsNeed />} />
             <Route path="quiz" element={<AwsStudy />} />
             <Route path="calaix" element={<AwsDrawer />} />
+            <Route path="glossari" element={<GlossaryPage key="aws" section="aws" />} />
             <Route path="subratllats" element={<AwsHighlights />} />
             <Route path="simulacre" element={<AwsExam />} />
             <Route path="serveis" element={<AwsServices />} />
@@ -80,6 +83,8 @@ export function App() {
             <Route path="arquitectura/:slug" element={<TfmArchitecture />} />
             <Route path="quiz" element={<TfmStudy />} />
             <Route path="calaix" element={<TfmDrawer />} />
+            <Route path="glossari" element={<GlossaryPage key="tfm" section="tfm" />} />
+            <Route path="decisions" element={<TfmDecisions />} />
             <Route path="repas" element={<TfmReview />} />
           </Route>
           <Route path="gci" element={<GciLayout />}>
@@ -92,6 +97,7 @@ export function App() {
             <Route path="documentacio" element={<GciDocuments />} />
             <Route path="quiz" element={<GciStudy />} />
             <Route path="calaix" element={<GciDrawer />} />
+            <Route path="glossari" element={<GlossaryPage key="gci" section="gci" />} />
             <Route path="subratllats" element={<GciHighlights />} />
           </Route>
           <Route path="seguretat" element={<Navigate to="/gestio/seguretat" replace />} />

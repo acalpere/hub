@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { api } from "../api";
+import { api, streamTutor, warmTutor } from "../api";
 import { RichText } from "./RichText";
 import { cropsFor, type Look } from "./clips";
 import { CenterSpinner } from "./LoadingSpinner";
@@ -34,7 +34,9 @@ function load(key?: string): Turn[] {
 export function useTutor({ mode = "aws", service = "", concept = "", level = "", autoStart = false, storageKey }: TutorOptions = {}) {
   const [turns, setTurns] = useState<Turn[]>(() => load(storageKey));
   const [busy, setBusy] = useState(false);
+  const [partial, setPartial] = useState(""); // la resposta que s'està escrivint ara mateix
   const [error, setError] = useState("");
+  const abort = useRef<AbortController>(undefined);
   const started = useRef(false);
   const round = useRef(0); // «Nova conversa» canvia de ronda: una resposta que arribi tard de l'anterior es descarta
 
@@ -46,18 +48,28 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     const before = all.slice(-30).map((t) => ({ role: t.role, text: t.text.slice(0, 3900) }));
     // Una pregunta de continuació («i això?») torna a portar el retall: el model no recorda les imatges d'abans.
     const crops = cropsFor(all, images, look);
+    const body = { concept, question, history: before, level };
+    const tfm = { ...body, topic: service, ...(crops.images.length ? { images: crops.images, images_again: crops.again } : {}) };
+    const gci = { ...body, topic: service };
+    const aws = { ...body, service };
+    const control = new AbortController();
+    abort.current = control;
     try {
-      const { answer } = mode === "tfm"
-        ? await api.tfmTutor({ topic: service, concept, question, history: before, level, ...(crops.images.length ? { images: crops.images, images_again: crops.again } : {}) })
-        : mode === "gci"
-          ? await api.gciTutor({ topic: service, concept, question, history: before, level })
-          : await api.awsTutor({ service, concept, question, history: before, level });
+      let answer = await streamTutor(mode, mode === "tfm" ? tfm : mode === "gci" ? gci : aws, (soFar) => {
+        if (round.current === mine) setPartial(soFar);
+      }, control.signal);
       if (round.current !== mine) return;
-      setTurns((t) => [...t, { role: "assistant", text: answer }]);
+      if (answer === null) {
+        // No ha pogut arribar a trossos: es demana sencera.
+        ({ answer } = mode === "tfm" ? await api.tfmTutor(tfm) : mode === "gci" ? await api.gciTutor(gci) : await api.awsTutor(aws));
+      }
+      if (round.current !== mine) return;
+      const text = answer;
+      setTurns((t) => [...t, { role: "assistant", text }]);
     } catch (e) {
       if (round.current === mine) setError((e as Error).message);
     } finally {
-      if (round.current === mine) setBusy(false);
+      if (round.current === mine) { setBusy(false); setPartial(""); }
     }
   }
 
@@ -86,15 +98,26 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     void request("", []);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // En obrir la pàgina i, si fa estona que no es toca, en tornar-hi: quan arriba la pregunta, el servidor ja és despert.
+  useEffect(() => {
+    const wake = () => warmTutor(mode);
+    wake();
+    window.addEventListener("pointerdown", wake);
+    return () => window.removeEventListener("pointerdown", wake);
+  }, [mode]);
+  useEffect(() => () => abort.current?.abort(), []);
+
   function clear() {
     round.current += 1;
+    abort.current?.abort();
+    setPartial("");
     setTurns([]);
     setError("");
     setBusy(false);
     if (storageKey) try { sessionStorage.removeItem(storageKey); } catch { /* sense emmagatzematge */ }
   }
 
-  return { turns, busy, error, setError, ask, clear };
+  return { turns, busy, partial, error, setError, ask, clear };
 }
 
 // Dictat en català: el que es diu s'afegeix al text. No s'atura en fer una pausa: continua escoltant fins que es
@@ -294,26 +317,27 @@ function Asked({ turn }: { turn: Turn }) {
   </>;
 }
 
-export function Conversation({ turns, busy, error, onSave, onListen, speakingAt = null, extras }: {
-  turns: Turn[]; busy: boolean; error: string; onSave?: (question: string, answer: string) => Promise<void>;
+export function Conversation({ turns, busy, partial = "", error, onSave, isSaved, onListen, speakingAt = null, extras }: {
+  turns: Turn[]; busy: boolean; error: string;
+  partial?: string; // la resposta que s'està escrivint: es veu en lloc del «Pensant…»
+  onSave?: (index: number) => void; // desa al calaix la resposta `index` amb la seva pregunta (o el que hi hagi seleccionat a dins)
+  isSaved?: (index: number) => boolean;
   extras?: (answer: string) => ReactNode; // el que va sota cada resposta (p. ex. les figures del TFM)
   onListen?: (index: number) => void; // botó «Escolta» a cada resposta
   speakingAt?: number | null; // resposta que s'està llegint en veu alta
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [saved, setSaved] = useState<Set<number>>(new Set());
-  async function save(i: number) {
-    const question = turns[i - 1]?.role === "user" ? turns[i - 1]!.shown ?? turns[i - 1]!.text : "";
-    if (!onSave || !question) return;
-    await onSave(question, turns[i]!.text);
-    setSaved((s) => new Set(s).add(i));
-  }
-  // Una resposta nova es mostra des del començament (no pel final); mentre es pensa, es veu el «Pensant…».
+  // Una resposta nova es mostra des del començament (no pel final); mentre es pensa, es veu el «Pensant…». Si arriba a
+  // trossos, es col·loca quan surt el primer i després no es mou res: ja l'estàs llegint.
+  const writing = !!partial;
+  const wrote = useRef(false);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const last = turns[turns.length - 1];
-    if (busy || error || last?.role !== "assistant") {
+    if (wrote.current && !writing && !error && last?.role === "assistant") { wrote.current = false; return; }
+    wrote.current = writing;
+    if (!writing && (busy || error || last?.role !== "assistant")) {
       el.scrollTo({ top: el.scrollHeight });
       return;
     }
@@ -322,11 +346,11 @@ export function Conversation({ turns, busy, error, onSave, onListen, speakingAt 
     const asked = answer?.previousElementSibling;
     const top = asked?.querySelector(".asked-pics") ? (asked as HTMLElement) : answer;
     el.scrollTo({ top: top ? Math.max(0, top.offsetTop - 4) : 0 });
-  }, [turns, busy, error]);
+  }, [turns, busy, error, writing]);
   return (
     <div className="concept-chat" aria-live="polite" ref={box}>
       {turns.map((t, i) => (
-        <div key={i} className={t.role === "user" ? "me" : "bot-wrap"} data-last-answer={t.role === "assistant" && i === turns.length - 1 ? "" : undefined}>
+        <div key={i} data-turn={i} className={t.role === "user" ? "me" : "bot-wrap"} data-last-answer={!writing && t.role === "assistant" && i === turns.length - 1 ? "" : undefined}>
           {t.role === "user" ? <Asked turn={t} /> : <div className="bot"><RichText text={t.text} />{extras?.(t.text)}</div>}
           {t.role === "assistant" && (onListen || (onSave && turns[i - 1]?.role === "user")) && (
             <span className="answer-tools">
@@ -336,15 +360,16 @@ export function Conversation({ turns, busy, error, onSave, onListen, speakingAt 
                 </button>
               )}
               {onSave && turns[i - 1]?.role === "user" && (
-                <button type="button" className="link save-answer" disabled={saved.has(i)} onClick={() => void save(i)}>
-                  {saved.has(i) ? "Desada al calaix ✓" : "Desa al calaix de sastre"}
+                <button type="button" className="link save-answer" onPointerDown={(e) => e.preventDefault()} onClick={() => onSave(i)}>
+                  {isSaved?.(i) ? "Desada al calaix ✓" : "Desa al calaix de sastre"}
                 </button>
               )}
             </span>
           )}
         </div>
       ))}
-      {busy && <CenterSpinner label="Pensant…" />}
+      {writing && <div className="bot-wrap" data-last-answer="" aria-busy="true"><div className="bot"><RichText text={partial} /></div></div>}
+      {busy && !writing && <CenterSpinner label="Pensant…" />}
       {error && <p className="bot error">{error}</p>}
     </div>
   );
@@ -364,7 +389,7 @@ export function TutorChat({ placeholder = "Pregunta el que vulguis…", starters
 
   return (
     <div className="chat">
-      <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} extras={extras} />
+      <Conversation turns={chat.turns} busy={chat.busy} partial={chat.partial} error={chat.error} extras={extras} />
       {!chat.turns.length && !chat.busy && starters.length > 0 && <div className="chat-starters">
         {starters.map((starter) => <button key={starter} type="button" onClick={() => chat.ask(starter)}>{starter}</button>)}
       </div>}

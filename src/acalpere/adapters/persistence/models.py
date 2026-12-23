@@ -429,6 +429,30 @@ class HighlightRow(Base):
     )
 
 
+class GlossaryTermRow(Base):
+    """Terme del glossari d'una app d'estudi que l'usuari ha afegit, editat o tret (`hidden`)."""
+
+    __tablename__ = "glossary_terms"
+    __table_args__ = (
+        UniqueConstraint("user_id", "section", "key", name="uq_glossary_terms_user_key"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    section: Mapped[str] = mapped_column(String(20), nullable=False)
+    key: Mapped[str] = mapped_column(String(100), nullable=False)
+    term: Mapped[str] = mapped_column(String(100), nullable=False)
+    meaning: Mapped[str] = mapped_column(String(600), nullable=False)
+    hidden: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now, server_default=func.now()
+    )
+
+
 class AgentRow(Base):
     __tablename__ = "agents"
 

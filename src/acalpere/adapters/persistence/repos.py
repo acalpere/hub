@@ -18,6 +18,7 @@ from ...domain.calendar import (
     Modalitat,
 )
 from ...domain.cyrano import Line, Revision
+from ...domain.glossary import GlossaryTerm
 from ...domain.hub import Access, Agent, Site
 from ...domain.identity import Content, Passkey, Profile, User
 from ...domain.inheritance import Fill, Finca, Missatge, Parametres, Pis
@@ -1081,3 +1082,35 @@ class SqlAwsHighlightRepository(SqlGciHighlightRepository):
 class SqlHighlightRepository(SqlGciHighlightRepository):
     def __init__(self, sf: sessionmaker):
         super().__init__(sf, m.HighlightRow)
+
+
+class SqlGlossaryRepository:
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    @staticmethod
+    def _query(user_id: int, section: str):
+        row = m.GlossaryTermRow
+        return select(row).where(row.user_id == user_id, row.section == section)
+
+    def for_user(self, user_id: int, section: str) -> dict[str, GlossaryTerm]:
+        with self._sf() as s:
+            return {
+                row.key: GlossaryTerm(row.term, row.meaning, hidden=row.hidden)
+                for row in s.scalars(self._query(user_id, section))
+            }
+
+    def put(self, user_id: int, section: str, key: str, term: GlossaryTerm) -> GlossaryTerm:
+        with self._sf.begin() as s:
+            row = s.scalar(self._query(user_id, section).where(m.GlossaryTermRow.key == key))
+            if row is None:
+                row = m.GlossaryTermRow(user_id=user_id, section=section, key=key)
+                s.add(row)
+            row.term, row.meaning, row.hidden = term.term, term.meaning, term.hidden
+        return term
+
+    def delete(self, user_id: int, section: str, key: str) -> None:
+        with self._sf.begin() as s:
+            row = s.scalar(self._query(user_id, section).where(m.GlossaryTermRow.key == key))
+            if row is not None:
+                s.delete(row)

@@ -62,6 +62,25 @@ locals {
     Action   = ["s3:GetObject"]
     Resource = ["${var.media_bucket_arn}/*"]
   }]
+
+  # Configuració de l'aplicació, igual a les dues Lambdes (respostes senceres i a trossos).
+  lambda_env = {
+    ACALPERE_ENV                    = var.env
+    ACALPERE_AWS_REGION             = data.aws_region.current.region
+    ACALPERE_DATABASE_URL_SSM_PARAM = var.database_url_ssm_param
+    ACALPERE_SECRET_KEY_SSM_PARAM   = aws_ssm_parameter.secret_key.name
+    ACALPERE_DATA_KEY_SSM_PARAM     = aws_ssm_parameter.data_key.name
+    ACALPERE_RP_ID                  = var.rp_id
+    ACALPERE_MEDIA_BUCKET           = var.media_bucket
+    # Variables de motfinal (poemes), que llegeix sense prefix.
+    SEMANTIC_PROVIDER = "bedrock"
+    BEDROCK_REGION    = "eu-west-1"
+    # Les migracions les aplica el desplegament (abans de canviar el codi), no cada arrencada.
+    ACALPERE_AUTO_MIGRATE = "false"
+  }
+
+  # 1769 MB = una vCPU sencera. Amb 512 MB l'arrencada en fred durava uns 5 s (gairebé tot CPU).
+  lambda_memory = 1769
 }
 
 resource "aws_iam_role_policy" "app" {
@@ -86,9 +105,9 @@ resource "aws_iam_role_policy" "app" {
         Resource = ["arn:aws:bedrock:eu-west-1::foundation-model/cohere.embed-multilingual-v3"]
       },
       {
-        # Tutor d'AWS (apunts): models Claude via un perfil d'inferència de la UE (Converse).
+        # Tutors d'estudi: models Claude via un perfil d'inferència de la UE (Converse i ConverseStream).
         Effect = "Allow"
-        Action = ["bedrock:InvokeModel"]
+        Action = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
         Resource = [
           "arn:aws:bedrock:*::foundation-model/anthropic.claude-*",
           "arn:aws:bedrock:*:${data.aws_caller_identity.current.account_id}:inference-profile/eu.anthropic.claude-*",
@@ -122,28 +141,47 @@ resource "aws_lambda_function" "api" {
   handler          = "acalpere.lambda_handler.handler"
   filename         = var.package_path
   source_code_hash = filebase64sha256(var.package_path)
-  memory_size      = 512
+  memory_size      = local.lambda_memory
   timeout          = 30
   architectures    = ["x86_64"]
 
-  environment {
-    variables = {
-      ACALPERE_ENV                    = var.env
-      ACALPERE_AWS_REGION             = data.aws_region.current.region
-      ACALPERE_DATABASE_URL_SSM_PARAM = var.database_url_ssm_param
-      ACALPERE_SECRET_KEY_SSM_PARAM   = aws_ssm_parameter.secret_key.name
-      ACALPERE_DATA_KEY_SSM_PARAM     = aws_ssm_parameter.data_key.name
-      ACALPERE_RP_ID                  = var.rp_id
-      ACALPERE_MEDIA_BUCKET           = var.media_bucket
-      # Variables de motfinal (poemes), que llegeix sense prefix.
-      SEMANTIC_PROVIDER = "bedrock"
-      BEDROCK_REGION    = "eu-west-1"
-      # Les migracions les aplica el desplegament (abans de canviar el codi), no cada arrencada.
-      ACALPERE_AUTO_MIGRATE = "false"
-    }
-  }
+  environment { variables = local.lambda_env }
 
   depends_on = [aws_cloudwatch_log_group.lambda]
+}
+
+# Respostes dels tutors a trossos, mentre s'escriuen. Ni API Gateway (HTTP API) ni el Python gestionat
+# de Lambda ho saben fer: el mateix paquet s'engega amb `lambda_stream_bootstrap` i respon per una URL
+# de funció en mode RESPONSE_STREAM. Només hi pot entrar CloudFront (mòdul site), signant amb IAM.
+resource "aws_cloudwatch_log_group" "stream" {
+  name              = "/aws/lambda/acalpere-${var.env}-stream"
+  retention_in_days = 14
+}
+
+resource "aws_lambda_function" "stream" {
+  function_name    = "acalpere-${var.env}-stream"
+  role             = aws_iam_role.lambda.arn
+  runtime          = "python3.12"
+  handler          = "acalpere.lambda_handler.handler" # no s'arriba a fer servir: vegeu el wrapper
+  filename         = var.package_path
+  source_code_hash = filebase64sha256(var.package_path)
+  memory_size      = local.lambda_memory
+  timeout          = 60
+  architectures    = ["x86_64"]
+
+  environment {
+    variables = merge(local.lambda_env, {
+      AWS_LAMBDA_EXEC_WRAPPER = "/var/task/lambda_stream_bootstrap"
+    })
+  }
+
+  depends_on = [aws_cloudwatch_log_group.stream]
+}
+
+resource "aws_lambda_function_url" "stream" {
+  function_name      = aws_lambda_function.stream.function_name
+  authorization_type = "AWS_IAM"
+  invoke_mode        = "RESPONSE_STREAM"
 }
 
 resource "aws_apigatewayv2_api" "api" {

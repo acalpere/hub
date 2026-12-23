@@ -10,6 +10,7 @@ import { ARCHITECTURES, CATEGORIES, SERVICES, architectureBySlug, serviceBySlug 
 import { NEEDS, needsForService } from "../aws/needs";
 import { serviceIcon } from "../aws/icons";
 import { usePageHighlights } from "../highlights";
+import { useGlossary } from "../glossary/store";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -20,6 +21,7 @@ const ICONS: Record<string, string> = {
   calaix: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
   quiz: "M12 3a9 9 0 100 18 9 9 0 000-18zM9.6 9.6a2.4 2.4 0 114.2 1.6c-.8.8-1.8 1.2-1.8 2.4M12 17v.01",
   subratllats: "M4 20h6M14.5 4.5l5 5L10 19H5v-5z",
+  glossari: "M5 4h14v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9.2 13L12 6.5l2.8 6.5M10.2 10.8h3.6",
   simulacre: "M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17M8.5 12l2 2 4.5-4.5M8.5 17h7",
 };
 
@@ -40,6 +42,7 @@ function HomeTile({ to, kind, title, text, count }: { to: string; kind: keyof ty
 
 // Portada d'AWS: títol amb el logo i, a sota, les seccions com a fitxes amb icona.
 export function AwsHome() {
+  const glossary = useGlossary("aws");
   return (
     <section className="aws aws-home">
       <nav className="aws-tiles" aria-label="Seccions d'AWS">
@@ -50,6 +53,7 @@ export function AwsHome() {
         <HomeTile to="/aws/simulacre" kind="simulacre" title="Simulacre Professional" text="Examen SAP-C02 de 75 preguntes per dominis, i repàs de fallades" />
         <HomeTile to="/aws/quiz" kind="quiz" title="Quiz" text="Explicacions per nivell i preguntes" />
         <HomeTile to="/aws/calaix" kind="calaix" title="Calaix de sastre" text="Les respostes del model que has desat" />
+        <HomeTile to="/aws/glossari" kind="glossari" title="Glossari" text="Serveis i sigles, amb una explicació breu" count={glossary?.length} />
       </nav>
     </section>
   );

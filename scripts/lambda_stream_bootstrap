@@ -1,0 +1,5 @@
+#!/bin/bash
+# Lambda l'executa (AWS_LAMBDA_EXEC_WRAPPER) en lloc de l'entorn de Python habitual: respostes a trossos.
+# boto3 és a /var/runtime (l'entorn de Lambda); el nostre paquet, a /var/task.
+export PYTHONPATH="${LAMBDA_TASK_ROOT}:${LAMBDA_RUNTIME_DIR:-/var/runtime}${PYTHONPATH:+:$PYTHONPATH}"
+exec /var/lang/bin/python3.12 -m acalpere.lambda_stream

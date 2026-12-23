@@ -36,6 +36,31 @@ resource "aws_cloudfront_origin_access_control" "web" {
   signing_protocol                  = "sigv4"
 }
 
+resource "aws_cloudfront_origin_access_control" "stream" {
+  name                              = "acalpere-${var.env}-stream"
+  origin_access_control_origin_type = "lambda"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
+# Una URL de funció amb IAM demana els dos permisos; tots dos, només per a aquesta distribució.
+resource "aws_lambda_permission" "stream_url" {
+  statement_id           = "AllowCloudFrontUrl"
+  action                 = "lambda:InvokeFunctionUrl"
+  function_name          = var.stream_function_name
+  principal              = "cloudfront.amazonaws.com"
+  source_arn             = aws_cloudfront_distribution.this.arn
+  function_url_auth_type = "AWS_IAM"
+}
+
+resource "aws_lambda_permission" "stream_invoke" {
+  statement_id  = "AllowCloudFrontInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = var.stream_function_name
+  principal     = "cloudfront.amazonaws.com"
+  source_arn    = aws_cloudfront_distribution.this.arn
+}
+
 # /apps/x/ -> /apps/x/index.html; /apps/x -> redirecció a /apps/x/; qualsevol altra ruta sense
 # extensió és de l'SPA de React i serveix /index.html.
 resource "aws_cloudfront_function" "rewrite" {
@@ -93,6 +118,18 @@ resource "aws_cloudfront_distribution" "this" {
     }
   }
 
+  origin {
+    origin_id                = "stream"
+    domain_name              = var.stream_domain
+    origin_access_control_id = aws_cloudfront_origin_access_control.stream.id
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
   default_cache_behavior {
     target_origin_id           = "web"
     viewer_protocol_policy     = "redirect-to-https"
@@ -105,6 +142,21 @@ resource "aws_cloudfront_distribution" "this" {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.rewrite.arn
     }
+  }
+
+  # Respostes dels tutors a trossos. Va abans de /api/* (guanya la primera que encaixa) i sense
+  # compressió, que retindria els trossos. El navegador envia el hash del cos (x-amz-content-sha256):
+  # sense ell, la signatura de CloudFront no val per als POST.
+  ordered_cache_behavior {
+    path_pattern               = "/api/v1/*/tutor/stream"
+    target_origin_id           = "stream"
+    viewer_protocol_policy     = "https-only"
+    allowed_methods            = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods             = ["GET", "HEAD"]
+    compress                   = false
+    cache_policy_id            = data.aws_cloudfront_cache_policy.disabled.id
+    origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_but_host.id
+    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
   }
 
   # L'API: sense memòria cau, amb galetes i capçaleres (menys Host, que API Gateway vol seu).

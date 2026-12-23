@@ -11,6 +11,7 @@ from ....bootstrap import Container
 from ....domain.identity import User
 from .. import shapes
 from ..deps import admin_user, container
+from ..streaming import stream_answer
 
 router = APIRouter(prefix="/aws", tags=["aws"], dependencies=[Depends(admin_user)])
 
@@ -52,6 +53,19 @@ def quiz(body: QuizIn, c: Container = Depends(container)):
 def ask(body: AskIn, c: Container = Depends(container)):
     history = [(t.role, t.text) for t in body.history]
     return {"answer": c.tutor.ask(body.service, body.concept, body.question, history, body.level)}
+
+
+@router.post("/tutor/stream")
+def ask_stream(body: AskIn, c: Container = Depends(container)):
+    history = [(t.role, t.text) for t in body.history]
+    return stream_answer(
+        c.tutor.ask_stream(body.service, body.concept, body.question, history, body.level)
+    )
+
+
+@router.get("/tutor/stream", status_code=204)
+def warm(c: Container = Depends(container)):
+    c.tutor.warm()
 
 
 class NeedIn(BaseModel):

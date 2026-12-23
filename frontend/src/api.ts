@@ -20,6 +20,7 @@ export interface GciHighlight { id: number; topic: string; part: number; text: s
 export interface GciTestQuestion { question: string; options: string[]; correct: number; explanations: string[]; topic: string }
 export interface AwsExamQuestion extends GciTestQuestion { domain: string }
 export interface AwsExamMiss extends AwsExamQuestion { id: number; created_at: string | null }
+export interface GlossaryTerm { term: string; meaning: string; aliases: string[] }
 export interface SavedAnswer { id: number; question: string; answer: string; created_at: string | null }
 export interface Content { id: number; name: string; url: string; roles: string[] }
 export interface Site { id: number; name: string; url: string; status: string; notes: string }
@@ -66,6 +67,70 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(res.status, typeof detail === "string" ? detail : "Error inesperat");
   }
   return data as T;
+}
+
+export type StudyMode = "aws" | "tfm" | "gci";
+
+/**
+ * Resposta del tutor a mesura que s'escriu: `onText` rep tot el text que hi ha fins ara. Torna la resposta sencera, o
+ * `null` si aquesta via no funciona (llavors es demana sencera per la de sempre).
+ */
+export async function streamTutor(mode: StudyMode, question: unknown, onText: (soFar: string) => void, signal?: AbortSignal): Promise<string | null> {
+  const body = JSON.stringify(question);
+  const res = await fetch(`/api/v1/${mode}/tutor/stream`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-Requested-With": "acalpere", "Content-Type": "application/json", ...(await bodyHash(body)) },
+    body,
+    signal,
+  }).catch(() => null);
+  if (!res) return null;
+  if (!res.ok) {
+    // Un error de l'aplicació porta `error` i s'ensenya; qualsevol altre és de la infraestructura.
+    const data = await res.json().catch(() => ({}));
+    if (res.status !== 404 && typeof data.error === "string") throw new ApiError(res.status, data.error);
+    return null;
+  }
+  if (!res.body) return null;
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  let text = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return null; // s'ha tallat abans del final
+      const lines = (rest + value).split("\n");
+      rest = lines.pop()!;
+      const before = text;
+      for (const line of lines) {
+        const event = JSON.parse(line) as { t?: string; done?: boolean; error?: string };
+        if (event.error) return null;
+        if (event.done) return text.trim();
+        text += event.t ?? "";
+      }
+      if (text !== before && text.trim()) onText(text.trimStart());
+    }
+  } catch {
+    return null;
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+}
+
+// CloudFront signa la petició cap a la Lambda i necessita el hash del cos (només hi ha `subtle` amb https o localhost).
+async function bodyHash(body: string): Promise<Record<string, string>> {
+  if (!globalThis.crypto?.subtle) return {};
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+  return { "x-amz-content-sha256": [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") };
+}
+
+// Desperta el servidor del tutor abans de la primera pregunta: si fa estona que no es fa servir, arrencar costa uns segons.
+const WARM_EVERY = 4 * 60_000;
+let warmedAt = -Infinity;
+export function warmTutor(mode: StudyMode) {
+  if (performance.now() - warmedAt < WARM_EVERY) return;
+  warmedAt = performance.now();
+  void fetch(`/api/v1/${mode}/tutor/stream`, { credentials: "same-origin" }).catch(() => undefined);
 }
 
 export const api = {
@@ -122,6 +187,10 @@ export const api = {
   gciSaved: () => request<SavedAnswer[]>("GET", "/gci/saved"),
   saveGciAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/gci/saved", { question, answer }),
   deleteGciSaved: (id: number) => request<void>("DELETE", `/gci/saved/${id}`),
+  glossary: (section: string) => request<GlossaryTerm[]>("GET", `/glossary/${section}`),
+  addGlossaryTerm: (section: string, term: { term: string; meaning?: string; context?: string }) => request<GlossaryTerm>("POST", `/glossary/${section}`, term),
+  updateGlossaryTerm: (section: string, term: string, meaning: string) => request<GlossaryTerm>("PUT", `/glossary/${section}`, { term, meaning }),
+  removeGlossaryTerm: (section: string, term: string) => request<void>("DELETE", `/glossary/${section}?term=${encodeURIComponent(term)}`),
   highlights: () => request<GciHighlight[]>("GET", "/highlights"),
   addHighlight: (page: string, text: string, part = 0) => request<GciHighlight>("POST", "/highlights", { page, text, part }),
   deleteHighlight: (id: number) => request<void>("DELETE", `/highlights/${id}`),

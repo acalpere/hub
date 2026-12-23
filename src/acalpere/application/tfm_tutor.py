@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from collections.abc import Iterator
 from importlib.resources import files
 
 from ..domain.errors import InvalidInput, Unavailable
@@ -138,6 +139,41 @@ class TfmTutorService:
         crops: list[bytes] | None = None,
         crops_again: bool = False,
     ) -> str:
+        args, extra = self._prepare(
+            topic, concept, question, history, level, crops, crops_again
+        )
+        return self._tutor.answer(*args, **extra)
+
+    def ask_stream(
+        self,
+        topic: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        level: str = "",
+        crops: list[bytes] | None = None,
+        crops_again: bool = False,
+    ) -> Iterator[str]:
+        """Com `ask`, però la resposta arriba a trossos mentre s'escriu."""
+        args, extra = self._prepare(
+            topic, concept, question, history, level, crops, crops_again
+        )
+        return self._tutor.stream(*args, **extra)
+
+    def warm(self) -> None:
+        self._tutor.warm()
+
+    def _prepare(
+        self,
+        topic: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        level: str = "",
+        crops: list[bytes] | None = None,
+        crops_again: bool = False,
+    ) -> tuple[tuple, dict]:
+        """Valida la pregunta i en munta els arguments per al tutor."""
         topic, concept, question = topic.strip(), concept.strip(), question.strip()
         if not concept and not question:
             raise InvalidInput("Escriu o digues una pregunta")
@@ -191,13 +227,8 @@ class TfmTutorService:
                 f"{listed}. Mira-les i respon pel que s'hi veu, no només pel peu. Si abans has dit "
                 "que no rebies alguna imatge, no ho tinguis en compte.)"
             )
-        if images:
-            return self._tutor.answer(
-                "TFM Arseligendi", instruction, question, turns[-MAX_TURNS:], images=images
-            )
-        return self._tutor.answer(
-            "TFM Arseligendi", instruction, question, turns[-MAX_TURNS:]
-        )
+        args = ("TFM Arseligendi", instruction, question, turns[-MAX_TURNS:])
+        return args, {"images": images} if images else {}
 
     def explain(self, topic: str, level: str) -> str:
         topic, level_text = self._topic(topic, level)

@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
 import { api, type GciHighlight } from "./api";
 import { HighlightZone } from "./components/TextHighlighter";
+import { GlossaryButton } from "./glossary/GlossaryButton";
+import { glossaryOf } from "./glossary/store";
 
 /**
  * Subratllats a qualsevol pàgina del hub. Es desen al servidor (i en una còpia local per veure'ls a l'instant) i
@@ -51,6 +53,15 @@ export function HighlightsProvider({ active, children }: { active: boolean; chil
 
 export const useHighlightStore = () => useContext(Ctx);
 
+/** Botons de la barra de selecció: els de l'assistent i, al final, el del glossari de l'app d'estudi on ets. */
+function useSelectionActions(): SelectionActions {
+  const { pathname } = useLocation();
+  const { actions } = useHighlightStore();
+  const section = glossaryOf(pathname);
+  if (!section) return actions;
+  return (selected, done) => <>{actions?.(selected, done)}<GlossaryButton key={selected} section={section} selected={selected} done={done} /></>;
+}
+
 /** Els subratllats de la pàgina on ets (o d'una altra, si se'n dona el camí). */
 export function usePageHighlights(page?: string) {
   const { pathname } = useLocation();
@@ -68,8 +79,9 @@ function PanelHighlighter({ suffix, name, children }: { suffix: string; name: st
   const { pathname } = useLocation();
   const store = useHighlightStore();
   const topic = `${pathname}${suffix}`;
+  const actions = useSelectionActions();
   const mine = useMemo(() => store.items.filter((item) => item.topic === topic), [store.items, topic]);
-  return <HighlightZone contents name={name} items={mine} actions={store.actions} onAdd={(text, part) => store.add(topic, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
+  return <HighlightZone contents name={name} items={mine} actions={actions} onAdd={(text, part) => store.add(topic, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
 }
 export const AssistantHighlighter = ({ children }: { children: ReactNode }) => <PanelHighlighter suffix={ASSISTANT} name="assist-hl">{children}</PanelHighlighter>;
 /** Embolcalla tota la finestra (el «dlg-backdrop»): qualsevol text de dins té la mateixa barra que la pàgina. */
@@ -79,8 +91,9 @@ export const PopupHighlighter = ({ children }: { children: ReactNode }) => <Pane
 export function PageHighlighter({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const store = useHighlightStore();
+  const actions = useSelectionActions();
   const mine = useMemo(() => store.items.filter((item) => item.topic === pathname), [store.items, pathname]);
-  return <HighlightZone items={mine} actions={store.actions} onAdd={(text, part) => store.add(pathname, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
+  return <HighlightZone items={mine} actions={actions} onAdd={(text, part) => store.add(pathname, text, part)} onRemove={(id) => void store.remove(id)}>{children}</HighlightZone>;
 }
 
 // Nom llegible de la pàgina on és el subratllat, a partir del camí (p. ex. /gci/temari/xarxes → «GSI · Temari · Xarxes»).

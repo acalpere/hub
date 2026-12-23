@@ -666,7 +666,7 @@ h2.opt-title { margin: 1.5rem 0 1rem; padding: 0; border: 0; border-image: none;
 .tfm-fab { background: var(--wine); }
 .tfm-document { max-width: 50rem; }
 .tfm-document > p, .tfm-section > p, .tfm-section .brief-li { line-height: 1.7; }
-.tfm-section { margin: 2.2rem 0; padding-top: 0.4rem; border-top: 1px solid var(--rule); }
+.tfm-section { scroll-margin-top: 6.5rem; margin: 2.2rem 0; padding-top: 0.4rem; border-top: 1px solid var(--rule); }
 .tfm-section h2 { color: var(--wine); font-size: 1.35rem; }
 .tfm-tutor-block { margin-top: 2.3rem; padding: 1.1rem; border: 1px solid var(--rule); border-radius: 0; background: var(--card); }
 .tfm-tutor-block h2 { margin-top: 0; }
@@ -674,6 +674,16 @@ h2.opt-title { margin: 1.5rem 0 1rem; padding: 0; border: 0; border-image: none;
 .tfm-evidence summary { padding: 0.8rem 1rem; color: var(--wine); font-weight: 700; cursor: pointer; }
 .tfm-evidence details > :not(summary) { margin-left: 1rem; margin-right: 1rem; }
 .tfm-evidence details[open] { padding-bottom: 0.6rem; }
+.tfm-decisions .aws-group { max-width: 50rem; }
+.tfm-decisions .aws-group > h2 { margin: 2rem 0 0.6rem; }
+.decision { border-bottom: 1px solid var(--rule); }
+.decision summary { display: flex; gap: 0.7rem; padding: 0.85rem 0.1rem; font-family: var(--serif); font-size: 1.1rem; font-weight: 600; line-height: 1.35; cursor: pointer; list-style: none; }
+.decision summary::-webkit-details-marker { display: none; }
+.decision summary::before { content: "▸"; flex: none; align-self: flex-start; width: 1em; text-align: center; color: var(--wine); transition: transform 0.15s; }
+.decision[open] summary::before { transform: rotate(90deg); }
+.decision summary:hover { color: var(--wine); }
+.decision > p { max-width: 38rem; margin: 0 0 0.6rem 1.4rem; line-height: 1.65; }
+.decision > .decision-src { margin-bottom: 1rem; color: var(--muted); font-size: 0.86rem; }
 .tfm-chapters .mini-card > span { max-height: 3.1em; overflow: hidden; }
 .tfm .tile-chapters .tile-icon, .tfm .tile-concepts .tile-icon { color: var(--wine); }
 .tfm .tile { min-width: 0; }
@@ -1963,6 +1973,40 @@ mark.gci-hl { padding: 0.05em 0.1em; border-radius: 0; background: var(--g-hl); 
 /* Simulacre Professional d'AWS (SAP-C02) */
 .tile-simulacre { --tint: #e6dcc8; }
 :root[data-theme="dark"] .tile-simulacre { --tint: color-mix(in srgb, #e6dcc8 22%, #151414); }
+
+/* Glossari (totes les seccions d'estudi): botó de la portada, pàgina i avís a la barra de selecció. */
+.tile-glossari, .tile-glossary { --tint: #ece0c6; }
+:root[data-theme="dark"] .tile-glossari, :root[data-theme="dark"] .tile-glossary { --tint: color-mix(in srgb, #ece0c6 22%, #151414); }
+.gloss-new { display: grid; grid-template-columns: minmax(9rem, 1fr) 2.4fr auto; gap: 0.7rem; align-items: center; margin: 1.1rem 0 0.9rem; }
+.gloss-new input { min-width: 0; margin: 0; }
+.gloss-warn { grid-column: 1 / -1; margin: 0; color: #a8641e; font: 0.9rem/1.45 var(--sans); }
+:root[data-theme="dark"] .gloss-warn { color: #e7c48b; }
+.gloss-undo { margin: 0 0 0.8rem; color: var(--muted); font: 0.9rem/1.45 var(--sans); }
+.gloss-group { display: grid; grid-template-columns: 2.6rem 1fr; border-top: 1px solid var(--rule); }
+.gloss-group > h2 { margin: 0; padding: 0.7rem 0; color: #a8641e; font: 600 1.15rem var(--serif); }
+:root[data-theme="dark"] .gloss-group > h2 { color: #d9a960; }
+.gloss-group ul { margin: 0; padding: 0; list-style: none; }
+.gloss-row { display: grid; grid-template-columns: 12rem 1fr auto; gap: 0.2rem 1rem; align-items: baseline; padding: 0.7rem 0; }
+.gloss-row + .gloss-row { border-top: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); }
+.gloss-term { font: 600 1.02rem/1.35 var(--serif); overflow-wrap: anywhere; }
+.gloss-meaning { font: 0.97rem/1.5 var(--serif); color: color-mix(in srgb, var(--fg) 82%, transparent); }
+.gloss-tools { display: inline-flex; gap: 0.15rem; }
+button.gloss-act { padding: 0.2rem 0.5rem; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: 500 0.8rem var(--sans); box-shadow: none; }
+button.gloss-act:hover { color: var(--accent); filter: none; }
+button.gloss-act.out:hover { color: #d9534f; }
+.gloss-edit { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+.gloss-edit textarea { flex: 1 0 100%; width: 100%; resize: vertical; font: 0.97rem/1.5 var(--serif); }
+/* A la barra, l'explicació va en una línia pròpia i no l'eixampla. */
+.gci-hl-bar:has(.gloss-note) { flex-wrap: wrap; }
+.gci-hl-bar .gloss-note { display: block; flex: 1 0 100%; width: 0; min-width: 100%; box-sizing: border-box; padding: 0.25rem 0.6rem 0.35rem; line-height: 1.45; white-space: normal; }
+:root[data-theme="dark"] .gci-hl-bar button.gloss-known { color: var(--muted); }
+@media (max-width: 700px) {
+  .gloss-new { grid-template-columns: 1fr; }
+  .gloss-group { grid-template-columns: 1.7rem 1fr; }
+  .gloss-row { grid-template-columns: 1fr auto; }
+  .gloss-meaning, .gloss-edit { grid-column: 1 / -1; grid-row: 2; }
+}
+
 .aws-exam h2 { margin: 1.6rem 0 0.6rem; font-size: 1.15rem; }
 .aws-exam-setup-title { font-weight: 600; }
 .aws-exam-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
@@ -2194,3 +2238,15 @@ button.listen-answer.on { color: #d93025; }
 /* Repàs general: la pàgina queda quieta (sense scroll ni peu); només fan scroll la memòria i el xat. */
 html.review-lock, html.review-lock body { overflow: hidden; overscroll-behavior: none; }
 html.review-lock .foot { display: none; }
+
+/* Assistent ampliat (totes les seccions d'estudi): de sota del títol de la pàgina fins a baix. La mida la dona useWideBox. */
+.concept-head .concept-wide { right: 1.9rem; }
+.concept-wide svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dlg.aws-assist.wide { --wide-w: min(calc(100vw - 2rem), 1500px); --side: max(0px, (100% - 58rem) / 2); position: absolute; left: calc(50% - var(--wide-w) / 2); z-index: 60; width: var(--wide-w); max-width: none; max-height: none; }
+.dlg.aws-assist.wide.inline { position: fixed; }
+.dlg.aws-assist.wide > .aws-tabs, .dlg.aws-assist.wide > .aws-ask, .dlg.aws-assist.wide > .talk-status, .dlg.aws-assist.wide > .ten-choice { align-self: center; width: min(58rem, 100%); }
+.dlg.aws-assist.wide .concept-chat, .dlg.aws-assist.wide .aws-history { padding-inline: var(--side); }
+@media (max-width: 900px) {
+  .dlg.aws-assist.wide { --wide-w: calc(100vw - 1rem); }
+  .dlg.aws-assist.inline .aws-tabs { padding-right: 3.8rem; }
+}

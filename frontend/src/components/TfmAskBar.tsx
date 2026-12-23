@@ -11,6 +11,8 @@ function titleFor(section: string, slug?: string) {
   if (section === "arquitectura") return slug ? architectureBySlug(slug)?.name : "Arquitectura";
   if (section === "quiz") return "Quiz";
   if (section === "calaix") return "Calaix de sastre";
+  if (section === "glossari") return "Glossari";
+  if (section === "decisions") return "Decisions";
   if (section === "repas") return "Repàs general";
   return undefined;
 }

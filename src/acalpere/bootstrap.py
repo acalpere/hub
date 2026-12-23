@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from sqlalchemy.orm import sessionmaker
@@ -23,6 +24,7 @@ from .adapters.persistence.repos import (
     SqlGciHighlightRepository,
     SqlGciMarkRepository,
     SqlGciSavedRepository,
+    SqlGlossaryRepository,
     SqlHighlightRepository,
     SqlInheritanceRepository,
     SqlMarkRepository,
@@ -43,7 +45,8 @@ from .application.aws_notes import AwsNotesService
 from .application.calendar import CalendarService
 from .application.cyrano import CyranoService
 from .application.gci_notes import GciNotesService
-from .application.gci_tutor import GciTutorService
+from .application.gci_tutor import GciKnowledge, GciTutorService
+from .application.glossary import GlossaryService
 from .application.highlights import HighlightService
 from .application.hub import HubService
 from .application.inheritance import InheritanceService
@@ -51,7 +54,7 @@ from .application.menu import MenuService
 from .application.mfa import MfaService
 from .application.speech import SpeechService
 from .application.tfm_notes import TfmNotesService
-from .application.tfm_tutor import TfmTutorService
+from .application.tfm_tutor import TfmKnowledge, TfmTutorService
 from .application.tutor import TutorService
 from .application.verses import VerseService
 from .config import Settings
@@ -77,14 +80,21 @@ class Container:
     gci_tutor: GciTutorService
     gci_notes: GciNotesService
     highlights: HighlightService
+    glossary: GlossaryService
     speech: SpeechService
     session_factory: sessionmaker
 
 
-def _ssm_value(settings: Settings, name: str) -> str:
+@lru_cache
+def _ssm_client(region: str):
+    # Un sol client per als tres secrets: crear-ne un costa molta CPU i allarga l'arrencada.
     import boto3
 
-    ssm = boto3.client("ssm", region_name=settings.aws_region)
+    return boto3.client("ssm", region_name=region)
+
+
+def _ssm_value(settings: Settings, name: str) -> str:
+    ssm = _ssm_client(settings.aws_region)
     return ssm.get_parameter(Name=name, WithDecryption=True)["Parameter"]["Value"]
 
 
@@ -162,6 +172,14 @@ def build_container(settings: Settings) -> Container:
             SqlGciMarkRepository(sf), SqlGciSavedRepository(sf), SqlGciHighlightRepository(sf)
         ),
         highlights=HighlightService(SqlHighlightRepository(sf)),
+        glossary=GlossaryService(
+            SqlGlossaryRepository(sf),
+            tutor,
+            {
+                "tfm": lambda query: TfmKnowledge().context(query, limit=3, max_chars=5000),
+                "gci": lambda query: GciKnowledge().context(query, limit=3, max_chars=5000),
+            },
+        ),
         speech=SpeechService(
             PollySpeaker(settings.aws_region), TranscribeStreaming(settings.aws_region)
         ),

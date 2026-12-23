@@ -197,6 +197,10 @@ def exam_miss(x) -> dict:
     return {"id": x.id, "domain": x.domain, **x.question, "created_at": _dt(x.created_at)}
 
 
+def glossary_term(t) -> dict:
+    return {"term": t.term, "meaning": t.meaning, "aliases": list(t.aliases)}
+
+
 def highlight(h) -> dict:
     return {
         "id": h.id, "topic": h.topic, "part": h.part, "text": h.text,

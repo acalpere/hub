@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from collections.abc import Iterator
 from importlib.resources import files
 
 from ..domain.errors import InvalidInput, Unavailable
@@ -101,6 +102,37 @@ class GciTutorService:
         history: list[tuple[str, str]],
         level: str = "",
     ) -> str:
+        args, extra = self._prepare(
+            topic, concept, question, history, level
+        )
+        return self._tutor.answer(*args, **extra)
+
+    def ask_stream(
+        self,
+        topic: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        level: str = "",
+    ) -> Iterator[str]:
+        """Com `ask`, però la resposta arriba a trossos mentre s'escriu."""
+        args, extra = self._prepare(
+            topic, concept, question, history, level
+        )
+        return self._tutor.stream(*args, **extra)
+
+    def warm(self) -> None:
+        self._tutor.warm()
+
+    def _prepare(
+        self,
+        topic: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        level: str = "",
+    ) -> tuple[tuple, dict]:
+        """Valida la pregunta i en munta els arguments per al tutor."""
         topic, concept, question = topic.strip(), concept.strip(), question.strip()
         if not concept and not question:
             raise InvalidInput("Escriu o digues una pregunta")
@@ -148,9 +180,7 @@ class GciTutorService:
             for role, text in history
             if role in ("user", "assistant") and text.strip()
         ]
-        return self._tutor.answer(
-            "Oposicions GSI A2 2026", instruction, question, turns[-MAX_TURNS:]
-        )
+        return ("Oposicions GSI A2 2026", instruction, question, turns[-MAX_TURNS:]), {}
 
     def explain(self, topic: str, level: str) -> str:
         topic, level_text = self._topic(topic, level)

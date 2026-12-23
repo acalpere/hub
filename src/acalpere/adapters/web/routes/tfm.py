@@ -14,6 +14,7 @@ from ....domain.errors import InvalidInput
 from ....domain.identity import User
 from .. import shapes
 from ..deps import admin_user, container
+from ..streaming import stream_answer
 
 router = APIRouter(prefix="/tfm", tags=["tfm"], dependencies=[Depends(admin_user)])
 
@@ -60,6 +61,27 @@ def ask(body: AskIn, c: Container = Depends(container)):
             crops_again=body.images_again,
         )
     }
+
+
+@router.post("/tutor/stream")
+def ask_stream(body: AskIn, c: Container = Depends(container)):
+    history = [(turn.role, turn.text) for turn in body.history]
+    return stream_answer(
+        c.tfm_tutor.ask_stream(
+            body.topic,
+            body.concept,
+            body.question,
+            history,
+            body.level,
+            crops=[_png(image) for image in body.images],
+            crops_again=body.images_again,
+        )
+    )
+
+
+@router.get("/tutor/stream", status_code=204)
+def warm(c: Container = Depends(container)):
+    c.tfm_tutor.warm()
 
 
 def _png(data: str) -> bytes:

@@ -6,6 +6,7 @@ import { Conversation, MicButton, VoiceMeter, useDictation, useTutor, type Turn 
 import { AssistantHighlighter, HighlightsButton, useHighlightStore } from "../highlights";
 import { CLIP_EVENT, FIGURE_MIME, MAX_CLIP, short, withClips, type Clip, type ClipThen, type Look } from "./clips";
 import { selectionActions } from "./SelectionActions";
+import { lastPair, pairAt, selectedElement, selectionCard, type DrawerCard } from "./drawer";
 
 // Parelles pregunta → resposta d'una conversa (les que ja tenen resposta).
 function pairs(turns: Turn[]): { q: string; a: string }[] {
@@ -17,10 +18,9 @@ function pairs(turns: Turn[]): { q: string; a: string }[] {
   return out;
 }
 
-function SaveButton({ onSave }: { onSave: () => Promise<unknown> }) {
-  const [done, setDone] = useState(false);
+function SaveButton({ done, onSave }: { done: boolean; onSave: () => void }) {
   return (
-    <button type="button" className="link save-answer" disabled={done} onClick={() => void onSave().then(() => setDone(true))}>
+    <button type="button" className="link save-answer" onPointerDown={(e) => e.preventDefault()} onClick={onSave}>
       {done ? "Desada al calaix ✓" : "Desa al calaix de sastre"}
     </button>
   );
@@ -62,6 +62,9 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
   const [interim, setInterim] = useState("");
   const [opened, setOpen] = useState(false);
   const open = inline || opened;
+  // Ampliat: ocupa tot l'espai des de sota del títol de la pàgina («TFM Repàs general») fins a baix.
+  const [wide, setWide] = useState(false);
+  const wideBox = useWideBox(open && wide);
   // Trossos de text adjunts a la propera pregunta.
   const [clips, setClips] = useState<Clip[]>([]);
   const [dropping, setDropping] = useState(false);
@@ -98,14 +101,26 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
     el.style.height = `${Math.min(el.scrollHeight, 130)}px`;
   }, [shown, open, tab]);
 
+  // Esc: si és ampliat, primer torna a la mida normal; si no, tanca el pop-up.
+  const wideRef = useRef(wide);
+  wideRef.current = wide;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (wideRef.current) setWide(false);
+      else if (!inline) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, inline]);
+  useEffect(() => { if (!open) setWide(false); }, [open]);
+
   useEffect(() => {
     if (!open || inline) return;
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("keydown", onKey);
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKey);
       document.body.style.overflow = before;
     };
   }, [open]);
@@ -266,7 +281,51 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
 
   // Botons de la barra de selecció, iguals a totes les seccions d'estudi.
   const { setActions } = useHighlightStore();
-  useEffect(() => { setActions(selectionActions); return () => setActions(null); }, [setActions]);
+  useEffect(() => {
+    setActions(selectionActions((text) => keepRef.current(selectionCard(text, turnsRef.current, selectedElement()))));
+    return () => setActions(null);
+  }, [setActions]);
+
+  // Calaix de sastre: es desa una sola pregunta amb la seva resposta (per defecte, l'última) o només el text seleccionat.
+  const [kept, setKept] = useState<Set<string>>(new Set());
+  const [note, setNote] = useState("");
+  const noteTimer = useRef<number>(undefined);
+  const saving = useRef(new Set<string>());
+  const idOf = (card: DrawerCard | null) => (card ? JSON.stringify([card.q, card.a]) : "");
+  const isKept = (card: DrawerCard | null) => kept.has(idOf(card));
+  async function keep(card: DrawerCard | null, done = "Desada al calaix ✓"): Promise<boolean> {
+    if (!card) return false;
+    const id = idOf(card);
+    if (saving.current.has(id)) return false;
+    if (!kept.has(id)) { // un segon toc no en fa una còpia
+      saving.current.add(id);
+      try {
+        await save(card.q, card.a);
+        setKept((k) => new Set(k).add(id));
+      } catch {
+        chat.setError("No s'ha pogut desar al calaix. Torna-ho a provar.");
+        return false;
+      } finally {
+        saving.current.delete(id);
+      }
+    }
+    setNote(done);
+    window.clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => setNote(""), 2500);
+    return true;
+  }
+  useEffect(() => () => window.clearTimeout(noteTimer.current), []);
+  const keepRef = useRef(keep);
+  keepRef.current = keep;
+  const turnsRef = useRef(chat.turns);
+  turnsRef.current = chat.turns;
+  // Els botons «Desa al calaix»: si hi ha text seleccionat dins de `area`, es desa només aquell text.
+  function keepFrom(card: DrawerCard | null, area: string) {
+    const at = selectedElement();
+    const picked = at?.closest(area) ? selectionCard(window.getSelection()?.toString() ?? "", chat.turns, at) : null;
+    if (picked) window.getSelection()?.removeAllRanges();
+    void keep(picked ?? card, picked ? "Selecció desada ✓" : undefined);
+  }
 
   // Un tros de text arriba al xat (botó o arrossegat). Amb `then`, es pregunta de seguida en text o en veu.
   function attach(clip: Clip, then?: ClipThen) {
@@ -339,15 +398,20 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
   }, [open]);
 
   const panel = (
-            <div className={`dlg aws-assist${inline ? " inline" : ""}`} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-label={label}>
+            <div className={`dlg aws-assist${inline ? " inline" : ""}${wide ? " wide" : ""}`} style={wide && wideBox ? { top: wideBox.top - (inline ? 0 : vv?.top ?? 0), height: wideBox.height } : undefined} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-label={label}>
               <div className="concept-head">
                 {logo}
-                {(!inline || onClose) && <button type="button" className="concept-x" aria-label="Tanca" title="Tanca l'assistent" onClick={() => (inline ? onClose?.() : setOpen(false))}>×</button>}
+                <button type="button" className="concept-x concept-wide" aria-pressed={wide} aria-label={wide ? "Torna a la mida normal" : "Amplia l'assistent"} title={wide ? "Torna a la mida normal" : "Amplia l'assistent"} onClick={() => setWide((w) => !w)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d={wide ? "M20 4l-6 6M14 5v5h5M4 20l6-6M5 14h5v5" : "M14 10l6-6M15 4h5v5M10 14l-6 6M4 15v5h5"} /></svg>
+                </button>
+                {(!inline || onClose) && <button type="button" className="concept-x" aria-label="Tanca" title="Tanca l'assistent" onClick={() => { setWide(false); if (inline) onClose?.(); else setOpen(false); }}>×</button>}
               </div>
               <div className="aws-tabs">
                 <button type="button" className="link" aria-pressed={tab === "chat"} onClick={() => setTab("chat")}>Conversa</button>
                 <button type="button" className="link" aria-pressed={tab === "history"} onClick={() => setTab("history")}>Historial de la sessió ({history.length})</button>
-                <Link to={drawer} className="link" onClick={() => setOpen(false)}>Calaix de sastre</Link>
+                {history.length > 0 && <button type="button" className="link" aria-live="polite" title="Desa l'última pregunta i la seva resposta, o el text que tinguis seleccionat"
+                  onPointerDown={(e) => e.preventDefault()} onClick={() => keepFrom(lastPair(chat.turns), ".aws-assist")}>{note || "Desa al calaix"}</button>}
+                <Link to={drawer} className="link" onClick={() => setOpen(false)}>Obre el calaix</Link>
                 {chat.turns.length > 0 && <button type="button" className="link aws-new" onClick={newConversation}>Nova conversa</button>}
               </div>
               <AssistantHighlighter>{tab === "chat" ? (
@@ -357,7 +421,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                   {chat.turns.length === 0 && !chat.busy && context && starters.length > 0 && (
                     <div className="chat-starters">{starters.map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}</div>
                   )}
-                  <Conversation turns={chat.turns} busy={chat.busy} error={chat.error} onSave={async (q, a) => void (await save(q, a))} onListen={canSpeak ? listenTo : undefined} speakingAt={speakingAt} extras={extras} />
+                  <Conversation turns={chat.turns} busy={chat.busy} partial={chat.partial} error={chat.error} onSave={(i) => keepFrom(pairAt(chat.turns, i), `[data-turn="${i}"]`)} isSaved={(i) => isKept(pairAt(chat.turns, i))} onListen={canSpeak ? listenTo : undefined} speakingAt={speakingAt} extras={extras} />
                 </div>
               ) : (
                 <div className="aws-assist-body aws-history">
@@ -366,7 +430,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                     <details key={`${i}-${h.q}`} className="aws-hist-item">
                       <summary>{h.q}</summary>
                       <p>{h.a}</p>
-                      <SaveButton onSave={() => save(h.q, h.a)} />
+                      <SaveButton done={isKept(h)} onSave={() => keepFrom(h, ".aws-hist-item[open]")} />
                     </details>
                   ))}
                 </div>
@@ -434,6 +498,39 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
   );
 }
 
+const WIDE_GAP = 10;
+const WIDE_MIN = 340; // amb el teclat del mòbil obert, abans tapa el títol que no pas quedar-se sense lloc
+
+// L'espai que ocupa l'assistent ampliat: de sota del títol de la pàgina (o de la capçalera, si el títol ha quedat
+// amunt en fer scroll) fins a baix de la part visible de la pantalla.
+function useWideBox(on: boolean) {
+  const [box, setBox] = useState<{ top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!on) { setBox(null); return; }
+    function fit() {
+      const v = window.visualViewport;
+      const bottom = v ? v.offsetTop + v.height : window.innerHeight;
+      const edge = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0;
+      const wanted = Math.max(edge("header.top"), edge(".aws-crumbs")) + WIDE_GAP;
+      const top = Math.max((v?.offsetTop ?? 0) + WIDE_GAP, Math.min(wanted, bottom - WIDE_MIN));
+      setBox({ top, height: bottom - top - WIDE_GAP });
+    }
+    fit();
+    const v = window.visualViewport;
+    window.addEventListener("resize", fit);
+    v?.addEventListener("resize", fit);
+    v?.addEventListener("scroll", fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(document.body);
+    return () => {
+      window.removeEventListener("resize", fit);
+      v?.removeEventListener("resize", fit);
+      v?.removeEventListener("scroll", fit);
+      ro.disconnect();
+    };
+  }, [on]);
+  return box;
+}
 
 const EDGE = 10;
 

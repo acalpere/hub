@@ -7,6 +7,7 @@ import json
 import logging
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
 
 from ..domain.errors import Unavailable
 
@@ -60,15 +61,19 @@ class AnthropicTutor:
         self._key = api_key
         self._model = model
 
-    def answer(
+    def warm(self) -> None:
+        return None
+
+    def _request(
         self,
         service: str,
         concept: str,
         question: str,
         history: list[tuple[str, str]],
-        max_tokens: int = 900,
-        images: list[bytes] | None = None,
-    ) -> str:
+        max_tokens: int,
+        images: list[bytes] | None,
+        stream: bool = False,
+    ) -> urllib.request.Request:
         messages: list[dict] = [
             {"role": r, "content": t}
             for r, t in build_messages(service, concept, question, history)
@@ -93,8 +98,9 @@ class AnthropicTutor:
             "temperature": 0.3,
             "system": SYSTEM,
             "messages": messages,
+            **({"stream": True} if stream else {}),
         }
-        req = urllib.request.Request(
+        return urllib.request.Request(
             self.URL,
             data=json.dumps(body).encode(),
             headers={
@@ -103,6 +109,17 @@ class AnthropicTutor:
                 "content-type": "application/json",
             },
         )
+
+    def answer(
+        self,
+        service: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        max_tokens: int = 900,
+        images: list[bytes] | None = None,
+    ) -> str:
+        req = self._request(service, concept, question, history, max_tokens, images)
         try:
             with urllib.request.urlopen(req, timeout=60) as res:  # noqa: S310 (URL fixa, https)
                 parts = json.load(res)["content"]
@@ -110,6 +127,31 @@ class AnthropicTutor:
             log.exception("El tutor no ha pogut respondre")
             raise Unavailable("El tutor no està disponible ara mateix.") from None
         return "".join(p.get("text", "") for p in parts if p.get("type") == "text").strip()
+
+    def stream(
+        self,
+        service: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        max_tokens: int = 900,
+        images: list[bytes] | None = None,
+    ) -> Iterator[str]:
+        req = self._request(service, concept, question, history, max_tokens, images, stream=True)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as res:  # noqa: S310 (URL fixa, https)
+                for line in res:  # esdeveniments SSE: només interessen les línies «data:»
+                    if not line.startswith(b"data:"):
+                        continue
+                    event = json.loads(line[5:])
+                    if event.get("type") == "error":
+                        raise ValueError(event.get("error"))
+                    text = event.get("delta", {}).get("text")
+                    if text:
+                        yield text
+        except (urllib.error.URLError, OSError, ValueError):
+            log.exception("El tutor no ha pogut respondre")
+            raise Unavailable("El tutor no està disponible ara mateix.") from None
 
 
 class BedrockTutor:
@@ -125,6 +167,32 @@ class BedrockTutor:
             self._client = boto3.client("bedrock-runtime", region_name=self._region)
         return self._client
 
+    def warm(self) -> None:
+        self._bedrock()
+
+    def _request(
+        self,
+        service: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        max_tokens: int,
+        images: list[bytes] | None,
+    ) -> dict:
+        messages = [
+            {"role": r, "content": [{"text": t}]}
+            for r, t in build_messages(service, concept, question, history)
+        ]
+        if images:  # les figures van amb l'última pregunta, abans del text
+            pictures = [{"image": {"format": "png", "source": {"bytes": i}}} for i in images]
+            messages[-1]["content"] = [*pictures, *messages[-1]["content"]]
+        return {
+            "modelId": self._model,
+            "system": [{"text": SYSTEM}],
+            "messages": messages,
+            "inferenceConfig": {"maxTokens": max_tokens, "temperature": 0.3},
+        }
+
     def answer(
         self,
         service: str,
@@ -134,22 +202,29 @@ class BedrockTutor:
         max_tokens: int = 900,
         images: list[bytes] | None = None,
     ) -> str:
-        messages = [
-            {"role": r, "content": [{"text": t}]}
-            for r, t in build_messages(service, concept, question, history)
-        ]
-        if images:  # les figures van amb l'última pregunta, abans del text
-            pictures = [{"image": {"format": "png", "source": {"bytes": i}}} for i in images]
-            messages[-1]["content"] = [*pictures, *messages[-1]["content"]]
+        request = self._request(service, concept, question, history, max_tokens, images)
         try:
-            out = self._bedrock().converse(
-                modelId=self._model,
-                system=[{"text": SYSTEM}],
-                messages=messages,
-                inferenceConfig={"maxTokens": max_tokens, "temperature": 0.3},
-            )
-            parts = out["output"]["message"]["content"]
+            parts = self._bedrock().converse(**request)["output"]["message"]["content"]
         except Exception:  # sense credencials, model no habilitat, límit…
             log.exception("El tutor no ha pogut respondre")
             raise Unavailable("El tutor no està disponible ara mateix.") from None
         return "".join(p.get("text", "") for p in parts).strip()
+
+    def stream(
+        self,
+        service: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        max_tokens: int = 900,
+        images: list[bytes] | None = None,
+    ) -> Iterator[str]:
+        request = self._request(service, concept, question, history, max_tokens, images)
+        try:
+            for event in self._bedrock().converse_stream(**request)["stream"]:
+                text = event.get("contentBlockDelta", {}).get("delta", {}).get("text")
+                if text:
+                    yield text
+        except Exception:  # sense credencials, model no habilitat, límit, tall a mitja resposta…
+            log.exception("El tutor no ha pogut respondre")
+            raise Unavailable("El tutor no està disponible ara mateix.") from None

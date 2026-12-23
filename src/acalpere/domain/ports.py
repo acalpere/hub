@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 from typing import Protocol
@@ -9,6 +10,7 @@ from typing import Protocol
 from .aws import CustomNeed, SavedAnswer
 from .calendar import Assignacio, Germa, HistoryEntry, LastModification, Modalitat
 from .cyrano import Line, Revision
+from .glossary import GlossaryTerm
 from .hub import Access, Agent, Site
 from .identity import Content, Passkey, PasskeyCredential, Profile, User
 from .inheritance import Fill, Finca, Missatge, Parametres, Pis
@@ -242,6 +244,22 @@ class Tutor(Protocol):
         images: list[bytes] | None = None,  # PNG que el model ha de «veure» amb la pregunta
     ) -> str: ...
 
+    def stream(
+        self,
+        service: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        max_tokens: int = 900,
+        images: list[bytes] | None = None,
+    ) -> Iterator[str]:
+        """La mateixa resposta, a trossos i a mesura que el model l'escriu."""
+        ...
+
+    def warm(self) -> None:
+        """Deixa el client a punt perquè la primera pregunta no hagi d'esperar."""
+        ...
+
 
 class Speaker(Protocol):
     def synthesize(self, text: str) -> bytes:
@@ -306,3 +324,13 @@ class HighlightRepository(Protocol):
     def add(self, user_id: int, highlight) -> object: ...
 
     def delete(self, user_id: int, highlight_id: int) -> bool: ...
+
+
+class GlossaryRepository(Protocol):
+    """Termes propis de cada usuari per secció, indexats per la clau del terme (`term_key`)."""
+
+    def for_user(self, user_id: int, section: str) -> dict[str, GlossaryTerm]: ...
+
+    def put(self, user_id: int, section: str, key: str, term: GlossaryTerm) -> GlossaryTerm: ...
+
+    def delete(self, user_id: int, section: str, key: str) -> None: ...

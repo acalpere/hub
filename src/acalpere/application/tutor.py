@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 
 from ..domain.aws import EXAM_DOMAINS
 from ..domain.errors import InvalidInput, Unavailable
@@ -40,6 +41,37 @@ class TutorService:
 
         `history`: parelles (rol, text), amb rol «user» o «assistant».
         """
+        args, extra = self._prepare(
+            service, concept, question, history, level
+        )
+        return self._tutor.answer(*args, **extra)
+
+    def ask_stream(
+        self,
+        service: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        level: str = "",
+    ) -> Iterator[str]:
+        """Com `ask`, però la resposta arriba a trossos mentre s'escriu."""
+        args, extra = self._prepare(
+            service, concept, question, history, level
+        )
+        return self._tutor.stream(*args, **extra)
+
+    def warm(self) -> None:
+        self._tutor.warm()
+
+    def _prepare(
+        self,
+        service: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        level: str = "",
+    ) -> tuple[tuple, dict]:
+        """Valida la pregunta i en munta els arguments per al tutor."""
         service, concept, question = service.strip() or "AWS", concept.strip(), question.strip()
         if not concept and not question:
             raise InvalidInput("Escriu o digues una pregunta")
@@ -51,7 +83,7 @@ class TutorService:
         if level:
             question += f"\n\n(Respon a nivell {LEVELS[level]}.)"
         turns = [(r, t.strip()) for r, t in history if r in ("user", "assistant") and t.strip()]
-        return self._tutor.answer(service, concept, question, turns[-MAX_TURNS:])
+        return (service, concept, question, turns[-MAX_TURNS:]), {}
 
     def explain(self, topic: str, level: str) -> str:
         """Explicació d'un servei o una arquitectura sencera, al nivell de profunditat triat."""

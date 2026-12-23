@@ -11,6 +11,7 @@ from ....bootstrap import Container
 from ....domain.identity import User
 from .. import shapes
 from ..deps import admin_user, container
+from ..streaming import stream_answer
 
 router = APIRouter(prefix="/gci", tags=["gci"], dependencies=[Depends(admin_user)])
 
@@ -45,6 +46,19 @@ def ask(body: AskIn, c: Container = Depends(container)):
             body.topic, body.concept, body.question, history, body.level
         )
     }
+
+
+@router.post("/tutor/stream")
+def ask_stream(body: AskIn, c: Container = Depends(container)):
+    history = [(turn.role, turn.text) for turn in body.history]
+    return stream_answer(
+        c.gci_tutor.ask_stream(body.topic, body.concept, body.question, history, body.level)
+    )
+
+
+@router.get("/tutor/stream", status_code=204)
+def warm(c: Container = Depends(container)):
+    c.gci_tutor.warm()
 
 
 @router.post("/explain")

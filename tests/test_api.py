@@ -1,4 +1,5 @@
 import base64
+import json
 import time
 
 import bcrypt
@@ -1117,3 +1118,110 @@ def test_transcribe_link_is_signed_for_catalan():
     assert url.startswith("wss://transcribestreaming.eu-west-1.amazonaws.com:8443/")
     assert "language-code=ca-ES" in url and "media-encoding=pcm" in url
     assert "X-Amz-Signature=" in url and "X-Amz-Expires=300" in url
+
+
+STREAM_PATHS = ("/api/v1/aws/tutor", "/api/v1/gci/tutor", "/api/v1/tfm/tutor")
+
+
+class StreamingTutor:
+    """Escriu «Hola món» a trossos; amb `breaks`, falla després d'aquest nombre de trossos."""
+
+    def __init__(self, breaks: int | None = None):
+        self.breaks = breaks
+        self.calls = []
+        self.warmed = 0
+
+    def stream(self, *args, **extra):
+        from acalpere.domain.errors import Unavailable
+
+        self.calls.append((args, extra))
+        for n, chunk in enumerate(("Hola", " ", "món")):
+            if n == self.breaks:
+                raise Unavailable("no")
+            yield chunk
+
+    def answer(self, *args, **extra):
+        self.calls.append((args, extra))
+        return "Hola món"
+
+    def warm(self):
+        self.warmed += 1
+
+
+def _use_everywhere(container, tutor):
+    for service in (container.tutor, container.gci_tutor, container.tfm_tutor):
+        service._tutor = tutor
+
+
+@pytest.mark.parametrize("path", STREAM_PATHS)
+def test_study_tutors_stream_the_same_question_in_pieces(admin, client, container, path):
+    tutor = StreamingTutor()
+    _use_everywhere(container, tutor)
+    body = {"question": "Què és?", "history": [{"role": "assistant", "text": "x"}], "level": "pro"}
+    r = client.post(f"{path}/stream", json=body)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/x-ndjson")
+    lines = [json.loads(line) for line in r.text.splitlines()]
+    assert lines == [{"t": "Hola"}, {"t": " "}, {"t": "món"}, {"done": True}]
+    assert client.post(path, json=body).json() == {"answer": "Hola món"}
+    assert tutor.calls[0] == tutor.calls[1]  # al model li arriba exactament el mateix
+    assert client.post(f"{path}/stream", json={"question": " "}).status_code == 400
+
+
+@pytest.mark.parametrize("path", STREAM_PATHS)
+def test_streamed_answer_says_when_the_model_fails(admin, client, container, path):
+    _use_everywhere(container, StreamingTutor(breaks=0))
+    r = client.post(f"{path}/stream", json={"question": "Q"})
+    assert r.status_code == 503 and r.json()["error"] == "no"
+    _use_everywhere(container, StreamingTutor(breaks=1))
+    lines = client.post(f"{path}/stream", json={"question": "Q"}).text.splitlines()
+    assert [json.loads(line) for line in lines] == [{"t": "Hola"}, {"error": "no"}]  # sense «done»
+
+
+def test_tfm_stream_carries_the_crop(admin, client, container):
+    tutor = StreamingTutor()
+    _use_everywhere(container, tutor)
+    png = b"\x89PNG\r\n\x1a\n" + b"retall"
+    body = {"question": "Q", "images": [base64.b64encode(png).decode()]}
+    assert client.post("/api/v1/tfm/tutor/stream", json=body).status_code == 200
+    assert tutor.calls[0][1]["images"][0] == png
+
+
+@pytest.mark.parametrize("path", STREAM_PATHS)
+def test_waking_the_tutor_does_not_ask_the_model(admin, client, container, path):
+    tutor = StreamingTutor()
+    _use_everywhere(container, tutor)
+    assert client.get(f"{path}/stream").status_code == 204
+    assert tutor.warmed == 1 and tutor.calls == []
+
+
+@pytest.mark.parametrize("path", STREAM_PATHS)
+def test_streamed_tutors_are_closed_to_non_admins(germa, client, path):
+    assert client.post(f"{path}/stream", json={"question": "Q"}).status_code == 403
+    assert client.get(f"{path}/stream").status_code == 403
+
+
+def test_bedrock_answers_whole_and_in_pieces_with_the_same_request():
+    from acalpere.adapters.tutor import BedrockTutor
+    from acalpere.domain.errors import Unavailable
+
+    class FakeBedrock:
+        requests: list[dict] = []
+
+        def converse(self, **request):
+            self.requests.append(request)
+            return {"output": {"message": {"content": [{"text": " Hola món "}]}}}
+
+        def converse_stream(self, **request):
+            self.requests.append(request)
+            yes = [{"contentBlockDelta": {"delta": {"text": t}}} for t in ("Hola", " món")]
+            return {"stream": iter([{"messageStart": {}}, *yes, {"messageStop": {}}])}
+
+    fake = FakeBedrock()
+    tutor = BedrockTutor("model", "eu-west-1", client=fake)
+    args = ("S3", "Classes", "Q", [], 900, [b"png"])
+    assert tutor.answer(*args) == "Hola món"
+    assert list(tutor.stream(*args)) == ["Hola", " món"]
+    assert fake.requests[0] == fake.requests[1]
+    broken = BedrockTutor("model", "eu-west-1", client=object())
+    with pytest.raises(Unavailable):
+        list(broken.stream(*args))

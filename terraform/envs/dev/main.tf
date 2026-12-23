@@ -59,6 +59,10 @@ module "site" {
   providers  = { aws.us_east_1 = aws.us_east_1 }
   env        = "dev"
   api_domain = module.api.api_domain
+
+  stream_domain        = module.api.stream_domain
+  stream_function_name = module.api.stream_function_name
+
   # Buit fins al canvi de DNS (vegeu terraform/README.md): llavors la web només és a CloudFront.
   domain_names = var.use_custom_domain ? ["dev.acalpere.cat"] : []
 }

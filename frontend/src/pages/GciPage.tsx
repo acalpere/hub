@@ -9,6 +9,7 @@ import type { GciTopic as GciTopicInfo } from "../gci/content";
 import { summaryFor } from "../gci/summaries";
 import { useAssistContext } from "../gci/assistContext";
 import { usePageHighlights } from "../highlights";
+import { useGlossary } from "../glossary/store";
 
 const norm = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const ICONS = {
@@ -17,6 +18,7 @@ const ICONS = {
   exams: "M5 4h14v16H5zM8 9h8M8 13h8M8 17h5M9 4V2h6v2",
   quiz: "M12 3a9 9 0 100 18 9 9 0 000-18zM9.6 9.6a2.4 2.4 0 114.2 1.6c-.8.8-1.8 1.2-1.8 2.4M12 17v.01",
   drawer: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
+  glossary: "M5 4h14v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9.2 13L12 6.5l2.8 6.5M10.2 10.8h3.6",
   test: "M5 3h14v18H5zM8 8l1.5 1.5L12 6M14 8h3M8 14l1.5 1.5L12 12M14 14h3",
   docs: "M4 4h11l5 5v11H4zM15 4v5h5M8 13h8M8 17h6",
 };
@@ -46,6 +48,7 @@ function useMarks() {
 }
 
 export function GciHome() {
+  const glossary = useGlossary("gci");
   return <section className="aws gci aws-home">
     <div className="gci-hero">
       <GciLogo />
@@ -62,6 +65,7 @@ export function GciHome() {
       <HomeTile to="/gci/subratllats" icon="test" title="Subratllats" text="El que has marcat i un test nou de tot plegat" />
       <HomeTile to="/gci/quiz" icon="quiz" title="Quiz" text="Preguntes noves per bloc, tema i nivell" />
       <HomeTile to="/gci/calaix" icon="drawer" title="Calaix de sastre" text="Les respostes del tutor que has desat" />
+      <HomeTile to="/gci/glossari" icon="glossary" title="Glossari" text="Lleis, sigles i conceptes, amb una explicació breu" count={glossary?.length} />
     </nav>
   </section>;
 }

@@ -38,6 +38,9 @@ function crumbsFor(pathname: string, cat: string | null): Crumb[] {
     case "calaix":
       out.push({ label: "Calaix de sastre" });
       break;
+    case "glossari":
+      out.push({ label: "Glossari" });
+      break;
     case "subratllats":
       out.push({ label: "Subratllats" });
       break;
