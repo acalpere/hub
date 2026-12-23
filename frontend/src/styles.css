@@ -251,7 +251,7 @@ mark { background: color-mix(in srgb, var(--btn) 70%, transparent); color: inher
 .cy-pdf svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Entrada i verificació: sense quadre, directament sobre el fons */
-.login .card, .verify .card { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 1.5rem 0.5rem; }
+.login .card, .verify .card, :root[data-theme="dark"] .login .card, :root[data-theme="dark"] .verify .card { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 1.5rem 0.5rem; }
 .card button.forgot, .card button.forgot:hover { color: var(--wine); }
 .login .card input, .verify .card input { border: 0; border-bottom: 1px solid var(--wine); border-radius: 0; padding: 0.15rem 0.1rem 0.4rem; background: transparent; }
 .login .card input:focus, .verify .card input:focus { outline: none; box-shadow: none; border-bottom-width: 2px; padding-bottom: calc(0.4rem - 1px); }
