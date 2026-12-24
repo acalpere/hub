@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 from dataclasses import fields
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import defer, sessionmaker
 
 from ...domain.aws import CustomNeed, ExamMiss, Highlight, SavedAnswer
 from ...domain.calendar import (
@@ -23,6 +23,8 @@ from ...domain.hub import Access, Agent, Site
 from ...domain.identity import Content, Passkey, Profile, User
 from ...domain.inheritance import Fill, Finca, Missatge, Parametres, Pis
 from ...domain.ports import Cipher
+from ...domain.study import StudyDocument
+from ...domain.tfm import DerivedPart, MemoryVersion
 from ...domain.verses import Verse, VerseSettings
 from . import models as m
 
@@ -1128,3 +1130,176 @@ class SqlTutorModelRepository:
     def set(self, key: str) -> None:
         with self._sf.begin() as s:
             s.merge(m.StudySettingsRow(id=1, tutor_model=key))
+
+
+class SqlMemoryRepository:
+    """Versions de la memòria del TFM (vegeu MemoryRepository)."""
+
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    @staticmethod
+    def _utc(when: datetime | None) -> datetime | None:
+        return when.replace(tzinfo=UTC) if when and when.tzinfo is None else when  # SQLite
+
+    def _version(self, row: m.TfmMemoryRow, data: dict | None = None) -> MemoryVersion:
+        return MemoryVersion(
+            row.id,
+            row.filename,
+            self._utc(row.saved_at),
+            self._utc(row.created_at),
+            self._utc(row.activated_at),
+            data or {},
+        )
+
+    def add(self, version: MemoryVersion) -> MemoryVersion:
+        with self._sf.begin() as s:
+            row = m.TfmMemoryRow(
+                filename=version.filename, saved_at=version.saved_at, data=version.data
+            )
+            s.add(row)
+            s.flush()
+            return self._version(row, version.data)
+
+    def get(self, version_id: int) -> MemoryVersion | None:
+        with self._sf() as s:
+            row = s.get(m.TfmMemoryRow, version_id)
+            return self._version(row, row.data) if row else None
+
+    def list(self) -> list[MemoryVersion]:
+        query = (
+            select(m.TfmMemoryRow)
+            .options(defer(m.TfmMemoryRow.data))
+            .order_by(m.TfmMemoryRow.id.desc())
+        )
+        with self._sf() as s:
+            return [self._version(row) for row in s.scalars(query)]
+
+    def latest(self) -> tuple[int, datetime] | None:
+        row = m.TfmMemoryRow
+        query = (
+            select(row.id, row.activated_at)
+            .where(row.activated_at.is_not(None))
+            .order_by(row.activated_at.desc(), row.id.desc())
+            .limit(1)
+        )
+        with self._sf() as s:
+            found = s.execute(query).first()
+            return (found[0], self._utc(found[1])) if found else None
+
+    def activate(self, version_id: int | None) -> None:
+        row = m.TfmMemoryRow
+        with self._sf.begin() as s:
+            s.execute(update(row).values(activated_at=None))
+            if version_id is not None:
+                now = datetime.now(UTC)
+                s.execute(update(row).where(row.id == version_id).values(activated_at=now))
+
+    def delete(self, version_id: int) -> None:
+        with self._sf.begin() as s:  # SQLite no aplica ON DELETE CASCADE
+            for row in (m.TfmMemoryFigureRow, m.TfmMemoryDerivedRow):
+                s.execute(delete(row).where(row.memory_id == version_id))
+            s.execute(delete(m.TfmMemoryRow).where(m.TfmMemoryRow.id == version_id))
+
+    def put_figure(self, version_id: int, file: str, png: bytes) -> None:
+        with self._sf.begin() as s:
+            s.merge(m.TfmMemoryFigureRow(memory_id=version_id, file=file, png=png))
+
+    def figure(self, version_id: int, file: str) -> bytes | None:
+        with self._sf() as s:
+            row = s.get(m.TfmMemoryFigureRow, (version_id, file))
+            return row.png if row else None
+
+    def figure_files(self, version_id: int) -> set[str]:
+        row = m.TfmMemoryFigureRow
+        with self._sf() as s:
+            return set(s.scalars(select(row.file).where(row.memory_id == version_id)))
+
+    def derived(self, version_id: int) -> list[DerivedPart]:
+        row = m.TfmMemoryDerivedRow
+        with self._sf() as s:
+            return [
+                DerivedPart(r.part, r.items, r.reviewed, r.changes)
+                for r in s.scalars(select(row).where(row.memory_id == version_id))
+            ]
+
+    def put_derived(self, version_id: int, part: DerivedPart) -> None:
+        with self._sf.begin() as s:
+            s.merge(
+                m.TfmMemoryDerivedRow(
+                    memory_id=version_id,
+                    part=part.part,
+                    items=part.items,
+                    changes=part.changes,
+                    reviewed=part.reviewed,
+                )
+            )
+
+
+class SqlStudyDocumentRepository:
+    """Documents de cada app d'estudi (vegeu StudyDocumentRepository)."""
+
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    @staticmethod
+    def _document(row: m.StudyDocumentRow, sections: list | None = None) -> StudyDocument:
+        return StudyDocument(
+            row.id, row.area, row.filename, row.enabled, row.chars, row.created_at, sections or []
+        )
+
+    def list(self, area: str) -> list[StudyDocument]:
+        row = m.StudyDocumentRow
+        query = select(row).options(defer(row.sections)).where(row.area == area).order_by(row.id)
+        with self._sf() as s:
+            return [self._document(r) for r in s.scalars(query)]
+
+    def add(self, document: StudyDocument) -> StudyDocument:
+        with self._sf.begin() as s:
+            row = m.StudyDocumentRow(
+                area=document.area,
+                filename=document.filename,
+                enabled=document.enabled,
+                chars=document.chars,
+                sections=document.sections,
+            )
+            s.add(row)
+            s.flush()
+            return self._document(row)
+
+    def set_enabled(self, document_id: int, enabled: bool) -> bool:
+        row = m.StudyDocumentRow
+        with self._sf.begin() as s:
+            done = s.execute(update(row).where(row.id == document_id).values(enabled=enabled))
+            return done.rowcount > 0
+
+    def delete(self, document_id: int) -> bool:
+        row = m.StudyDocumentRow
+        with self._sf.begin() as s:
+            return s.execute(delete(row).where(row.id == document_id)).rowcount > 0
+
+    def active_ids(self, area: str) -> list[int]:
+        row = m.StudyDocumentRow
+        query = select(row.id).where(row.area == area, row.enabled).order_by(row.id)
+        with self._sf() as s:
+            return list(s.scalars(query))
+
+    def load(self, ids: tuple[int, ...]) -> list[StudyDocument]:
+        if not ids:
+            return []
+        row = m.StudyDocumentRow
+        with self._sf() as s:
+            found = s.scalars(select(row).where(row.id.in_(ids)).order_by(row.id))
+            return [self._document(r, r.sections) for r in found]
+
+    def sources_off(self, area: str) -> set[str]:
+        row = m.StudySourceOffRow
+        with self._sf() as s:
+            return set(s.scalars(select(row.key).where(row.area == area)))
+
+    def set_source(self, area: str, key: str, enabled: bool) -> None:
+        row = m.StudySourceOffRow
+        with self._sf.begin() as s:
+            s.execute(delete(row).where(row.area == area, row.key == key))
+            if not enabled:
+                s.add(row(area=area, key=key))

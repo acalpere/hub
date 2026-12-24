@@ -49,7 +49,7 @@ class QuizIn(ExplainIn):
 @router.post("/tutor")
 def ask(body: AskIn, c: Container = Depends(container)):
     history = [(turn.role, turn.text) for turn in body.history]
-    crops = [_png(image) for image in body.images]
+    crops = [decode_png(image) for image in body.images]
     return {
         "answer": c.tfm_tutor.ask(
             body.topic,
@@ -73,7 +73,7 @@ def ask_stream(body: AskIn, c: Container = Depends(container)):
             body.question,
             history,
             body.level,
-            crops=[_png(image) for image in body.images],
+            crops=[decode_png(image) for image in body.images],
             crops_again=body.images_again,
         )
     )
@@ -84,7 +84,7 @@ def warm(c: Container = Depends(container)):
     c.tfm_tutor.warm()
 
 
-def _png(data: str) -> bytes:
+def decode_png(data: str) -> bytes:
     try:
         raw = base64.b64decode(data, validate=True)
     except (binascii.Error, ValueError):

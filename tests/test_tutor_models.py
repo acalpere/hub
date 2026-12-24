@@ -152,7 +152,7 @@ def test_the_model_is_chosen_in_settings_and_used_everywhere(admin, client, cont
     assert all(x["question_cost"] > 0 for x in r["models"])
     assert client.put("/api/v1/study/model", json={"model": "sonnet-5-6"}).status_code == 200
     assert client.get("/api/v1/study/models").json()["current"] == "sonnet-5-6"
-    used = {s._tutor._model().key for s in (container.tutor, container.tfm_tutor, container.gci_tutor)}
+    used = {s._tutor._tutor._model().key for s in (container.tutor, container.tfm_tutor, container.gci_tutor)}
     assert used == {"sonnet-5-6"}
     assert client.put("/api/v1/study/model", json={"model": "gpt"}).status_code == 400
 

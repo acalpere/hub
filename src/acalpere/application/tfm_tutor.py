@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from importlib.resources import files
 
 from ..domain.errors import InvalidInput, Unavailable
@@ -61,7 +61,9 @@ LIBRARY = (
 
 
 class TfmKnowledge:
-    def __init__(self, data: dict | None = None):
+    def __init__(self, data: dict | None = None, png: Callable[[str], bytes | None] | None = None):
+        """`png`: d'on surten les figures (pel nom del fitxer), si no són les del paquet."""
+        self._png = png
         if data is None:
             path = files("acalpere.tfm").joinpath("knowledge.json")
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -101,6 +103,8 @@ class TfmKnowledge:
         figure = self.figures.get(figure_id)
         if not figure:
             return None
+        if self._png:
+            return self._png(str(figure["file"]))
         try:
             return files("acalpere.tfm").joinpath("figures", str(figure["file"])).read_bytes()
         except (FileNotFoundError, OSError):
@@ -137,9 +141,10 @@ class TfmKnowledge:
 
 
 class TfmTutorService:
-    def __init__(self, tutor: Tutor, knowledge: TfmKnowledge | None = None):
+    def __init__(self, tutor: Tutor, knowledge: Callable[[], TfmKnowledge]):
+        """`knowledge` torna la memòria que val ara: pot canviar quan se'n puja una de nova."""
         self._tutor = tutor
-        self._knowledge = knowledge or TfmKnowledge()
+        self._current = knowledge
 
     def ask(
         self,
@@ -195,7 +200,8 @@ class TfmTutorService:
         if level and level not in LEVELS:
             raise InvalidInput("Nivell no vàlid")
         query = " ".join((topic, concept, question))
-        context = self._knowledge.context(query, FIRST_SECTIONS, FIRST_CHARS)
+        knowledge = self._current()
+        context = knowledge.context(query, FIRST_SECTIONS, FIRST_CHARS)
         instruction = (
             "La base de la resposta és la memòria del meu TFM. A continuació tens l'índex sencer i "
             "el text d'alguns apartats; la resta els pots obrir. No diguis que una cosa no consta "
@@ -219,10 +225,10 @@ class TfmTutorService:
             "No inventis resultats, mètriques, costos ni implementacions. Si la memòria presenta "
             "dades contradictòries, assenyala-ho. Distingeix FET/EN CURS/PENDENT i "
             "IMPLEMENTAT/PROPOSAT/EXPERIMENTAL quan sigui rellevant.\n\n"
-            "ÍNDEX DE LA MEMÒRIA:\n" + self._knowledge.library.index() + "\n\n"
+            "ÍNDEX DE LA MEMÒRIA:\n" + knowledge.library.index() + "\n\n"
             "APARTATS QUE JA TENS OBERTS:\n\n" + context
         )
-        figures = self._knowledge.figure_list()
+        figures = knowledge.figure_list()
         if figures:
             instruction += (
                 "\n\nFIGURES DE LA MEMÒRIA (quan en parlis, anomena-les exactament «Figura N.M»: "
@@ -232,7 +238,7 @@ class TfmTutorService:
             question += f"\n\nRespon a nivell {LEVELS[level]}."
         turns = [(r, t.strip()) for r, t in history if r in ("user", "assistant") and t.strip()]
         previous = next((t for r, t in reversed(turns) if r == "assistant"), "")
-        seen = self._knowledge.figures_for(question, previous)
+        seen = knowledge.figures_for(question, previous)
         crops = (crops or [])[:MAX_CROPS]
         if crops:
             seen = seen[: MAX_FIGURES - 1]
@@ -245,7 +251,7 @@ class TfmTutorService:
             for _ in crops
         ]
         for figure_id in seen:
-            png = self._knowledge.figure_png(figure_id)
+            png = knowledge.figure_png(figure_id)
             if png:
                 images.append(png)
                 notes.append(f"Figura {figure_id} sencera")
@@ -257,7 +263,7 @@ class TfmTutorService:
                 "que no rebies alguna imatge, no ho tinguis en compte.)"
             )
         args = ("TFM Arseligendi", instruction, question, turns[-MAX_TURNS:])
-        extra: dict = {"library": Library(LIBRARY, self._knowledge.library.read)}
+        extra: dict = {"library": Library(LIBRARY, knowledge.library.read)}
         if images:
             extra["images"] = images
         return args, extra
@@ -282,7 +288,7 @@ class TfmTutorService:
             "interpretació de resultats. Les respostes han de cenyir-se a la memòria. Respon NOMÉS "
             'amb un array JSON: [{"pregunta": "...", "resposta": "..."}]'
         )
-        context = self._knowledge.context(topic)
+        context = self._current().context(topic)
         raw = self._tutor.answer(
             "TFM Arseligendi",
             "Memòria del TFM (font principal; no inventis dades):\n\n" + context,

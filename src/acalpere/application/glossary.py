@@ -31,17 +31,25 @@ class GlossaryService:
         repo: GlossaryRepository,
         tutor: Tutor,
         sources: Mapping[str, Callable[[str], str]] | None = None,
+        seeds: Mapping[str, Callable[[], list[GlossaryTerm] | None]] | None = None,
     ):
-        """`sources`: d'on surt el material de cada secció per explicar un terme."""
+        """`sources`: d'on surt el material de cada secció per explicar un terme. `seeds`: termes
+        inicials d'una secció que ja no són els del codi (None: encara ho són)."""
         self._repo = repo
         self._tutor = tutor
         self._sources = sources or {}
+        self._own_seeds = seeds or {}
+
+    def _seeds(self, section: str) -> list[GlossaryTerm]:
+        own = self._own_seeds.get(section)
+        terms = own() if own else None
+        return seed_terms(section) if terms is None else terms
 
     def _all(self, user_id: int, section: str) -> dict[str, GlossaryTerm]:
         """Tots els termes per clau, també els inicials amagats."""
         if section not in SECTIONS:
             raise NotFound("Aquesta secció no té glossari")
-        terms = {term_key(t.term): t for t in seed_terms(section)}
+        terms = {term_key(t.term): t for t in self._seeds(section)}
         for key, own in self._repo.for_user(user_id, section).items():
             seed = terms.get(key)
             terms[key] = GlossaryTerm(
@@ -84,7 +92,7 @@ class GlossaryService:
 
     def remove(self, user_id: int, section: str, term: str) -> None:
         key, known = self._known(user_id, section, term)
-        if any(term_key(t.term) == key for t in seed_terms(section)):
+        if any(term_key(t.term) == key for t in self._seeds(section)):
             hidden = GlossaryTerm(known.term, known.meaning, hidden=True)
             self._repo.put(user_id, section, key, hidden)
         else:

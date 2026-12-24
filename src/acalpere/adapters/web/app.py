@@ -33,6 +33,7 @@ from .routes import (
     speech,
     study,
     tfm,
+    tfm_memory,
     versos,
 )
 
@@ -113,6 +114,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         auth.router,
         aws.router,
         tfm.router,
+        tfm_memory.router,
         gci.router,
         highlights.router,
         glossary.router,

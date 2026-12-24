@@ -7,7 +7,7 @@ import { TfmLogo } from "../components/TfmLogo";
 import { HighlightsButton } from "../highlights";
 import { CHAPTERS, childrenOf } from "../tfm/content";
 import { CLIP_EVENT, FIGURE_MIME, sendClip, type Clip } from "../components/clips";
-import { MentionedFigures, figuresOf, type TfmFigure } from "../tfm/Figures";
+import { MentionedFigures, figureSrc, figuresOf, type TfmFigure } from "../tfm/Figures";
 import { CropTool } from "../tfm/CropTool";
 
 /**
@@ -129,7 +129,7 @@ function ReviewFigures({ list, drag }: { list: TfmFigure[]; drag: boolean }) {
     const clip: Clip = { kind: "figure", id: figure.id, caption: figure.caption, file: figure.file };
     return (
       <figure key={figure.id} className="tfm-fig review-fig">
-        <img src={`/tfm/figures/${figure.file}`} alt={figure.caption} loading="lazy" draggable={drag}
+        <img src={figureSrc(figure.file)} alt={figure.caption} loading="lazy" draggable={drag}
           onDragStart={(e) => { e.dataTransfer.setData(FIGURE_MIME, JSON.stringify(clip)); e.dataTransfer.setData("text/plain", figure.caption); e.dataTransfer.effectAllowed = "copy"; }} />
         <figcaption>{figure.caption}</figcaption>
         <span className="review-fig-acts" data-no-hl="">

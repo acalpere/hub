@@ -13,11 +13,13 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
     false,
     func,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -558,3 +560,71 @@ class CyranoRevisionRow(Base):
     stamp: Mapped[str | None] = mapped_column(String(12))
     edited_by: Mapped[str | None] = mapped_column(String(80))
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TfmMemoryRow(Base):
+    """Versió de la memòria del TFM pujada des de la web. Val l'última que s'ha activat."""
+
+    __tablename__ = "tfm_memories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    filename: Mapped[str] = mapped_column(String(200), nullable=False)
+    saved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now, server_default=func.now()
+    )
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    data: Mapped[dict] = mapped_column(JsonType, nullable=False)
+
+
+class TfmMemoryFigureRow(Base):
+    __tablename__ = "tfm_memory_figures"
+
+    memory_id: Mapped[int] = mapped_column(
+        ForeignKey("tfm_memories.id", ondelete="CASCADE"), primary_key=True
+    )
+    file: Mapped[str] = mapped_column(String(60), primary_key=True)
+    png: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+
+
+class TfmMemoryDerivedRow(Base):
+    """Contingut d'estudi adaptat a una versió de la memòria («Decisions», conceptes, glossari…)."""
+
+    __tablename__ = "tfm_memory_derived"
+
+    memory_id: Mapped[int] = mapped_column(
+        ForeignKey("tfm_memories.id", ondelete="CASCADE"), primary_key=True
+    )
+    part: Mapped[str] = mapped_column(String(120), primary_key=True)
+    items: Mapped[list] = mapped_column(JsonType, nullable=False)
+    changes: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    reviewed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+
+
+class StudyDocumentRow(Base):
+    """Document que l'usuari ha afegit a una app d'estudi, tallat en apartats."""
+
+    __tablename__ = "study_documents"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    area: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    filename: Mapped[str] = mapped_column(String(200), nullable=False)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    chars: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now, server_default=func.now()
+    )
+    sections: Mapped[list] = mapped_column(JsonType, nullable=False)
+
+
+class StudySourceOffRow(Base):
+    """Font de sèrie d'una app d'estudi que l'usuari ha apagat."""
+
+    __tablename__ = "study_sources_off"
+
+    area: Mapped[str] = mapped_column(String(20), primary_key=True)
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)

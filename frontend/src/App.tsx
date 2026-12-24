@@ -13,6 +13,7 @@ import { TfmLayout } from "./components/TfmAskBar";
 import { TfmArchitecture, TfmArchitectures, TfmChapter, TfmChapters, TfmConcept, TfmConcepts, TfmHome } from "./pages/TfmPage";
 import { TfmDrawer } from "./pages/TfmDrawerPage";
 import { TfmDecisions } from "./pages/TfmDecisionsPage";
+import { TfmMemoryPage } from "./pages/TfmMemoryPage";
 import { TfmReview } from "./pages/TfmReview";
 import { TfmStudy } from "./pages/TfmStudyPage";
 import { GciLayout } from "./components/GciAskBar";
@@ -86,6 +87,7 @@ export function App() {
             <Route path="glossari" element={<GlossaryPage key="tfm" section="tfm" />} />
             <Route path="decisions" element={<TfmDecisions />} />
             <Route path="repas" element={<TfmReview />} />
+            <Route path="memoria" element={<TfmMemoryPage />} />
           </Route>
           <Route path="gci" element={<GciLayout />}>
             <Route index element={<GciHome />} />

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { api } from "../api";
 import { RichText } from "../components/RichText";
-import { DECISIONS } from "../tfm/decisions";
 import { MentionedFigures, SectionFigures } from "../tfm/Figures";
 import { TfmLogo } from "../components/TfmLogo";
 import { useGlossary } from "../glossary/store";
@@ -11,6 +10,7 @@ import {
   ARCHITECTURES,
   CHAPTERS,
   CONCEPTS,
+  DECISIONS,
   META,
   architectureBySlug,
   childrenOf,
@@ -30,6 +30,7 @@ const ICONS = {
   drawer: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
   glossary: "M5 4h14v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9.2 13L12 6.5l2.8 6.5M10.2 10.8h3.6",
   decisions: "M12 21v-7M12 14L5 8M12 14l7-6M5 12V8h4M15 8h4v4",
+  memory: "M12 16V5M7.5 9.5L12 5l4.5 4.5M4 15v5h16v-5",
   review: "M3 5h8v14H3zM13 5h8v14h-8zM15 9h4M15 12h4M5 9h4M5 12h4M5 15h3",
 };
 
@@ -78,7 +79,7 @@ export function TfmHome() {
         <TfmLogo />
         <h1>Arseligendi</h1>
         <p>Estudia la memòria, entén cada decisió i assaja la defensa.</p>
-        <small>Memòria desada el {when(META.source_updated_at)} · publicada a la web el {when(META.imported_at)}</small>
+        <small>Memòria desada el {when(META.source_updated_at)} · publicada a la web el {when(META.imported_at)} · <Link to="/tfm/memoria">Puja una versió nova</Link></small>
       </div>
       <nav className="aws-tiles" aria-label="Seccions del TFM">
         <HomeTile to="/tfm/capitols" icon="chapters" title="Capítols" text="La memòria completa, apartat per apartat" count={CHAPTERS.length} />
@@ -89,6 +90,7 @@ export function TfmHome() {
         <HomeTile to="/tfm/glossari" icon="glossary" title="Glossari" text="Els termes del treball, amb una explicació breu" count={glossary?.length} />
         <HomeTile to="/tfm/decisions" icon="decisions" title="Decisions" text="El perquè de tot, en 3 o 4 línies" count={DECISIONS.reduce((sum, group) => sum + group.items.length, 0)} />
         <HomeTile to="/tfm/repas" icon="review" title="Repàs general" text="Tota la memòria i l'assistent al costat: selecciona i pregunta" />
+        <HomeTile to="/tfm/memoria" icon="memory" title="Memòria" text="Puja el document nou i tot s'hi adapta" />
       </nav>
     </section>
   );

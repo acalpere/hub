@@ -1,3 +1,4 @@
+import { figureSrc } from "../tfm/Figures";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, streamTutor, warmTutor } from "../api";
 import { RichText } from "./RichText";
@@ -309,7 +310,7 @@ export function MicButton({ listening, onClick }: { listening: boolean; onClick:
 
 // La pregunta tal com es veu: si portava imatges, la miniatura (i el que hi has escrit) en lloc del text automàtic.
 function Asked({ turn }: { turn: Turn }) {
-  const pictures = turn.look ? [...(turn.images ?? []).map((i) => `data:image/png;base64,${i}`), ...turn.look.figures.map((f) => `/tfm/figures/${f}`)] : [];
+  const pictures = turn.look ? [...(turn.images ?? []).map((i) => `data:image/png;base64,${i}`), ...turn.look.figures.map((f) => figureSrc(f))] : [];
   if (!turn.look || !pictures.length) return <p>{turn.shown ?? turn.text}</p>;
   return <>
     <div className="asked-pics">{pictures.map((src, i) => <img key={i} src={src} alt="Imatge adjunta a la pregunta" />)}</div>

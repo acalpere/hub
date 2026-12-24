@@ -29,10 +29,12 @@ from .adapters.persistence.repos import (
     SqlHighlightRepository,
     SqlInheritanceRepository,
     SqlMarkRepository,
+    SqlMemoryRepository,
     SqlNeedRepository,
     SqlPasskeyRepository,
     SqlSavedRepository,
     SqlSiteRepository,
+    SqlStudyDocumentRepository,
     SqlTfmMarkRepository,
     SqlTfmSavedRepository,
     SqlTutorModelRepository,
@@ -55,14 +57,17 @@ from .application.inheritance import InheritanceService
 from .application.menu import MenuService
 from .application.mfa import MfaService
 from .application.speech import SpeechService
+from .application.study_library import DocumentedTutor, StudyLibrary
+from .application.tfm_memory import TfmMemoryService
 from .application.tfm_notes import TfmNotesService
-from .application.tfm_tutor import TfmKnowledge, TfmTutorService
+from .application.tfm_tutor import TfmTutorService
 from .application.tutor import TutorService
 from .application.tutor_models import TutorModelService
 from .application.verses import VerseService
 from .config import Settings
 from .domain.ports import Cipher
-from .domain.tutor_models import TutorModel
+from .domain.study import StudySource
+from .domain.tutor_models import BY_KEY, REVIEW_MODEL, TutorModel
 from .security import BcryptHasher, Totp
 
 
@@ -82,6 +87,8 @@ class Container:
     aws_notes: AwsNotesService
     tfm_tutor: TfmTutorService
     tfm_notes: TfmNotesService
+    tfm_memory: TfmMemoryService
+    study_library: StudyLibrary
     gci_tutor: GciTutorService
     gci_notes: GciNotesService
     highlights: HighlightService
@@ -133,6 +140,35 @@ def make_tutor(settings: Settings, model: Callable[[], TutorModel]):
     return BedrockTutor(model, settings.tutor_region)
 
 
+def study_sources(
+    documents: SqlStudyDocumentRepository, memory: TfmMemoryService, gci: GciKnowledge
+) -> dict[str, Callable[[], list[StudySource]]]:
+    """Les fonts que cada app d'estudi ja porta, tal com es veuen a Gestió › General."""
+
+    def tfm() -> list[StudySource]:
+        name = str(memory.knowledge().data.get("source", ""))
+        return [StudySource("memoria", name, "La memòria del TFM", fixed=True, url="/tfm/memoria")]
+
+    def aws() -> list[StudySource]:
+        detail = "Serveis, arquitectures i necessitats que ja hi ha a l'app"
+        return [StudySource("apunts", "Apunts d'AWS", detail, fixed=True, url="/aws")]
+
+    def gsi() -> list[StudySource]:
+        off = documents.sources_off("gci")
+        guide = StudySource(
+            "programa", "Programa i resums dels temes", "Els que ja hi ha a l'app", fixed=True
+        )
+        return [
+            guide,
+            *(
+                StudySource(s["id"], s["title"], s["kind"], s["id"] not in off, url=s["url"])
+                for s in gci.data.get("sources", [])
+            ),
+        ]
+
+    return {"tfm": tfm, "aws": aws, "gci": gsi}
+
+
 def build_container(settings: Settings) -> Container:
     settings = resolved_settings(settings)
     url = database_url(settings)
@@ -152,6 +188,16 @@ def build_container(settings: Settings) -> Container:
     )
     tutor_models = TutorModelService(SqlTutorModelRepository(sf))
     tutor = make_tutor(settings, tutor_models.current)
+    # Repassar el contingut amb una memòria nova és feina mecànica: la fa el model més barat.
+    reviewer = make_tutor(settings, lambda: BY_KEY[REVIEW_MODEL])
+    tfm_memory = TfmMemoryService(SqlMemoryRepository(sf), reviewer)
+    documents = SqlStudyDocumentRepository(sf)
+    gci_knowledge = GciKnowledge(off=lambda: documents.sources_off("gci"))
+    library = StudyLibrary(documents, study_sources(documents, tfm_memory, gci_knowledge))
+    # Cada app té el seu tutor: el mateix model, amb els documents d'aquella app.
+    aws_tutor, tfm_tutor, gci_tutor = (
+        DocumentedTutor(tutor, library, area) for area in ("aws", "tfm", "gci")
+    )
     return Container(
         settings=settings,
         auth=AuthService(users, BcryptHasher()),
@@ -162,19 +208,21 @@ def build_container(settings: Settings) -> Container:
         cyrano=CyranoService(SqlCyranoRepository(sf), PdfPlayRenderer(), media),
         hub=HubService(sites, SqlAgentRepository(sf), access, users, contents),
         verses=VerseService(SqlVerseRepository(sf)),
-        tutor=TutorService(tutor),
         tutor_models=tutor_models,
+        tutor=TutorService(aws_tutor),
         aws_notes=AwsNotesService(
             SqlNeedRepository(sf),
             SqlMarkRepository(sf),
-            tutor,
+            aws_tutor,
             SqlSavedRepository(sf),
             SqlAwsHighlightRepository(sf),
             SqlAwsExamMissRepository(sf),
         ),
-        tfm_tutor=TfmTutorService(tutor),
+        tfm_tutor=TfmTutorService(tfm_tutor, tfm_memory.knowledge),
+        tfm_memory=tfm_memory,
+        study_library=library,
         tfm_notes=TfmNotesService(SqlTfmMarkRepository(sf), SqlTfmSavedRepository(sf)),
-        gci_tutor=GciTutorService(tutor),
+        gci_tutor=GciTutorService(gci_tutor, gci_knowledge),
         gci_notes=GciNotesService(
             SqlGciMarkRepository(sf), SqlGciSavedRepository(sf), SqlGciHighlightRepository(sf)
         ),
@@ -183,9 +231,13 @@ def build_container(settings: Settings) -> Container:
             SqlGlossaryRepository(sf),
             tutor,
             {
-                "tfm": lambda query: TfmKnowledge().context(query, limit=3, max_chars=5000),
-                "gci": lambda query: GciKnowledge().context(query, limit=3, max_chars=5000),
+                "tfm": lambda query: tfm_memory.knowledge().context(query, limit=3, max_chars=5000)
+                + library.context("tfm", query),
+                "gci": lambda query: gci_knowledge.context(query, limit=3, max_chars=5000)
+                + library.context("gci", query),
+                "aws": lambda query: library.context("aws", query),
             },
+            seeds={"tfm": tfm_memory.glossary},
         ),
         speech=SpeechService(
             PollySpeaker(settings.aws_region), TranscribeStreaming(settings.aws_region)

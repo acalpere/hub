@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StudyDocuments } from "../components/StudyDocuments";
 import { TutorModelPicker } from "../components/TutorModelPicker";
 import { getTheme, setTheme, type Theme } from "../theme";
 
@@ -29,6 +30,7 @@ export function GeneralPage() {
       </div>
       <p className="muted small">Les aplicacions incrustades (calendari, herència, poemes…) conserven el seu aspecte clar.</p>
       <TutorModelPicker />
+      <StudyDocuments />
     </section>
   );
 }

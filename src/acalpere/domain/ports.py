@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -15,6 +15,8 @@ from .glossary import GlossaryTerm
 from .hub import Access, Agent, Site
 from .identity import Content, Passkey, PasskeyCredential, Profile, User
 from .inheritance import Fill, Finca, Missatge, Parametres, Pis
+from .study import StudyDocument
+from .tfm import DerivedPart, MemoryVersion
 from .verses import Verse, VerseSettings
 
 
@@ -353,3 +355,60 @@ class GlossaryRepository(Protocol):
     def put(self, user_id: int, section: str, key: str, term: GlossaryTerm) -> GlossaryTerm: ...
 
     def delete(self, user_id: int, section: str, key: str) -> None: ...
+
+
+class Reviewer(Protocol):
+    """Repassa contingut d'estudi amb un document sencer al davant."""
+
+    def review(self, document: str, prompt: str, max_tokens: int = 4000) -> str: ...
+
+
+class MemoryRepository(Protocol):
+    """Versions de la memòria del TFM, amb les figures i el contingut que se n'ha derivat."""
+
+    def add(self, version: MemoryVersion) -> MemoryVersion: ...
+
+    def get(self, version_id: int) -> MemoryVersion | None: ...
+
+    def list(self) -> list[MemoryVersion]:
+        """Totes, sense `data`, de la més nova a la més antiga."""
+
+    def latest(self) -> tuple[int, datetime] | None:
+        """Id i moment d'activació de la versió activa, si n'hi ha (consulta lleugera)."""
+
+    def activate(self, version_id: int | None) -> None:
+        """Activa una versió; amb None, les desactiva totes."""
+
+    def delete(self, version_id: int) -> None: ...
+
+    def put_figure(self, version_id: int, file: str, png: bytes) -> None: ...
+
+    def figure(self, version_id: int, file: str) -> bytes | None: ...
+
+    def figure_files(self, version_id: int) -> set[str]: ...
+
+    def derived(self, version_id: int) -> list[DerivedPart]: ...
+
+    def put_derived(self, version_id: int, part: DerivedPart) -> None: ...
+
+
+class StudyDocumentRepository(Protocol):
+    """Documents afegits a cada app d'estudi i fonts de sèrie que s'hi han apagat."""
+
+    def list(self, area: str) -> list[StudyDocument]:
+        """Tots, sense `sections`, per ordre d'arribada."""
+
+    def add(self, document: StudyDocument) -> StudyDocument: ...
+
+    def set_enabled(self, document_id: int, enabled: bool) -> bool: ...
+
+    def delete(self, document_id: int) -> bool: ...
+
+    def active_ids(self, area: str) -> list[int]: ...
+
+    def load(self, ids: tuple[int, ...]) -> list[StudyDocument]:
+        """Els documents sencers, en aquest ordre."""
+
+    def sources_off(self, area: str) -> set[str]: ...
+
+    def set_source(self, area: str, key: str, enabled: bool) -> None: ...
