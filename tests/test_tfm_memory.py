@@ -170,10 +170,12 @@ def test_you_can_go_back(model, client):
     assert len(kept) == KEEP and kept[0]["id"] == last
 
 
-def test_a_memory_published_later_with_the_app_wins(model, client, container):
-    upload(client)
+def test_a_memory_published_later_with_the_app_does_not_replace_the_uploaded_one(
+    model, client, container
+):
+    uploaded = upload(client)
     container.tfm_memory._baked.data["imported_at"] = "2999-01-01T00:00:00+00:00"
-    assert client.get(URL).json() is None
+    assert client.get(URL).json()["id"] == uploaded
 
 
 def test_only_admins(germa, client):

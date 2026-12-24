@@ -1,6 +1,6 @@
 """Memòria del TFM pujada des de la web: versions i contingut d'estudi que s'hi adapta.
 
-La memòria que porta el codi (acalpere/tfm/knowledge.json) val mentre no se'n puja cap de més nova.
+La memòria que porta el codi (acalpere/tfm/knowledge.json) només val mentre no se'n puja cap.
 El navegador llegeix l'.odt i n'envia els apartats i les figures; després demana, tros a tros, que
 es repassin «Decisions», conceptes, arquitectures i glossari amb la memòria nova al davant.
 """
@@ -125,15 +125,11 @@ class TfmMemoryService:
     # --- la memòria que val ara -----------------------------------------------------------
 
     def current_id(self) -> int | None:
-        """La versió pujada que val, o None si val la del codi (cap de pujada, o la del codi
-        s'ha importat després)."""
+        """La versió pujada que val, o None si val la del codi. Mentre n'hi ha una de pujada mana
+        ella, encara que després es publiqui l'app amb una altra; per tornar a la del codi hi ha
+        `use_original`."""
         latest = self._repo.latest()
-        if latest is None:
-            return None
-        imported = self._baked.data.get("imported_at")
-        if imported and datetime.fromisoformat(str(imported)) > latest[1]:
-            return None
-        return latest[0]
+        return latest[0] if latest else None
 
     def knowledge(self) -> TfmKnowledge:
         version_id = self.current_id()
