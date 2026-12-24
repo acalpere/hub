@@ -1,6 +1,7 @@
 import { figureSrc } from "../tfm/Figures";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { api, streamTutor, warmTutor } from "../api";
+import { api, streamTutor, warmTutor, type StudyMode } from "../api";
+import type { SpeechLanguage } from "./speech";
 import { RichText } from "./RichText";
 import { cropsFor, type Look } from "./clips";
 import { CenterSpinner } from "./LoadingSpinner";
@@ -13,7 +14,7 @@ export interface Turn { role: "user" | "assistant"; text: string; shown?: string
 const Recognition: any = typeof window === "undefined" ? null : (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 
 interface TutorOptions {
-  mode?: "aws" | "tfm" | "gci";
+  mode?: StudyMode;
   service?: string; // sense «concept», la conversa és lliure (qualsevol pregunta sobre AWS)
   concept?: string;
   level?: string;
@@ -56,13 +57,13 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     const control = new AbortController();
     abort.current = control;
     try {
-      let answer = await streamTutor(mode, mode === "tfm" ? tfm : mode === "gci" ? gci : aws, (soFar) => {
+      let answer = await streamTutor(mode, mode === "tfm" ? tfm : mode === "aws" ? aws : gci, (soFar) => {
         if (round.current === mine) setPartial(soFar);
       }, control.signal);
       if (round.current !== mine) return;
       if (answer === null) {
         // No ha pogut arribar a trossos: es demana sencera.
-        ({ answer } = mode === "tfm" ? await api.tfmTutor(tfm) : mode === "gci" ? await api.gciTutor(gci) : await api.awsTutor(aws));
+        ({ answer } = mode === "tfm" ? await api.tfmTutor(tfm) : mode === "gci" ? await api.gciTutor(gci) : mode === "phrasal" ? await api.phrasalTutor(gci) : await api.awsTutor(aws));
       }
       if (round.current !== mine) return;
       const text = answer;
@@ -121,7 +122,7 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
   return { turns, busy, partial, error, setError, ask, clear };
 }
 
-// Dictat en català: el que es diu s'afegeix al text. No s'atura en fer una pausa: continua escoltant fins que es
+// Dictat en català (o en la llengua que es digui, per practicar-ne una altra): el que es diu s'afegeix al text. No s'atura en fer una pausa: continua escoltant fins que es
 // toca el micròfon un altre cop (el navegador l'atura sol cada cert temps i aquí es torna a engegar).
 // `supported` és fals als navegadors que no ho admeten.
 // Si el micròfon no es pot compartir amb el reconeixement de veu (passa en alguns Android), l'equalitzador deixa de
@@ -134,7 +135,7 @@ let meterBlocked = true;
 const METER_OFF = "voice-meter-off";
 const HEARING = "voice-hearing"; // detail: true quan sent veu, false quan calla
 
-export function useDictation(onText: (said: string) => void, onError: (msg: string) => void, onInterim?: (heard: string) => void) {
+export function useDictation(onText: (said: string) => void, onError: (msg: string) => void, onInterim?: (heard: string) => void, language: SpeechLanguage = "ca-ES") {
   const [listening, setListening] = useState(false);
   const recognizer = useRef<any>(null);
   const wanted = useRef(false);
@@ -157,7 +158,7 @@ export function useDictation(onText: (said: string) => void, onError: (msg: stri
   function begin() {
     const r = new Recognition();
     recognizer.current = r;
-    r.lang = "ca-ES";
+    r.lang = language;
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;

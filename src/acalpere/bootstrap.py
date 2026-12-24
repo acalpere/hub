@@ -32,6 +32,8 @@ from .adapters.persistence.repos import (
     SqlMemoryRepository,
     SqlNeedRepository,
     SqlPasskeyRepository,
+    SqlPhrasalRepository,
+    SqlPhrasalSavedRepository,
     SqlSavedRepository,
     SqlSiteRepository,
     SqlStudyDocumentRepository,
@@ -56,6 +58,7 @@ from .application.hub import HubService
 from .application.inheritance import InheritanceService
 from .application.menu import MenuService
 from .application.mfa import MfaService
+from .application.phrasal import PhrasalService, base_verbs
 from .application.speech import SpeechService
 from .application.study_library import DocumentedTutor, StudyLibrary
 from .application.tfm_memory import TfmMemoryService
@@ -91,6 +94,7 @@ class Container:
     study_library: StudyLibrary
     gci_tutor: GciTutorService
     gci_notes: GciNotesService
+    phrasal: PhrasalService
     highlights: HighlightService
     glossary: GlossaryService
     speech: SpeechService
@@ -166,7 +170,11 @@ def study_sources(
             ),
         ]
 
-    return {"tfm": tfm, "aws": aws, "gci": gsi}
+    def phrasal() -> list[StudySource]:
+        detail = f"{len(base_verbs())} verbs amb exemples, i els que hi afegeixes"
+        return [StudySource("verbs", "Llista de verbs", detail, fixed=True, url="/phrasal/llista")]
+
+    return {"tfm": tfm, "aws": aws, "gci": gsi, "phrasal": phrasal}
 
 
 def build_container(settings: Settings) -> Container:
@@ -196,8 +204,8 @@ def build_container(settings: Settings) -> Container:
     gci_knowledge = GciKnowledge(off=lambda: documents.sources_off("gci"))
     library = StudyLibrary(documents, study_sources(documents, tfm_memory, gci_knowledge))
     # Cada app té el seu tutor: el mateix model, amb els documents d'aquella app.
-    aws_tutor, tfm_tutor, gci_tutor = (
-        DocumentedTutor(tutor, library, area) for area in ("aws", "tfm", "gci")
+    aws_tutor, tfm_tutor, gci_tutor, phrasal_tutor = (
+        DocumentedTutor(tutor, library, area) for area in ("aws", "tfm", "gci", "phrasal")
     )
     return Container(
         settings=settings,
@@ -227,6 +235,9 @@ def build_container(settings: Settings) -> Container:
         gci_notes=GciNotesService(
             SqlGciMarkRepository(sf), SqlGciSavedRepository(sf), SqlGciHighlightRepository(sf)
         ),
+        phrasal=PhrasalService(
+            SqlPhrasalRepository(sf), SqlPhrasalSavedRepository(sf), phrasal_tutor
+        ),
         highlights=HighlightService(SqlHighlightRepository(sf)),
         glossary=GlossaryService(
             SqlGlossaryRepository(sf),
@@ -237,6 +248,7 @@ def build_container(settings: Settings) -> Container:
                 "gci": lambda query: gci_knowledge.context(query, limit=3, max_chars=5000)
                 + library.context("gci", query),
                 "aws": lambda query: library.context("aws", query),
+                "phrasal": lambda query: library.context("phrasal", query),
             },
             seeds={"tfm": tfm_memory.glossary},
         ),

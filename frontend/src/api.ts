@@ -22,6 +22,12 @@ export interface GciHighlight { id: number; topic: string; part: number; text: s
 export interface GciTestQuestion { question: string; options: string[]; correct: number; explanations: string[]; topic: string }
 export interface AwsExamQuestion extends GciTestQuestion { domain: string }
 export interface AwsExamMiss extends AwsExamQuestion { id: number; created_at: string | null }
+export interface PhrasalExample { en: string; ca: string } // «I [gave up] coffee»: el verb va entre claudàtors
+export interface PhrasalCard { box: number; due: string; seen: number; started: string | null }
+export interface PhrasalVerb {
+  key: string; verb: string; forms: string[]; group: string; type: "S" | "N" | "I"; meaning: string;
+  examples: PhrasalExample[]; own: boolean; card: PhrasalCard | null;
+}
 export interface GlossaryTerm { term: string; meaning: string; aliases: string[] }
 export interface SavedAnswer { id: number; question: string; answer: string; created_at: string | null }
 export interface Content { id: number; name: string; url: string; roles: string[] }
@@ -50,6 +56,7 @@ export interface TutorModel {
   key: string; name: string; summary: string; price_in: number; price_out: number; // dòlars per milió de tokens
   question_cost: number; // dòlars, aproximats, d'una pregunta normal
   in_eu: boolean;
+  open: boolean; // si AWS el deixa fer servir en aquest compte
 }
 export interface StudyDocument { id: number; filename: string; enabled: boolean; chars: number; created_at: string }
 export interface StudySource { key: string; title: string; detail: string; enabled: boolean; fixed: boolean; url: string }
@@ -83,7 +90,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
-export type StudyMode = "aws" | "tfm" | "gci";
+export type StudyMode = "aws" | "tfm" | "gci" | "phrasal";
 
 /**
  * Resposta del tutor a mesura que s'escriu: `onText` rep tot el text que hi ha fins ara. Torna la resposta sencera, o
@@ -201,7 +208,7 @@ export const api = {
   putTfmFigure: (id: number, file: string, png: string) => request<void>("PUT", `/tfm/memory/${id}/figures/${file}`, { png }),
   activateTfmMemory: (id: number) => request<void>("POST", `/tfm/memory/${id}/activate`),
   useOriginalTfmMemory: () => request<void>("DELETE", "/tfm/memory/active"),
-  reviewTfmPart: (id: number, body: { part: string; items: unknown[]; known: string[]; changed: string[]; extend: boolean }) =>
+  reviewTfmPart: (id: number, body: { part: string; items: unknown[]; known: string[]; extend: boolean }) =>
     request<{ items: unknown[]; changes: Required<MemoryPart["changes"]> }>("POST", `/tfm/memory/${id}/review`, body),
   saveTfmPart: (id: number, body: { part: string; items: unknown[]; changes: MemoryPart["changes"] }) =>
     request<void>("PUT", `/tfm/memory/${id}/parts`, body),
@@ -219,6 +226,17 @@ export const api = {
   gciSaved: () => request<SavedAnswer[]>("GET", "/gci/saved"),
   saveGciAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/gci/saved", { question, answer }),
   deleteGciSaved: (id: number) => request<void>("DELETE", `/gci/saved/${id}`),
+  phrasalTutor: (q: { topic?: string; concept?: string; question: string; history: { role: "user" | "assistant"; text: string }[]; level?: string }) =>
+    request<{ answer: string }>("POST", "/phrasal/tutor", q),
+  phrasalVerbs: () => request<PhrasalVerb[]>("GET", "/phrasal/verbs"),
+  addPhrasalVerb: (verb: string) => request<PhrasalVerb>("POST", "/phrasal/verbs", { verb }),
+  removePhrasalVerb: (key: string) => request<void>("DELETE", `/phrasal/verbs/${key}`),
+  placePhrasalVerb: (key: string, answer: "no" | "sona" | "si", today: string) => request<PhrasalCard>("PUT", "/phrasal/cards", { key, answer, today }),
+  reviewPhrasalVerb: (key: string, right: boolean, today: string) => request<PhrasalCard>("POST", "/phrasal/reviews", { key, right, today }),
+  freshPhrasalExamples: (keys: string[]) => request<{ examples: Record<string, PhrasalExample> }>("POST", "/phrasal/quiz", { keys }),
+  phrasalSaved: () => request<SavedAnswer[]>("GET", "/phrasal/saved"),
+  savePhrasalAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/phrasal/saved", { question, answer }),
+  deletePhrasalSaved: (id: number) => request<void>("DELETE", `/phrasal/saved/${id}`),
   glossary: (section: string) => request<GlossaryTerm[]>("GET", `/glossary/${section}`),
   addGlossaryTerm: (section: string, term: { term: string; meaning?: string; context?: string }) => request<GlossaryTerm>("POST", `/glossary/${section}`, term),
   updateGlossaryTerm: (section: string, term: string, meaning: string) => request<GlossaryTerm>("PUT", `/glossary/${section}`, { term, meaning }),
@@ -248,7 +266,7 @@ export const api = {
   mfaKey: (code: string) => request<{ secret: string; uri: string }>("POST", "/auth/mfa/key", { code }),
   randomVerse: (exclude?: number) =>
     request<Verse | null>("GET", `/verses/random${exclude ? `?exclude=${exclude}` : ""}`),
-  tutorModels: () => request<{ current: string; models: TutorModel[] }>("GET", "/study/models"),
+  tutorModels: () => request<{ current: string; answering: string; models: TutorModel[] }>("GET", "/study/models"),
   setTutorModel: (model: string) => request<{ current: string }>("PUT", "/study/model", { model }),
   verseSettings: () => request<VerseSettings>("GET", "/verses/settings"),
   setVerseSettings: (s: VerseSettings) => request<VerseSettings>("PUT", "/verses/settings", s),

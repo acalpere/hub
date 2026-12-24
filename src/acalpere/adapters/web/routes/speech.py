@@ -13,6 +13,7 @@ router = APIRouter(prefix="/speech", tags=["speech"], dependencies=[Depends(admi
 
 class SpeakIn(BaseModel):
     text: str = Field(max_length=2000)
+    language: str = Field(default="ca-ES", max_length=10)
 
 
 class DictationIn(BaseModel):
@@ -27,6 +28,6 @@ def dictation(body: DictationIn, c: Container = Depends(container)):
 
 @router.post("")
 def speak(body: SpeakIn, c: Container = Depends(container)):
-    audio = c.speech.read(body.text)
+    audio = c.speech.read(body.text, body.language)
     headers = {"Cache-Control": "private, max-age=3600"}
     return Response(audio, media_type="audio/mpeg", headers=headers)

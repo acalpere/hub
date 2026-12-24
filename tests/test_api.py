@@ -1021,8 +1021,8 @@ def test_speech_reads_text_with_the_catalan_voice(admin, client, container):
         def __init__(self):
             self.calls: list[str] = []
 
-        def synthesize(self, text: str) -> bytes:
-            self.calls.append(text)
+        def synthesize(self, text: str, language: str) -> bytes:
+            self.calls.append((language, text))
             return b"ID3fake"
 
     speaker = FakeSpeaker()
@@ -1031,7 +1031,10 @@ def test_speech_reads_text_with_the_catalan_voice(admin, client, container):
     assert response.status_code == 200
     assert response.headers["content-type"] == "audio/mpeg"
     assert response.content == b"ID3fake"
-    assert speaker.calls == ["Hola, Pere."]
+    client.post("/api/v1/speech", json={"text": "Give up!", "language": "en-GB"})
+    assert speaker.calls == [("ca-ES", "Hola, Pere."), ("en-GB", "Give up!")]
+    bad = client.post("/api/v1/speech", json={"text": "Salut", "language": "fr-FR"})
+    assert bad.status_code == 400
     assert client.post("/api/v1/speech", json={"text": " "}).status_code == 400
     assert client.post("/api/v1/speech", json={"text": "a" * 1600}).status_code == 400
 

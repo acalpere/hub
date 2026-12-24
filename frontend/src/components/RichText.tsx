@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 type Block = { kind: "title" | "p" | "li" | "code"; text: string } | { kind: "note"; tone: "extern" | "revise" | "quote"; label: string; blocks: Block[] };
 
 // Requadres del tutor del TFM: el que no surt de la memòria i el que s'hi hauria de revisar.
-const NOTE = /^\**\s*(De fora|Revisa-ho al TFM)\s*\**\s*:?\s*\**\s*/i;
+const NOTE = /^(\*{0,2})\s*(De fora|Revisa-ho al TFM)\s*:?\s*\1\s*:?\s*/i;
 
 // El text del tutor porta els títols entre dos asteriscs, els punts amb guionet i els requadres amb «> »: es converteix en blocs.
 export function parse(raw: string): Block[] {
@@ -11,7 +11,7 @@ export function parse(raw: string): Block[] {
   const lines = raw.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]!.trim();
-    if (!l) continue;
+    if (!l || /^([-*_])\1{2,}$/.test(l)) continue; // les ratlles «---» no es pinten
     if (l.startsWith("```")) {
       const code: string[] = [];
       while (++i < lines.length && !lines[i]!.trim().startsWith("```")) code.push(lines[i]!);
@@ -26,7 +26,7 @@ export function parse(raw: string): Block[] {
         inside.push(text);
       }
       i--;
-      const label = NOTE.exec(inside[0]!)?.[1] ?? "";
+      const label = NOTE.exec(inside[0]!)?.[2] ?? "";
       if (label) inside[0] = inside[0]!.replace(NOTE, "");
       const tone = !label ? "quote" : /^de fora/i.test(label) ? "extern" : "revise";
       out.push({ kind: "note", tone, label: tone === "extern" ? "De fora" : tone === "revise" ? "Revisa-ho al TFM" : "", blocks: parse(inside.join("\n")) });
@@ -40,12 +40,13 @@ export function parse(raw: string): Block[] {
   return out;
 }
 
-// Negreta (**text**) i codi (`text`) en línia, sense deixar els signes a la vista.
+// Negreta (**text**), cursiva (*text*) i codi (`text`) en línia, sense deixar els signes a la vista.
 function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
-    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong>
+  return text.split(/(\*\*(?:[^*]|\*[^*]+\*)+\*\*|\*[^*\s](?:[^*]*[^*\s])?\*|`[^`]+`)/g).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{inline(part.slice(2, -2))}</strong>
       : part.startsWith("`") && part.endsWith("`") && part.length > 2 ? <code key={i}>{part.slice(1, -1)}</code>
-        : part,
+        : part.length > 2 && part.startsWith("*") && part.endsWith("*") ? <em key={i}>{part.slice(1, -1)}</em>
+          : part,
   );
 }
 

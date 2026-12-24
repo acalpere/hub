@@ -122,7 +122,7 @@ export async function switchVersion(id: number | null) {
 
 type Item = Record<string, unknown>;
 type Changes = Required<MemoryPart["changes"]>;
-const CHUNK: Record<string, number> = { decisions: 7, concepts: 10, architectures: 5, glossary: 16 };
+const CHUNK: Record<string, number> = { decisions: 12, concepts: 10, architectures: 5, glossary: 20 };
 const PARALLEL = 3;
 const kindOf = (part: string) => part.split("/")[0]!;
 const titleOf = (item: Item) => String(item.q ?? item.term ?? item.name ?? "");
@@ -137,7 +137,7 @@ export function pendingParts(memory: UploadedMemory | null): string[] {
 /** Repassa un tros; si és massa per a una sola crida, el parteix. */
 async function reviewChunk(id: number, part: string, items: Item[], known: string[], extend: boolean, tries = 0): Promise<{ items: unknown[]; changes: Changes }> {
   try {
-    return await api.reviewTfmPart(id, { part, items, known, changed: changed ?? [], extend });
+    return await api.reviewTfmPart(id, { part, items, known, extend });
   } catch (reason) {
     const passing = reason instanceof ApiError && (reason.status === 0 || reason.status === 429 || reason.status >= 500);
     if (!passing || tries >= 3) throw reason;
@@ -167,17 +167,23 @@ export async function adapt() {
         : DECISIONS.find((group) => `decisions/${group.title}` === part)?.items ?? []) as unknown as Item[];
     const nothing = changed !== null && changed.length === 0; // el text és el mateix: no cal preguntar res al model
 
+    const added = new Set<string>();
     const jobs = parts.map((part) => async () => {
       const items = itemsOf(part);
-      const known = items.map(titleOf);
+      const decisions = part.startsWith("decisions/");
+      const known = decisions ? DECISIONS.flatMap((group) => group.items.map((item) => item.q)) : items.map(titleOf);
       const size = CHUNK[kindOf(part)]!;
       const results: { items: unknown[]; changes: Changes }[] = [];
       for (let at = 0; !nothing && at < items.length; at += size) {
         results.push(await reviewChunk(memory.id, part, items.slice(at, at + size), known, at + size >= items.length));
       }
-      await api.saveTfmPart(memory.id, {
-        part, items: nothing ? items : results.flatMap((r) => r.items), changes: merge(results.map((r) => r.changes)),
-      });
+      const changes = merge(results.map((r) => r.changes));
+      // Dos grups es repassen alhora i poden proposar la mateixa pregunta: es queda la primera.
+      const repeated = new Set(changes.added.filter((title) => added.has(title.toLowerCase())));
+      changes.added = changes.added.filter((title) => !repeated.has(title));
+      if (decisions) changes.added.forEach((title) => added.add(title.toLowerCase()));
+      const reviewed = (results.flatMap((r) => r.items) as Item[]).filter((item) => !repeated.has(titleOf(item)));
+      await api.saveTfmPart(memory.id, { part, items: nothing ? items : reviewed, changes });
       set({ done: state.done + 1 });
     });
     // La primera crida deixa la memòria a la cau del model; les altres, que ja hi van de tres en tres, surten molt més barates.

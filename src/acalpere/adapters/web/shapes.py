@@ -220,3 +220,26 @@ def agent(a: Agent) -> dict:
         "id": a.id, "name": a.name, "kind": a.kind, "enabled": a.enabled, "site_id": a.site_id,
         "config": a.config, "created_at": _dt(a.created_at),
     }  # fmt: skip
+
+
+def phrasal_card(card) -> dict:
+    return {
+        "box": card.box,
+        "due": card.due.isoformat(),
+        "seen": card.seen,
+        "started": card.started.isoformat() if card.started else None,
+    }
+
+
+def phrasal_verb(verb, card) -> dict:
+    return {
+        "key": verb.key,
+        "verb": verb.verb,
+        "forms": verb.forms,
+        "group": verb.group,
+        "type": verb.type,
+        "meaning": verb.meaning,
+        "examples": verb.examples,
+        "own": verb.own,
+        "card": phrasal_card(card) if card else None,
+    }

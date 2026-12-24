@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import fields
+from dataclasses import asdict, fields
 from datetime import UTC, date, datetime
 
 from sqlalchemy import delete, func, select, update
@@ -22,6 +22,7 @@ from ...domain.glossary import GlossaryTerm
 from ...domain.hub import Access, Agent, Site
 from ...domain.identity import Content, Passkey, Profile, User
 from ...domain.inheritance import Fill, Finca, Missatge, Parametres, Pis
+from ...domain.phrasal import PhrasalCard
 from ...domain.ports import Cipher
 from ...domain.study import StudyDocument
 from ...domain.tfm import DerivedPart, MemoryVersion
@@ -695,21 +696,22 @@ class SqlGciMarkRepository:
 
 
 class SqlGciSavedRepository:
-    def __init__(self, sf: sessionmaker):
+    def __init__(self, sf: sessionmaker, row=m.GciSavedRow):
         self._sf = sf
+        self._row = row
 
     def for_user(self, user_id: int) -> list[SavedAnswer]:
         with self._sf() as s:
             rows = s.scalars(
-                select(m.GciSavedRow)
-                .where(m.GciSavedRow.user_id == user_id)
-                .order_by(m.GciSavedRow.id.desc())
+                select(self._row)
+                .where(self._row.user_id == user_id)
+                .order_by(self._row.id.desc())
             )
             return [_to(SavedAnswer, row) for row in rows]
 
     def add(self, user_id: int, saved: SavedAnswer) -> SavedAnswer:
         with self._sf.begin() as s:
-            row = m.GciSavedRow(
+            row = self._row(
                 user_id=user_id, question=saved.question, answer=saved.answer
             )
             s.add(row)
@@ -718,10 +720,51 @@ class SqlGciSavedRepository:
 
     def delete(self, user_id: int, saved_id: int) -> bool:
         with self._sf.begin() as s:
-            row = s.get(m.GciSavedRow, saved_id)
+            row = s.get(self._row, saved_id)
             if row is None or row.user_id != user_id:
                 return False
             s.delete(row)
+            return True
+
+
+class SqlPhrasalSavedRepository(SqlGciSavedRepository):
+    def __init__(self, sf: sessionmaker):
+        super().__init__(sf, m.PhrasalSavedRow)
+
+
+class SqlPhrasalRepository:
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    def cards(self, user_id: int) -> dict[str, PhrasalCard]:
+        with self._sf() as s:
+            rows = s.scalars(select(m.PhrasalCardRow).where(m.PhrasalCardRow.user_id == user_id))
+            return {row.key: _to(PhrasalCard, row) for row in rows}
+
+    def put_card(self, user_id: int, card: PhrasalCard) -> PhrasalCard:
+        with self._sf.begin() as s:
+            s.merge(m.PhrasalCardRow(user_id=user_id, **asdict(card)))
+        return card
+
+    def own(self, user_id: int) -> list[dict]:
+        row = m.PhrasalVerbRow
+        with self._sf() as s:
+            query = select(row.data).where(row.user_id == user_id)
+            return list(s.scalars(query.order_by(row.created_at.desc())))
+
+    def add_own(self, user_id: int, key: str, data: dict) -> None:
+        with self._sf.begin() as s:
+            s.merge(m.PhrasalVerbRow(user_id=user_id, key=key, data=data))
+
+    def remove_own(self, user_id: int, key: str) -> bool:
+        with self._sf.begin() as s:
+            row = s.get(m.PhrasalVerbRow, (user_id, key))
+            if row is None:
+                return False
+            s.delete(row)
+            card = s.get(m.PhrasalCardRow, (user_id, key))
+            if card is not None:
+                s.delete(card)
             return True
 
 

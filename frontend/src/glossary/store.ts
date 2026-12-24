@@ -5,7 +5,7 @@ import { ApiError, api, type GlossaryTerm } from "../api";
  * Glossari de cada app d'estudi: el comparteixen la portada, la pàgina del glossari i la barra de selecció.
  * Una app nova només s'ha d'afegir aquí i a SECTIONS del servidor (domain/glossary.py).
  */
-export const GLOSSARIES = { tfm: "TFM", aws: "AWS", gci: "GSI" } as const;
+export const GLOSSARIES = { tfm: "TFM", aws: "AWS", gci: "GSI", phrasal: "Phrasal verbs" } as const;
 export type GlossarySection = keyof typeof GLOSSARIES;
 
 export const MAX_TERM = 80; // com el servidor
