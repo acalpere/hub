@@ -44,6 +44,12 @@ export interface CyranoOutline {
   unreviewed: number; // línies que encara no tenen el xec verd
 }
 
+export interface TutorModel {
+  key: string; name: string; summary: string; price_in: number; price_out: number; // dòlars per milió de tokens
+  question_cost: number; // dòlars, aproximats, d'una pregunta normal
+  in_eu: boolean;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -51,12 +57,14 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const sent = body ? JSON.stringify(body) : undefined;
   const res = await fetch(`/api/v1${path}`, {
     method,
     credentials: "same-origin",
     // La capçalera personalitzada fa de protecció CSRF: el backend la exigeix a les escriptures.
-    headers: { "X-Requested-With": "acalpere", ...(body ? { "Content-Type": "application/json" } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
+    // El hash el demana CloudFront a les rutes lentes dels tutors (vegeu bodyHash).
+    headers: { "X-Requested-With": "acalpere", ...(sent ? { "Content-Type": "application/json", ...(await bodyHash(sent)) } : {}) },
+    body: sent,
   }).catch(() => {
     throw new ApiError(0, "No s'ha pogut connectar amb el servidor.");
   });
@@ -216,6 +224,8 @@ export const api = {
   mfaKey: (code: string) => request<{ secret: string; uri: string }>("POST", "/auth/mfa/key", { code }),
   randomVerse: (exclude?: number) =>
     request<Verse | null>("GET", `/verses/random${exclude ? `?exclude=${exclude}` : ""}`),
+  tutorModels: () => request<{ current: string; models: TutorModel[] }>("GET", "/study/models"),
+  setTutorModel: (model: string) => request<{ current: string }>("PUT", "/study/model", { model }),
   verseSettings: () => request<VerseSettings>("GET", "/verses/settings"),
   setVerseSettings: (s: VerseSettings) => request<VerseSettings>("PUT", "/verses/settings", s),
   verses: () => request<Verse[]>("GET", "/verses"),

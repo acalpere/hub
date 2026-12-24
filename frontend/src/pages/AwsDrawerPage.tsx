@@ -3,6 +3,7 @@ import { AwsLogo } from "../components/AwsLogo";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { RichText } from "../components/RichText";
 import { api, type SavedAnswer } from "../api";
 
 function SavedDialog({ item, onClose, onDelete }: { item: SavedAnswer; onClose: () => void; onDelete: () => void }) {
@@ -25,7 +26,7 @@ function SavedDialog({ item, onClose, onDelete }: { item: SavedAnswer; onClose: 
         </div>
         <p className="concept-service">Calaix de sastre{item.created_at ? ` · ${item.created_at.slice(0, 10)}` : ""}</p>
         <p className="concept-topic">{item.question}</p>
-        <div className="concept-chat"><p className="bot">{item.answer}</p></div>
+        <div className="concept-chat"><div className="bot"><RichText text={item.answer} /></div></div>
         <p className="need-actions"><button type="button" className="link danger" onClick={onDelete}>Elimina la fitxa</button></p>
       </div>
     </div></PopupHighlighter>,

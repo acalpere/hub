@@ -21,7 +21,7 @@ router = APIRouter(prefix="/tfm", tags=["tfm"], dependencies=[Depends(admin_user
 
 class Turn(BaseModel):
     role: Literal["user", "assistant"]
-    text: str = Field(max_length=4000)
+    text: str = Field(max_length=12000)
 
 
 class AskIn(BaseModel):

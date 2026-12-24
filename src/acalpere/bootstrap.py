@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -34,6 +35,7 @@ from .adapters.persistence.repos import (
     SqlSiteRepository,
     SqlTfmMarkRepository,
     SqlTfmSavedRepository,
+    SqlTutorModelRepository,
     SqlUserRepository,
     SqlVerseRepository,
 )
@@ -56,9 +58,11 @@ from .application.speech import SpeechService
 from .application.tfm_notes import TfmNotesService
 from .application.tfm_tutor import TfmKnowledge, TfmTutorService
 from .application.tutor import TutorService
+from .application.tutor_models import TutorModelService
 from .application.verses import VerseService
 from .config import Settings
 from .domain.ports import Cipher
+from .domain.tutor_models import TutorModel
 from .security import BcryptHasher, Totp
 
 
@@ -74,6 +78,7 @@ class Container:
     hub: HubService
     verses: VerseService
     tutor: TutorService
+    tutor_models: TutorModelService
     aws_notes: AwsNotesService
     tfm_tutor: TfmTutorService
     tfm_notes: TfmNotesService
@@ -122,10 +127,10 @@ def make_cipher(settings: Settings) -> Cipher:
     raise RuntimeError("Falta la clau de xifratge de les dades (ACALPERE_DATA_KEY[_SSM_PARAM]).")
 
 
-def make_tutor(settings: Settings):
+def make_tutor(settings: Settings, model: Callable[[], TutorModel]):
     if settings.anthropic_api_key:  # local, sense Bedrock
-        return AnthropicTutor(settings.anthropic_api_key, settings.tutor_api_model)
-    return BedrockTutor(settings.tutor_model_id, settings.tutor_region)
+        return AnthropicTutor(settings.anthropic_api_key, model)
+    return BedrockTutor(model, settings.tutor_region)
 
 
 def build_container(settings: Settings) -> Container:
@@ -145,7 +150,8 @@ def build_container(settings: Settings) -> Container:
         if settings.media_bucket
         else LocalMediaStore(Path(settings.media_dir))
     )
-    tutor = make_tutor(settings)
+    tutor_models = TutorModelService(SqlTutorModelRepository(sf))
+    tutor = make_tutor(settings, tutor_models.current)
     return Container(
         settings=settings,
         auth=AuthService(users, BcryptHasher()),
@@ -157,6 +163,7 @@ def build_container(settings: Settings) -> Container:
         hub=HubService(sites, SqlAgentRepository(sf), access, users, contents),
         verses=VerseService(SqlVerseRepository(sf)),
         tutor=TutorService(tutor),
+        tutor_models=tutor_models,
         aws_notes=AwsNotesService(
             SqlNeedRepository(sf),
             SqlMarkRepository(sf),

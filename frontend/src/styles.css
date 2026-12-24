@@ -2250,3 +2250,33 @@ html.review-lock .foot { display: none; }
   .dlg.aws-assist.wide { --wide-w: calc(100vw - 1rem); }
   .dlg.aws-assist.inline .aws-tabs { padding-right: 3.8rem; }
 }
+
+/* Requadres de les respostes del tutor: el que no surt del TFM (blau) i el que s'hi hauria de revisar (taronja) */
+.note-box { --tone: #4f7ea8; margin: 0.7rem 0; padding: 0.6rem 0.85rem; border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent); border-left: 3px solid var(--tone); background: color-mix(in srgb, var(--tone) 10%, transparent); }
+.note-box.revise { --tone: #c2701c; }
+.note-box.quote { --tone: var(--rule); background: none; }
+:root[data-theme="dark"] .note-box.extern { --tone: #7fa9d1; }
+:root[data-theme="dark"] .note-box.revise { --tone: #e39a4a; }
+.note-box .note-label { margin: 0 0 0.25rem; color: var(--tone); font-family: var(--sans); font-size: 0.78rem; font-weight: 700; }
+.note-box > p:last-child { margin-bottom: 0; }
+.bot code, .brief code { padding: 0.05em 0.3em; background: color-mix(in srgb, var(--fg) 9%, transparent); font-size: 0.88em; overflow-wrap: anywhere; }
+.brief-code { margin: 0.6rem 0; padding: 0.6rem 0.8rem; overflow-x: auto; background: color-mix(in srgb, var(--fg) 7%, transparent); font-size: 0.85rem; }
+.brief-code code { padding: 0; background: none; }
+
+/* Gestió › General: model dels assistents d'estudi */
+.tutor-models { margin-top: 2.4rem; }
+.tutor-models .small { word-break: normal; }
+.model-list { display: flex; flex-direction: column; gap: 0.6rem; max-width: 46rem; margin: 1.2rem 0 1rem; }
+.model-row { display: flex; justify-content: space-between; gap: 1.2rem; width: 100%; padding: 0.9rem 1rem; border: 2px solid var(--rule); border-radius: 0; background: var(--card); color: var(--fg); font-family: var(--serif); text-align: left; }
+.model-row:hover { filter: none; border-color: var(--wine); }
+.model-row.on { border-color: var(--wine); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wine) 22%, transparent); }
+.model-what, .model-cost { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.92rem; line-height: 1.4; }
+.model-what strong { font-size: 1.15rem; }
+.model-what em { margin-left: 0.6rem; color: var(--wine); font-family: var(--sans); font-size: 0.78rem; font-style: normal; }
+.model-cost { flex: none; width: 11rem; text-align: right; }
+.model-cost strong { font-size: 1.05rem; }
+.model-small { color: var(--muted); font-size: 0.82rem; }
+@media (max-width: 36rem) {
+  .model-row { flex-direction: column; gap: 0.5rem; }
+  .model-cost { width: auto; text-align: left; }
+}

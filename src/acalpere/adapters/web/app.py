@@ -31,6 +31,7 @@ from .routes import (
     highlights,
     hub,
     speech,
+    study,
     tfm,
     versos,
 )
@@ -116,6 +117,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         highlights.router,
         glossary.router,
         speech.router,
+        study.router,
         calendar.router,
         cyrano.router,
         herencia.router,

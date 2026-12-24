@@ -105,12 +105,14 @@ resource "aws_iam_role_policy" "app" {
         Resource = ["arn:aws:bedrock:eu-west-1::foundation-model/cohere.embed-multilingual-v3"]
       },
       {
-        # Tutors d'estudi: models Claude via un perfil d'inferència de la UE (Converse i ConverseStream).
+        # Assistents d'estudi: models Claude (es trien a Gestió › General) via perfils d'inferència de la
+        # UE o, els que encara no en tenen, globals.
         Effect = "Allow"
         Action = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
         Resource = [
           "arn:aws:bedrock:*::foundation-model/anthropic.claude-*",
           "arn:aws:bedrock:*:${data.aws_caller_identity.current.account_id}:inference-profile/eu.anthropic.claude-*",
+          "arn:aws:bedrock:*:${data.aws_caller_identity.current.account_id}:inference-profile/global.anthropic.claude-*",
         ]
       },
       {
@@ -166,7 +168,7 @@ resource "aws_lambda_function" "stream" {
   filename         = var.package_path
   source_code_hash = filebase64sha256(var.package_path)
   memory_size      = local.lambda_memory
-  timeout          = 60
+  timeout          = 180
   architectures    = ["x86_64"]
 
   environment {

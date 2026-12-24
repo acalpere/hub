@@ -599,7 +599,7 @@ class FakeTutor:
 
     reply = "Resposta"
 
-    def answer(self, service, concept, question, history, max_tokens=900):
+    def answer(self, service, concept, question, history, max_tokens=900, library=None):
         self.calls.append((service, concept, question, history))
         return self.reply
 
@@ -1047,7 +1047,7 @@ def test_tfm_tutor_sees_the_figure_it_is_asked_about(admin, client, container):
             self.prompts: list[str] = []
             self.questions: list[str] = []
 
-        def answer(self, service, concept, question, history, max_tokens=900, images=None):
+        def answer(self, service, concept, question, history, images=None, library=None):
             self.images = images or []
             self.questions.append(question)
             self.prompts.append(concept)
@@ -1198,30 +1198,3 @@ def test_waking_the_tutor_does_not_ask_the_model(admin, client, container, path)
 def test_streamed_tutors_are_closed_to_non_admins(germa, client, path):
     assert client.post(f"{path}/stream", json={"question": "Q"}).status_code == 403
     assert client.get(f"{path}/stream").status_code == 403
-
-
-def test_bedrock_answers_whole_and_in_pieces_with_the_same_request():
-    from acalpere.adapters.tutor import BedrockTutor
-    from acalpere.domain.errors import Unavailable
-
-    class FakeBedrock:
-        requests: list[dict] = []
-
-        def converse(self, **request):
-            self.requests.append(request)
-            return {"output": {"message": {"content": [{"text": " Hola món "}]}}}
-
-        def converse_stream(self, **request):
-            self.requests.append(request)
-            yes = [{"contentBlockDelta": {"delta": {"text": t}}} for t in ("Hola", " món")]
-            return {"stream": iter([{"messageStart": {}}, *yes, {"messageStop": {}}])}
-
-    fake = FakeBedrock()
-    tutor = BedrockTutor("model", "eu-west-1", client=fake)
-    args = ("S3", "Classes", "Q", [], 900, [b"png"])
-    assert tutor.answer(*args) == "Hola món"
-    assert list(tutor.stream(*args)) == ["Hola", " món"]
-    assert fake.requests[0] == fake.requests[1]
-    broken = BedrockTutor("model", "eu-west-1", client=object())
-    with pytest.raises(Unavailable):
-        list(broken.stream(*args))

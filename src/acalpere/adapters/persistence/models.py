@@ -283,6 +283,15 @@ class VerseSettingsRow(Base):
     font_small: Mapped[float] = mapped_column(Float, nullable=False)
 
 
+class StudySettingsRow(Base):
+    """Ajustos comuns de les apps d'estudi (una sola fila)."""
+
+    __tablename__ = "study_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    tutor_model: Mapped[str] = mapped_column(String(40), nullable=False)
+
+
 class AwsNeedRow(Base):
     __tablename__ = "aws_needs"
 

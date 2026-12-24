@@ -1,4 +1,6 @@
-"""Tutor d'AWS: Bedrock (API Converse, amb el rol de la Lambda) o l'API d'Anthropic (en local)."""
+"""Tutor dels assistents d'estudi: Claude per Bedrock (amb el rol de la Lambda) o, en local, per
+l'API d'Anthropic. Tots dos reben el mateix cos (Messages API) i tornen els mateixos esdeveniments.
+"""
 
 from __future__ import annotations
 
@@ -7,27 +9,45 @@ import json
 import logging
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from ..domain.errors import Unavailable
+from ..domain.ports import Library
+from ..domain.tutor_models import TutorModel
 
 log = logging.getLogger(__name__)
 
 SYSTEM = (
-    "Ets un tutor tècnic d'Amazon Web Services, ciència de dades i enginyeria de dades que ajuda "
-    "una persona a estudiar i defensar decisions. Respon sempre en català central estàndard "
-    "(el de Barcelona), mai en valencià ni amb formes valencianes («aquest», «aquell», "
-    "«serveix», «veure», «sortir», «cinquè», i no «este», «eixe», «servix», «vore», "
-    "«eixir», «quint»), amb un to clar i proper, de manera rigorosa i concreta (noms reals "
-    "de funcions, límits i preus aproximats quan convingui, i diu-ho si no n'estàs segur). "
-    "Escriu text pla, sense Markdown ni llistes amb símbols: paràgrafs curts separats per una "
-    "línia en blanc, perquè es llegeixin bé al mòbil. Màxim unes 250 paraules, tret que et "
-    "demanin més. Sovint la pregunta arriba dictada per veu i pot tenir paraules mal "
-    "transcrites (termes tècnics, sigles o noms en anglès escrits com sonen: «be em "
-    "vint-i-cinc» per BM25, «efa u» per F1, «mac nemar» per McNemar, «but strap» per "
-    "bootstrap). Interpreta-la pel context i, si l'has hagut de reinterpretar, comença dient "
-    "en una frase com l'has entesa."
+    "Ets el professor particular d'una persona adulta que estudia pel seu compte: Amazon Web "
+    "Services, ciència i enginyeria de dades, el seu treball final de màster i unes oposicions "
+    "d'informàtica. L'objectiu és que ho entengui de debò i que després ho sàpiga explicar i "
+    "defensar.\n\n"
+    "Llengua: respon sempre en català central estàndard (el de Barcelona), mai en valencià ni amb "
+    "formes valencianes («aquest», «aquell», «serveix», «veure», «sortir», «cinquè», i no «este», "
+    "«eixe», «servix», «vore», «eixir», «quint»), amb un to clar i proper.\n\n"
+    "Com expliques: comença per la resposta, en una o dues frases planeres. Després desenvolupa-la "
+    "pas a pas, dient el perquè de cada pas, i posa-hi almenys un exemple concret, amb noms i "
+    "xifres, o una comparació amb una cosa quotidiana. Defineix cada terme tècnic o sigla la "
+    "primera vegada que surt. Si hi ha una confusió habitual, avisa'n. Fes l'explicació tan llarga "
+    "com calgui perquè s'entengui, sense farciment: una pregunta curta o de sí o no es respon en "
+    "poques línies, i un concepte difícil pot necessitar diversos apartats.\n\n"
+    "Rigor: fes servir noms reals de funcions, límits i preus, i digues-ho quan no n'estiguis "
+    "segur o quan una dada pugui haver canviat. No inventis res.\n\n"
+    "Format: paràgrafs curts, que es llegeixen al mòbil. Pots fer servir negreta amb **, llistes "
+    "amb guionet o numerades, títols en una línia pròpia entre ** i `codi`. No facis taules ni "
+    "fórmules en LaTeX. Si la pregunta demana un altre format (només JSON, una sola frase, un "
+    "text per escoltar en veu alta…), segueix aquell i cap altre.\n\n"
+    "Sovint la pregunta arriba dictada per veu i pot tenir paraules mal transcrites (termes "
+    "tècnics, sigles o noms en anglès escrits com sonen: «be em vint-i-cinc» per BM25, «efa u» "
+    "per F1, «mac nemar» per McNemar, «but strap» per bootstrap). Interpreta-la pel context i, si "
+    "l'has hagut de reinterpretar, comença dient en una frase com l'has entesa."
 )
+
+THINKING_ROOM = 4000  # el que el model pensa també compta dins del límit de tokens
+MAX_ROUNDS = 3  # vegades que el model pot obrir apartats abans de respondre
+READ_TOOL = "obre_apartats"
+UNAVAILABLE = "El tutor no està disponible ara mateix."
+REFUSED = "El model ha preferit no respondre aquesta pregunta. Prova de dir-ho d'una altra manera."
 
 
 def build_messages(
@@ -52,63 +72,18 @@ def build_messages(
     return merged
 
 
-class AnthropicTutor:
-    """Per a local: sense AWS, amb una clau de l'API d'Anthropic (ACALPERE_ANTHROPIC_API_KEY)."""
+class ClaudeTutor:
+    """El que és comú a Bedrock i a l'API. `model` es consulta a cada pregunta: el canvi que es fa
+    a Gestió val de seguida, també a les Lambdes que ja estan enceses."""
 
-    URL = "https://api.anthropic.com/v1/messages"
-
-    def __init__(self, api_key: str, model: str):
-        self._key = api_key
+    def __init__(self, model: Callable[[], TutorModel]):
         self._model = model
 
     def warm(self) -> None:
         return None
 
-    def _request(
-        self,
-        service: str,
-        concept: str,
-        question: str,
-        history: list[tuple[str, str]],
-        max_tokens: int,
-        images: list[bytes] | None,
-        stream: bool = False,
-    ) -> urllib.request.Request:
-        messages: list[dict] = [
-            {"role": r, "content": t}
-            for r, t in build_messages(service, concept, question, history)
-        ]
-        if images:  # les figures van amb l'última pregunta, abans del text
-            pictures = [
-                {
-                    "type": "image",
-                    "source": {
-                        "type": "base64",
-                        "media_type": "image/png",
-                        "data": base64.b64encode(image).decode(),
-                    },
-                }
-                for image in images
-            ]
-            last = messages[-1]
-            last["content"] = [*pictures, {"type": "text", "text": last["content"]}]
-        body = {
-            "model": self._model,
-            "max_tokens": max_tokens,
-            "temperature": 0.3,
-            "system": SYSTEM,
-            "messages": messages,
-            **({"stream": True} if stream else {}),
-        }
-        return urllib.request.Request(
-            self.URL,
-            data=json.dumps(body).encode(),
-            headers={
-                "x-api-key": self._key,
-                "anthropic-version": "2023-06-01",
-                "content-type": "application/json",
-            },
-        )
+    def _events(self, model: TutorModel, body: dict) -> Iterator[dict]:
+        raise NotImplementedError
 
     def answer(
         self,
@@ -116,17 +91,13 @@ class AnthropicTutor:
         concept: str,
         question: str,
         history: list[tuple[str, str]],
-        max_tokens: int = 900,
+        max_tokens: int = 3000,
         images: list[bytes] | None = None,
+        library: Library | None = None,
     ) -> str:
-        req = self._request(service, concept, question, history, max_tokens, images)
-        try:
-            with urllib.request.urlopen(req, timeout=60) as res:  # noqa: S310 (URL fixa, https)
-                parts = json.load(res)["content"]
-        except (urllib.error.URLError, OSError, ValueError, KeyError):
-            log.exception("El tutor no ha pogut respondre")
-            raise Unavailable("El tutor no està disponible ara mateix.") from None
-        return "".join(p.get("text", "") for p in parts if p.get("type") == "text").strip()
+        # Les respostes senceres (tests, fitxes, glossari) tenen un temps màxim: esforç baix.
+        body = self._body(service, concept, question, history, max_tokens, images, library)
+        return "".join(self._run(body, "low", library)).strip()
 
     def stream(
         self,
@@ -134,29 +105,167 @@ class AnthropicTutor:
         concept: str,
         question: str,
         history: list[tuple[str, str]],
-        max_tokens: int = 900,
+        max_tokens: int = 6000,
         images: list[bytes] | None = None,
+        library: Library | None = None,
     ) -> Iterator[str]:
-        req = self._request(service, concept, question, history, max_tokens, images, stream=True)
+        body = self._body(service, concept, question, history, max_tokens, images, library)
+        return self._run(body, "medium", library)
+
+    @staticmethod
+    def _body(
+        service: str,
+        concept: str,
+        question: str,
+        history: list[tuple[str, str]],
+        max_tokens: int,
+        images: list[bytes] | None,
+        library: Library | None,
+    ) -> dict:
+        messages: list[dict] = [
+            {"role": role, "content": [{"type": "text", "text": text}]}
+            for role, text in build_messages(service, concept, question, history)
+        ]
+        pictures = [
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": "image/png",
+                    "data": base64.b64encode(image).decode(),
+                },
+            }
+            for image in images or []
+        ]  # les figures van amb l'última pregunta, abans del text
+        messages[-1]["content"] = [*pictures, *messages[-1]["content"]]
+        body = {"max_tokens": max_tokens, "system": SYSTEM, "messages": messages}
+        if library:
+            body["tools"] = [
+                {
+                    "name": READ_TOOL,
+                    "description": library.description,
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {
+                            "apartats": {"type": "array", "items": {"type": "string"}}
+                        },
+                        "required": ["apartats"],
+                    },
+                }
+            ]
+        return body
+
+    def _run(self, body: dict, effort: str, library: Library | None) -> Iterator[str]:
+        """Els trossos de text. Si el model demana apartats, se li donen i segueix."""
+        try:
+            model = self._model()
+            if model.thinks:
+                body = {
+                    **body,
+                    "max_tokens": body["max_tokens"] + THINKING_ROOM,
+                    "output_config": {"effort": effort},
+                }
+            wrote = False
+            for turn in range(MAX_ROUNDS + 2):
+                blocks: list[dict] = []
+                stop = None
+                fresh = True  # el text d'abans i el de després d'obrir apartats van separats
+                for event in self._events(model, body):
+                    if event.get("type") == "error":
+                        raise ValueError(event.get("error"))
+                    text = _collect(event, blocks)
+                    if text:
+                        yield f"\n\n{text}" if fresh and wrote else text
+                        fresh, wrote = False, True
+                    stop = event.get("delta", {}).get("stop_reason") or stop
+                calls = [b for b in blocks if b["type"] == "tool_use"]
+                if stop != "tool_use" or not calls or not library:
+                    break
+                results = [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": call["id"],
+                        "content": library.read(_wanted(call))
+                        if turn < MAX_ROUNDS
+                        else "Ja no pots obrir més apartats: respon amb el que tens.",
+                    }
+                    for call in calls
+                ]
+                # Els blocs del model es tornen tal com han arribat, també els de pensament.
+                body = {
+                    **body,
+                    "messages": [
+                        *body["messages"],
+                        {"role": "assistant", "content": blocks},
+                        {"role": "user", "content": results},
+                    ],
+                }
+        except Exception:  # sense credencials, model no habilitat, límit, tall a mitja resposta…
+            log.exception("El tutor no ha pogut respondre")
+            raise Unavailable(UNAVAILABLE) from None
+        if not wrote:
+            log.warning("El tutor ha acabat sense text (%s)", stop)
+            raise Unavailable(REFUSED if stop == "refusal" else UNAVAILABLE)
+
+
+def _wanted(call: dict) -> list[str]:
+    wanted = call["input"].get("apartats") if isinstance(call["input"], dict) else None
+    return [str(item) for item in wanted] if isinstance(wanted, list) else []
+
+
+def _collect(event: dict, blocks: list[dict]) -> str:
+    """Refà a `blocks` la resposta del model, esdeveniment a esdeveniment, i torna el text nou."""
+    kind = event.get("type")
+    if kind == "content_block_start":
+        blocks.append(dict(event["content_block"]))
+        return blocks[-1].get("text", "") if blocks[-1]["type"] == "text" else ""
+    if kind == "content_block_delta":
+        block, delta = blocks[-1], event["delta"]
+        if delta["type"] == "text_delta":
+            block["text"] = block.get("text", "") + delta["text"]
+            return delta["text"]
+        if delta["type"] == "thinking_delta":
+            block["thinking"] = block.get("thinking", "") + delta["thinking"]
+        elif delta["type"] == "signature_delta":
+            block["signature"] = delta["signature"]
+        elif delta["type"] == "input_json_delta":
+            block["_json"] = block.get("_json", "") + delta["partial_json"]
+    elif kind == "content_block_stop" and blocks and blocks[-1]["type"] == "tool_use":
+        blocks[-1]["input"] = json.loads(blocks[-1].pop("_json", "") or "{}")
+    return ""
+
+
+class AnthropicTutor(ClaudeTutor):
+    """Per a local: sense AWS, amb una clau de l'API d'Anthropic (ACALPERE_ANTHROPIC_API_KEY)."""
+
+    URL = "https://api.anthropic.com/v1/messages"
+
+    def __init__(self, api_key: str, model: Callable[[], TutorModel]):
+        super().__init__(model)
+        self._key = api_key
+
+    def _events(self, model: TutorModel, body: dict) -> Iterator[dict]:
+        req = urllib.request.Request(
+            self.URL,
+            data=json.dumps({**body, "model": model.api_id, "stream": True}).encode(),
+            headers={
+                "x-api-key": self._key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+        )
         try:
             with urllib.request.urlopen(req, timeout=60) as res:  # noqa: S310 (URL fixa, https)
                 for line in res:  # esdeveniments SSE: només interessen les línies «data:»
-                    if not line.startswith(b"data:"):
-                        continue
-                    event = json.loads(line[5:])
-                    if event.get("type") == "error":
-                        raise ValueError(event.get("error"))
-                    text = event.get("delta", {}).get("text")
-                    if text:
-                        yield text
-        except (urllib.error.URLError, OSError, ValueError):
-            log.exception("El tutor no ha pogut respondre")
-            raise Unavailable("El tutor no està disponible ara mateix.") from None
+                    if line.startswith(b"data:"):
+                        yield json.loads(line[5:])
+        except urllib.error.HTTPError as exc:
+            raise ValueError(exc.read().decode(errors="replace")) from exc
 
 
-class BedrockTutor:
-    def __init__(self, model_id: str, region: str, client=None):
-        self._model = model_id
+class BedrockTutor(ClaudeTutor):
+    def __init__(self, model: Callable[[], TutorModel], region: str, client=None):
+        super().__init__(model)
         self._region = region
         self._client = client
 
@@ -170,61 +279,12 @@ class BedrockTutor:
     def warm(self) -> None:
         self._bedrock()
 
-    def _request(
-        self,
-        service: str,
-        concept: str,
-        question: str,
-        history: list[tuple[str, str]],
-        max_tokens: int,
-        images: list[bytes] | None,
-    ) -> dict:
-        messages = [
-            {"role": r, "content": [{"text": t}]}
-            for r, t in build_messages(service, concept, question, history)
-        ]
-        if images:  # les figures van amb l'última pregunta, abans del text
-            pictures = [{"image": {"format": "png", "source": {"bytes": i}}} for i in images]
-            messages[-1]["content"] = [*pictures, *messages[-1]["content"]]
-        return {
-            "modelId": self._model,
-            "system": [{"text": SYSTEM}],
-            "messages": messages,
-            "inferenceConfig": {"maxTokens": max_tokens, "temperature": 0.3},
-        }
-
-    def answer(
-        self,
-        service: str,
-        concept: str,
-        question: str,
-        history: list[tuple[str, str]],
-        max_tokens: int = 900,
-        images: list[bytes] | None = None,
-    ) -> str:
-        request = self._request(service, concept, question, history, max_tokens, images)
-        try:
-            parts = self._bedrock().converse(**request)["output"]["message"]["content"]
-        except Exception:  # sense credencials, model no habilitat, límit…
-            log.exception("El tutor no ha pogut respondre")
-            raise Unavailable("El tutor no està disponible ara mateix.") from None
-        return "".join(p.get("text", "") for p in parts).strip()
-
-    def stream(
-        self,
-        service: str,
-        concept: str,
-        question: str,
-        history: list[tuple[str, str]],
-        max_tokens: int = 900,
-        images: list[bytes] | None = None,
-    ) -> Iterator[str]:
-        request = self._request(service, concept, question, history, max_tokens, images)
-        try:
-            for event in self._bedrock().converse_stream(**request)["stream"]:
-                text = event.get("contentBlockDelta", {}).get("delta", {}).get("text")
-                if text:
-                    yield text
-        except Exception:  # sense credencials, model no habilitat, límit, tall a mitja resposta…
-            log.exception("El tutor no ha pogut respondre")
-            raise Unavailable("El tutor no està disponible ara mateix.") from None
+    def _events(self, model: TutorModel, body: dict) -> Iterator[dict]:
+        response = self._bedrock().invoke_model_with_response_stream(
+            modelId=model.bedrock_id,
+            body=json.dumps({**body, "anthropic_version": "bedrock-2023-05-31"}),
+        )
+        for event in response["body"]:
+            if "chunk" not in event:  # un error a mitja resposta (límit, temps esgotat…)
+                raise ValueError(event)
+            yield json.loads(event["chunk"]["bytes"])

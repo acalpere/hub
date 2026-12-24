@@ -1114,3 +1114,17 @@ class SqlGlossaryRepository:
             row = s.scalar(self._query(user_id, section).where(m.GlossaryTermRow.key == key))
             if row is not None:
                 s.delete(row)
+
+
+class SqlTutorModelRepository:
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    def get(self) -> str | None:
+        with self._sf() as s:
+            row = s.get(m.StudySettingsRow, 1)
+            return row.tutor_model if row else None
+
+    def set(self, key: str) -> None:
+        with self._sf.begin() as s:
+            s.merge(m.StudySettingsRow(id=1, tutor_model=key))

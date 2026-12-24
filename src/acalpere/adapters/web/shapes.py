@@ -197,6 +197,13 @@ def exam_miss(x) -> dict:
     return {"id": x.id, "domain": x.domain, **x.question, "created_at": _dt(x.created_at)}
 
 
+def tutor_model(x) -> dict:
+    return {
+        "key": x.key, "name": x.name, "summary": x.summary, "price_in": x.price_in,
+        "price_out": x.price_out, "question_cost": round(x.question_cost, 4), "in_eu": x.in_eu,
+    }  # fmt: skip
+
+
 def glossary_term(t) -> dict:
     return {"term": t.term, "meaning": t.meaning, "aliases": list(t.aliases)}
 

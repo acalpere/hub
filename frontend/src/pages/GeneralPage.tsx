@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TutorModelPicker } from "../components/TutorModelPicker";
 import { getTheme, setTheme, type Theme } from "../theme";
 
 const THEMES: { value: Theme; name: string; text: string }[] = [
@@ -27,6 +28,7 @@ export function GeneralPage() {
         ))}
       </div>
       <p className="muted small">Les aplicacions incrustades (calendari, herència, poemes…) conserven el seu aspecte clar.</p>
+      <TutorModelPicker />
     </section>
   );
 }

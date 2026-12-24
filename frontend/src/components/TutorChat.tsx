@@ -44,8 +44,8 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
     const mine = round.current;
     setBusy(true);
     setError("");
-    // El servidor admet fins a 40 torns de 4000 caràcters: s'hi envien els darrers, retallats.
-    const before = all.slice(-30).map((t) => ({ role: t.role, text: t.text.slice(0, 3900) }));
+    // El servidor admet fins a 40 torns de 12000 caràcters: s'hi envien els darrers, retallats.
+    const before = all.slice(-30).map((t) => ({ role: t.role, text: t.text.slice(0, 11900) }));
     // Una pregunta de continuació («i això?») torna a portar el retall: el model no recorda les imatges d'abans.
     const crops = cropsFor(all, images, look);
     const body = { concept, question, history: before, level };

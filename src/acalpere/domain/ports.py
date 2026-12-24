@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Protocol
@@ -233,6 +234,22 @@ class MediaStore(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class Library:
+    """Documents que el model pot obrir pel seu compte mentre prepara la resposta."""
+
+    description: str  # què hi ha i quan val la pena obrir-ho
+    read: Callable[[Sequence[str]], str]  # el text dels apartats que demana
+
+
+class TutorModelRepository(Protocol):
+    def get(self) -> str | None:
+        """La clau del model triat, o None si no se n'ha triat cap."""
+        ...
+
+    def set(self, key: str) -> None: ...
+
+
 class Tutor(Protocol):
     def answer(
         self,
@@ -240,8 +257,9 @@ class Tutor(Protocol):
         concept: str,
         question: str,
         history: list[tuple[str, str]],
-        max_tokens: int = 900,
+        max_tokens: int = 3000,
         images: list[bytes] | None = None,  # PNG que el model ha de «veure» amb la pregunta
+        library: Library | None = None,
     ) -> str: ...
 
     def stream(
@@ -250,8 +268,9 @@ class Tutor(Protocol):
         concept: str,
         question: str,
         history: list[tuple[str, str]],
-        max_tokens: int = 900,
+        max_tokens: int = 6000,
         images: list[bytes] | None = None,
+        library: Library | None = None,
     ) -> Iterator[str]:
         """La mateixa resposta, a trossos i a mesura que el model l'escriu."""
         ...

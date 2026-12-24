@@ -127,6 +127,7 @@ resource "aws_cloudfront_distribution" "this" {
       https_port             = 443
       origin_protocol_policy = "https-only"
       origin_ssl_protocols   = ["TLSv1.2"]
+      origin_read_timeout    = 60 # el màxim sense demanar-ho a AWS: el model pot pensar una estona
     }
   }
 
@@ -147,16 +148,24 @@ resource "aws_cloudfront_distribution" "this" {
   # Respostes dels tutors a trossos. Va abans de /api/* (guanya la primera que encaixa) i sense
   # compressió, que retindria els trossos. El navegador envia el hash del cos (x-amz-content-sha256):
   # sense ell, la signatura de CloudFront no val per als POST.
-  ordered_cache_behavior {
-    path_pattern               = "/api/v1/*/tutor/stream"
-    target_origin_id           = "stream"
-    viewer_protocol_policy     = "https-only"
-    allowed_methods            = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
-    cached_methods             = ["GET", "HEAD"]
-    compress                   = false
-    cache_policy_id            = data.aws_cloudfront_cache_policy.disabled.id
-    origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_but_host.id
-    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+  # Els tests, les fitxes i les explicacions senceres també hi van: amb els models grans poden passar dels
+  # 30 s que admet API Gateway.
+  dynamic "ordered_cache_behavior" {
+    for_each = [
+      "/api/v1/*/tutor/stream", "/api/v1/*/explain", "/api/v1/*/quiz", "/api/v1/*/test",
+      "/api/v1/aws/exam", "/api/v1/aws/needs",
+    ]
+    content {
+      path_pattern               = ordered_cache_behavior.value
+      target_origin_id           = "stream"
+      viewer_protocol_policy     = "https-only"
+      allowed_methods            = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+      cached_methods             = ["GET", "HEAD"]
+      compress                   = false
+      cache_policy_id            = data.aws_cloudfront_cache_policy.disabled.id
+      origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_but_host.id
+      response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+    }
   }
 
   # L'API: sense memòria cau, amb galetes i capçaleres (menys Host, que API Gateway vol seu).
