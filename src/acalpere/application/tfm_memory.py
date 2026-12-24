@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from datetime import UTC, datetime
 
 from ..domain.errors import InvalidInput, NotFound, Unavailable
@@ -25,6 +26,8 @@ MAX_PNG = 3_000_000
 MAX_ITEMS = 20  # fitxes per crida: la resposta ha de cabre en els 30 s de l'API
 MIN_QUOTE = 14  # caràcters: una cita més curta sortiria per casualitat
 MAX_DIFFERENCES = 40_000
+# Punts dobles, un punt seguit de minúscula o una paraula dita dues vegades.
+BROKEN = re.compile(r"\.\.|[.;:,]\s*[.;,]|\.\s+[a-zà-ÿ]|\b(\w+)\s+\1\b")
 KEEP = 4  # versions que es guarden per poder tornar enrere
 FIGURE_FILE = re.compile(r"figura-\d+-\d+\.png")
 PARTS = re.compile(r"(decisions/.{1,90}|concepts|architectures|glossary)")
@@ -126,10 +129,6 @@ class Evidence:
         words = _plain(str(quote or ""))
         return len(words) >= MIN_QUOTE and words in self.now and words not in self.before
 
-    def is_gone(self, quote: object) -> bool:
-        words = _plain(str(quote or ""))
-        return len(words) >= MIN_QUOTE and words in self.before and words not in self.now
-
     def knows_figures(self, text: str, already: str = "") -> bool:
         """Cap xifra que no surti a la memòria (ni al text que ja hi havia)."""
         known = self.now + _plain(already)
@@ -151,6 +150,20 @@ class Evidence:
         return "\n\n".join(blocks)
 
 
+def _repeats(text: str) -> int:
+    """Quantes seqüències de quatre paraules hi surten més d'una vegada."""
+    words = _plain(text).split()
+    runs = Counter(tuple(words[at : at + 4]) for at in range(len(words) - 3))
+    return sum(times > 1 for times in runs.values())
+
+
+def reads_well(before: str, after: str) -> bool:
+    """Si en canviar-ne un tros no s'ha repetit una frase ni n'ha quedat cap mal acabada."""
+    return _repeats(after) <= _repeats(before) and (
+        len(BROKEN.findall(after)) <= len(BROKEN.findall(before))
+    )
+
+
 def correct(item: dict, wrong: str, right: str) -> dict:
     """La fitxa amb el tros `wrong` canviat per `right` allà on surti, i la resta igual. Mai un tros
     de paraula ni de xifra."""
@@ -159,7 +172,10 @@ def correct(item: dict, wrong: str, right: str) -> dict:
     pattern = re.compile(rf"(?<!\w)(?<!\d[.,]){re.escape(wrong)}(?!\w)(?![.,]\d)")
 
     def fix(value: object) -> object:
-        return pattern.sub(lambda _: right, value) if isinstance(value, str) else value
+        if not isinstance(value, str):
+            return value
+        new = pattern.sub(lambda _: right, value)
+        return new if reads_well(value, new) else value
 
     fixed = {k: fix(v) for k, v in item.items() if k not in ("section", "slug", "aliases", "flow")}
     if "flow" in item:
@@ -305,66 +321,35 @@ class TfmMemoryService:
 
     # --- adaptar el contingut -------------------------------------------------------------
 
-    def review(
-        self,
-        version_id: int,
-        part: str,
-        items: list[dict],
-        known: list[str],
-        extend: bool,
-    ) -> dict:
+    def review(self, version_id: int, part: str, items: list[dict]) -> dict:
         """Repassa unes quantes fitxes amb la memòria nova al davant. No desa res: torna les fitxes
         tal com han de quedar i què ha canviat. El model només assenyala trossos falsos i en cita
-        la prova: si la cita no es troba a la memòria, no es toca res. `known`: tots els títols que
-        ja hi ha, per no repetir-ne cap; `extend`: si pot proposar fitxes noves."""
+        la prova: si la cita no es troba a la memòria, no es toca res. Ni en treu ni n'afegeix cap:
+        provat amb la memòria de debò, s'hi equivocava massa."""
         kind = kind_of(part)
         version = self._get(version_id)
         slugs = {str(s["slug"]) for s in version.data["sections"]}
         if not 1 <= len(items) <= MAX_ITEMS:
             raise InvalidInput("Nombre de fitxes no vàlid")
         evidence = self._evidence(version)
-        prompt = self._prompt(kind, part, items, known, extend)
-        reply = self._parse(self._reviewer.review(self._document(version.data, evidence), prompt))
-        title = "q" if kind == "decisions" else "term" if kind == "glossary" else "name"
-
-        def numbered(raw: object) -> int | None:
+        prompt = self._prompt(kind, part, items)
+        fixes = self._parse(self._reviewer.review(self._document(version.data, evidence), prompt))
+        result = list(items)
+        for raw in fixes:
             number = raw.get("id") if isinstance(raw, dict) else None
-            return number if isinstance(number, int) and 1 <= number <= len(items) else None
-
-        fixed = dict(enumerate(items, 1))
-        for raw in reply["canvis"]:
-            number = numbered(raw)
-            if number is None or not evidence.is_new(raw.get("cita")):
+            if not isinstance(number, int) or not 1 <= number <= len(items):
                 continue
             wrong, right = str(raw.get("fals") or "").strip(), str(raw.get("nou") or "").strip()
-            new = correct(fixed[number], wrong, right)
-            if clean_item(kind, new, slugs) and evidence.knows_figures(right, wrong):
-                fixed[number] = new
-        drop = {
-            numbered(r) for r in reply["treu"] if numbered(r) and evidence.is_gone(r.get("cita"))
-        }
-        if len(drop) * 2 > len(items):  # treure'n més de la meitat no és un repàs: no se'n fa cas
-            drop = set()
-
-        result: list[dict] = []
-        changes: dict[str, list[str]] = {"changed": [], "added": [], "removed": []}
-        for number, item in enumerate(items, 1):
-            if number in drop:
-                changes["removed"].append(str(item.get(title, "")))
-                continue
-            if fixed[number] != item:
-                changes["changed"].append(str(fixed[number][title]))
-            result.append(fixed[number])
-        taken = {_plain(name) for name in known}
-        for raw in reply["nous"][:3] if extend else []:
-            new = clean_item(kind, raw, slugs)
-            if not new or not evidence.is_new(raw.get("cita")) or _plain(new[title]) in taken:
-                continue
-            if evidence.knows_figures(" ".join(str(v) for k, v in new.items() if k != "section")):
-                taken.add(_plain(new[title]))
-                changes["added"].append(str(new[title]))
-                result.append(new)
-        return {"items": result, "changes": changes}
+            new = correct(result[number - 1], wrong, right)
+            if (
+                evidence.is_new(raw.get("cita"))
+                and evidence.knows_figures(right, wrong)
+                and clean_item(kind, new, slugs)
+            ):
+                result[number - 1] = new
+        title = "q" if kind == "decisions" else "term" if kind == "glossary" else "name"
+        changed = [str(b[title]) for a, b in zip(items, result, strict=True) if a != b]
+        return {"items": result, "changes": {"changed": changed}}
 
     def _evidence(self, version: MemoryVersion) -> Evidence:
         if self._compared is None or self._compared[0] != version.id:
@@ -383,8 +368,7 @@ class TfmMemoryService:
         clean = [clean_item(kind, item, slugs) for item in items]
         if not clean or len(clean) > 400 or not all(clean):
             raise InvalidInput("Hi ha fitxes que no són vàlides")
-        names = ("changed", "added", "removed")
-        summary = {n: [str(t)[:200] for t in changes.get(n, [])][:400] for n in names}
+        summary = {"changed": [str(title)[:200] for title in changes.get("changed", [])][:400]}
         self._repo.put_derived(version_id, DerivedPart(part, clean, True, summary))
 
     @staticmethod
@@ -395,55 +379,40 @@ class TfmMemoryService:
         return f"{text}\n\n=====\n\n{differences}" if differences else text
 
     @staticmethod
-    def _prompt(kind: str, part: str, items: list[dict], known: list[str], extend: bool) -> str:
+    def _prompt(kind: str, part: str, items: list[dict]) -> str:
         hidden = ("slug", "aliases", "section", "extra")
         numbered = [
             {"id": n, **{k: v for k, v in item.items() if k not in hidden}}
             for n, item in enumerate(items, 1)
         ]
         group = f" del grup «{part.split('/', 1)[1]}»" if "/" in part else ""
-        prompt = (
+        return (
             f"Repassa aquestes fitxes{group}. {ABOUT[kind]}\n\n"
             "FITXES:\n" + json.dumps(numbered, ensure_ascii=False) + "\n\n"
             "Són bones i estan ben escrites: el normal és que la majoria es quedin com estan. "
             "Compara-les, dada per dada (xifres, noms, sistemes, decisions, conclusions), amb les "
             "frases que han canviat a la memòria.\n\n"
-            "- «canvis»: només quan una frase nova de la memòria fa FALS un tros de la fitxa. "
+            "Fes un canvi només quan una frase nova de la memòria fa FALS un tros de la fitxa. "
             "No n'hi ha prou que la memòria ho digui d'una altra manera, amb més detall o que hi "
             "falti alguna cosa. «fals» és el tros de la fitxa que ara és fals, copiat lletra per "
             "lletra i tan curt com es pugui; «nou» és el que hi va al seu lloc, i la frase sencera "
             "s'ha de llegir bé; «cita» és la frase nova de la memòria que ho demostra, copiada "
             "lletra per lletra (de 5 a 25 paraules seguides). Si una fitxa té dos trossos falsos, "
             "són dos canvis amb el mateix «id».\n"
-            "- «treu»: només si la fitxa parla d'una cosa que el treball ja no fa. «cita» és la "
-            "frase que hi havia abans i ara no.\n"
-        )
-        fields = [*FIELDS[kind], *(["flow"] if kind == "architectures" else [])]
-        if extend:
-            prompt += (
-                "- «nous»: com a molt una o dues fitxes, i només si una frase nova de la memòria "
-                "explica una cosa important d'aquest grup que cap fitxa no tracta. Tota la "
-                "resposta ha de sortir de la memòria: si no hi consta el motiu, no facis la fitxa. "
-                "«cita» és la frase nova on consta. Ja hi ha: " + "; ".join(known) + ".\n"
-            )
-        new = "{" + ", ".join(f'"{f}": …' for f in [*fields, "cita"]) + "}" if extend else ""
-        return prompt + (
-            '\nRespon NOMÉS amb aquest JSON: {"canvis": [{"id": 1, "fals": "…", "nou": "…", '
-            '"cita": "…"}], "treu": [{"id": 2, "cita": "…"}], "nous": ['
-            + new
-            + "]}. Si no cal res, deixa les tres llistes buides."
+            "Si la frase nova ja continua el que segueix a la fitxa, no ho repeteixis.\n\n"
+            'Respon NOMÉS amb aquest JSON: {"canvis": [{"id": 1, "fals": "…", "nou": "…", '
+            '"cita": "…"}]}. Si no cal res, deixa la llista buida.'
         )
 
     @staticmethod
-    def _parse(raw: str) -> dict[str, list]:
+    def _parse(raw: str) -> list:
         try:
-            reply = json.loads(raw[raw.index("{") : raw.rindex("}") + 1])
-            lists = {name: reply.get(name, []) for name in ("canvis", "treu", "nous")}
-        except (ValueError, AttributeError):
-            lists = {}
-        if not lists or not all(isinstance(value, list) for value in lists.values()):
+            fixes = json.loads(raw[raw.index("{") : raw.rindex("}") + 1])["canvis"]
+        except (ValueError, KeyError):
+            fixes = None
+        if not isinstance(fixes, list):
             raise Unavailable("No he pogut repassar aquest tros. Torna-ho a provar.")
-        return lists
+        return fixes
 
     def _get(self, version_id: int) -> MemoryVersion:
         version = self._repo.get(version_id)

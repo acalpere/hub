@@ -208,7 +208,7 @@ export const api = {
   putTfmFigure: (id: number, file: string, png: string) => request<void>("PUT", `/tfm/memory/${id}/figures/${file}`, { png }),
   activateTfmMemory: (id: number) => request<void>("POST", `/tfm/memory/${id}/activate`),
   useOriginalTfmMemory: () => request<void>("DELETE", "/tfm/memory/active"),
-  reviewTfmPart: (id: number, body: { part: string; items: unknown[]; known: string[]; extend: boolean }) =>
+  reviewTfmPart: (id: number, body: { part: string; items: unknown[] }) =>
     request<{ items: unknown[]; changes: Required<MemoryPart["changes"]> }>("POST", `/tfm/memory/${id}/review`, body),
   saveTfmPart: (id: number, body: { part: string; items: unknown[]; changes: MemoryPart["changes"] }) =>
     request<void>("PUT", `/tfm/memory/${id}/parts`, body),

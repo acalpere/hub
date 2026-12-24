@@ -43,8 +43,6 @@ class PngIn(BaseModel):
 class ReviewIn(BaseModel):
     part: str = Field(max_length=120)
     items: list[dict] = Field(max_length=20)
-    known: list[str] = Field(default_factory=list, max_length=400)
-    extend: bool = False
 
 
 class PartIn(BaseModel):
@@ -115,7 +113,7 @@ def activate(version_id: int, c: Container = Depends(container)):
 
 @router.post("/{version_id}/review")
 def review(version_id: int, body: ReviewIn, c: Container = Depends(container)):
-    return c.tfm_memory.review(version_id, body.part, body.items, body.known, body.extend)
+    return c.tfm_memory.review(version_id, body.part, body.items)
 
 
 @router.put("/{version_id}/parts", status_code=204)

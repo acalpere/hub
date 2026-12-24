@@ -19,7 +19,7 @@ export function TfmMemoryPage() {
   const busy = !!step;
   const pending = pendingParts(memory);
   const reviewed = memory?.derived.filter((d) => d.reviewed) ?? [];
-  const touched = reviewed.filter((d) => [d.changes.changed, d.changes.added, d.changes.removed].some((list) => list?.length));
+  const touched = reviewed.filter((d) => d.changes.changed?.length);
   const take = (file?: File) => { if (file && !busy) void uploadMemory(file); };
 
   return (
@@ -48,18 +48,13 @@ export function TfmMemoryPage() {
 
       {memory && reviewed.length > 0 && <>
         <h2>Què ha canviat</h2>
+        <p className="muted">Es corregeixen les dades que la memòria nova desmenteix. No se'n treu ni se n'afegeix cap: si has fet un canvi gran, repassa «Decisions».</p>
         {touched.length === 0 && <p className="muted">Cap fitxa no s'ha hagut de tocar.</p>}
         {touched.map(({ part, changes }) => (
           <details key={part} className="mem-changes">
-            <summary>{nameOf(part)} <span className="muted">{[
-              changes.changed?.length && `${changes.changed.length} ${changes.changed.length === 1 ? "canviada" : "canviades"}`,
-              changes.added?.length && `${changes.added.length} ${changes.added.length === 1 ? "nova" : "noves"}`,
-              changes.removed?.length && `${changes.removed.length} ${changes.removed.length === 1 ? "treta" : "tretes"}`,
-            ].filter(Boolean).join(" · ")}</span></summary>
+            <summary>{nameOf(part)} <span className="muted">{changes.changed!.length} {changes.changed!.length === 1 ? "canviada" : "canviades"}</span></summary>
             <ul>
-              {changes.changed?.map((title) => <li key={`c${title}`}>{title}</li>)}
-              {changes.added?.map((title) => <li key={`a${title}`}><b>Nova:</b> {title}</li>)}
-              {changes.removed?.map((title) => <li key={`r${title}`}><b>Treta:</b> {title}</li>)}
+              {changes.changed!.map((title) => <li key={title}>{title}</li>)}
             </ul>
           </details>
         ))}
