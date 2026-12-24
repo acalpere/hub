@@ -45,30 +45,41 @@ out = {}
 # 1. Adaptació sencera, com la fa el navegador
 service = TfmMemoryService(Memory(), tutor(REVIEW_MODEL)); 
 new = data["new"]; vid = service.upload("TFM_v8.4_repas.odt", None, new["sections"], new["figures"]).id; service.activate(vid)
-plain = lambda s: re.sub(r"[\W_]+", " ", f"{s['title']} {s['text']}").strip()
-known = {plain(s) for s in data["old"]}; changed = [s["title"] for s in new["sections"] if plain(s) not in known]
 parts = {f"decisions/{g['title']}": g["items"] for g in data["decisions"]} | {"concepts": data["concepts"], "architectures": data["architectures"], "glossary": service.glossary_items()}
-SIZE = {"decisions": 7, "concepts": 10, "architectures": 5, "glossary": 16}
-times, errors, report = [], [], {}
+SIZE = {"decisions": 12, "concepts": 10, "architectures": 5, "glossary": 20}
+questions = [i["q"] for g in data["decisions"] for i in g["items"]]
+times, errors, report, added = [], [], {}, set()
+original = service._reviewer.review; replies = {}
+def spy(document, prompt, *a):
+    text = original(document, prompt, *a); replies[prompt] = text; return text
+service._reviewer.review = spy
 def adapt(part):
-    items, size, kind = parts[part], SIZE[part.split("/")[0]], part.split("/")[0]
+    items, kind = parts[part], part.split("/")[0]; size = SIZE[kind]
     title = {"decisions": "q", "glossary": "term"}.get(kind, "name"); done, changes, pairs = [], {"changed": [], "added": [], "removed": []}, []
+    known = questions if kind == "decisions" else [i[title] for i in items]
     for at in range(0, len(items), size):
         piece = items[at:at + size]
         for attempt in itertools.count(1):
             t = time.time()
             try:
-                r = service.review(vid, part, piece, [i[title] for i in items], changed, at + size >= len(items)); times.append(time.time() - t); break
+                r = service.review(vid, part, piece, known, at + size >= len(items)); times.append(time.time() - t); break
             except Exception as e:
                 errors.append(f"{part}@{at}: {type(e).__name__}: {e} ({time.time() - t:.0f}s)")
                 if attempt == 3: r = {"items": piece, "changes": {}}; break
         done += r["items"]; [changes[k].extend(v) for k, v in r["changes"].items()]
-        pairs += [(a, b) for a, b in zip(piece, r["items"]) if a != b] if len(piece) == len(r["items"]) else []
-    service.save_part(vid, part, done, changes); report[part] = {"changes": changes, "pairs": pairs}
+        gone = set(r["changes"].get("removed", [])); left = [i for i in piece if i[title] not in gone]
+        pairs += [{"camp": k, "abans": a[k], "despres": b[k]} for a, b in zip(left, r["items"]) for k in a if a[k] != b.get(k)]
+        pairs += [{"nova": i} for i in r["items"][len(left):]]
+    repeated = {q for q in changes["added"] if q.lower() in added}; added.update(q.lower() for q in changes["added"] if kind == "decisions")
+    done = [i for i in done if i[title] not in repeated]
+    service.save_part(vid, part, done, changes); report[part] = {"changes": changes, "pairs": pairs, "repetides": sorted(repeated)}
 start = time.time(); first, *rest = parts; adapt(first)
 with ThreadPoolExecutor(3) as pool: list(pool.map(adapt, rest))
-out["adaptacio"] = {"segons": round(time.time() - start), "crides": len(times), "crida_max": round(max(times), 1), "errors": errors, "us": usage[:], "canvis": report, "apartats_canviats": changed}
-print({k: v for k, v in out["adaptacio"].items() if k not in ("us", "canvis", "apartats_canviats")}, {k: sum(u.get(k, 0) for u in usage) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")}, flush=True)
+out["adaptacio"] = {"segons": round(time.time() - start), "crides": len(times), "crida_max": round(max(times), 1), "errors": errors, "us": usage[:], "canvis": report, "respostes": list(replies.values())}
+print({k: v for k, v in out["adaptacio"].items() if k not in ("us", "canvis", "respostes")}, {k: sum(u.get(k, 0) for u in usage) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")}, {u["model"] for u in usage}, flush=True)
+print("PROPOSTES DEL MODEL (abans de filtrar):"); [print(r) for r in replies.values()]
+print("CANVIS QUE QUEDEN:"); [print(part, json.dumps(r, ensure_ascii=False)) for part, r in report.items() if any(r["changes"].values())]
+if "--nomes-adaptacio" in sys.argv: Path(sys.argv[3]).write_text(json.dumps(out, ensure_ascii=False, indent=1)); sys.exit()
 # 2. Documents afegits, amb Opus i amb un document inventat que cap model no pot saber
 library = StudyLibrary(Docs())
 library.add("aws", "Apunts de la feina.pdf", [{"title": "Cues", "text": "A la nostra empresa, la cua SQS de comandes té un visibility timeout de 437 segons i la DLQ es diu «peix-podrit». El límit de reintents és 9."}, {"title": "Còpies", "text": "Les còpies de seguretat es fan els dimarts a les 03:20 a la regió eu-south-2."}])

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Mida habitual d'una pregunta (tokens d'entrada i de sortida, amb el que el model pensa abans de
-# respondre), per dir quant costa. Els de la generació 4 compten menys tokens i no pensen.
-QUESTION = (7000, 1800)
-QUESTION_GEN_4 = (5200, 1200)
+# Mida habitual d'una pregunta (tokens d'entrada i de sortida), per dir quant costa. La de la
+# generació 4 està mesurada amb preguntes reals del TFM, AWS i GSI (24-12-2026). Els models nous
+# compten més tokens pel mateix text i pensen abans de respondre: la seva és una estimació.
+QUESTION = (10000, 2200)
+QUESTION_GEN_4 = (8000, 1300)
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,7 @@ MODELS = (
 )  # fmt: skip
 BY_KEY = {model.key: model for model in MODELS}
 DEFAULT_MODEL = "opus-5-6"
-REVIEW_MODEL = "haiku-5-5"  # adapta «Decisions», glossari… quan es puja una memòria nova del TFM
+REVIEW_MODEL = "sonnet-5-6"  # adapta «Decisions», glossari… quan es puja una memòria nova del TFM
 
 
 def stand_ins(model: TutorModel) -> tuple[TutorModel, ...]:

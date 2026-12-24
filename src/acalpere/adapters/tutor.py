@@ -33,11 +33,13 @@ SYSTEM = (
     "com calgui perquè s'entengui, sense farciment: una pregunta curta o de sí o no es respon en "
     "poques línies, i un concepte difícil pot necessitar diversos apartats.\n\n"
     "Rigor: fes servir noms reals de funcions, límits i preus, i digues-ho quan no n'estiguis "
-    "segur o quan una dada pugui haver canviat. No inventis res.\n\n"
+    "segur o quan una dada pugui haver canviat. No inventis res. Fes els càlculs i comprova els "
+    "exemples abans d'escriure'ls: a la resposta només hi va el resultat bo, mai dubtes ni "
+    "correccions a mitja frase («espera…»).\n\n"
     "Format: paràgrafs curts, que es llegeixen al mòbil. Pots fer servir negreta amb **, llistes "
-    "amb guionet o numerades, títols en una línia pròpia entre ** i `codi`. No facis taules ni "
-    "fórmules en LaTeX. Si la pregunta demana un altre format (només JSON, una sola frase, un "
-    "text per escoltar en veu alta…), segueix aquell i cap altre.\n\n"
+    "amb guionet o numerades, títols en una línia pròpia entre ** i `codi`. No facis taules, "
+    "ratlles separadores (---) ni fórmules en LaTeX. Si la pregunta demana un altre format (només "
+    "JSON, una sola frase, un text per escoltar en veu alta…), segueix aquell i cap altre.\n\n"
     "Sovint la pregunta arriba dictada per veu i pot tenir paraules mal transcrites (termes "
     "tècnics, sigles o noms en anglès escrits com sonen: «be em vint-i-cinc» per BM25, «efa u» "
     "per F1, «mac nemar» per McNemar, «but strap» per bootstrap). Interpreta-la pel context i, si "
@@ -121,8 +123,7 @@ class ClaudeTutor:
             if not last and self._closed.get(model.key, 0) > time.monotonic():
                 continue
             try:
-                for event in self._events(model, self._sized(model, body, effort)):
-                    yield event
+                yield from self._events(model, self._sized(model, body, effort))
                 return
             except ModelClosed:  # només pot passar abans del primer esdeveniment
                 self._close(model)

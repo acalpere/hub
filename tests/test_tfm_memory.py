@@ -88,28 +88,41 @@ def test_it_is_not_used_until_every_figure_is_there(model, client):
     assert client.get(f"{URL}/versions").json() == []
 
 
+QUOTE = "El sistema Zirconi obté un F1 de 0,91"
+
+
+def review(client, version, model, items, extend=False, **reply):
+    model.reply = {"canvis": [], "treu": [], "nous": [], **reply}
+    known = [item["q"] for item in items]
+    ask = {"part": "decisions/Dades", "items": items, "known": known, "extend": extend}
+    return client.post(f"{URL}/{version}/review", json=ask).json()
+
+
 def test_review_changes_only_what_the_memory_contradicts(model, client):
     version = upload(client)
     other = {"q": "Per què en català?", "a": "Perquè sí.", "section": "resum", "extra": True}
-    model.reply = {
-        "canvis": [{"id": 1, "a": "Perquè obté un F1 de 0,91.", "section": "no-existeix"}, {"id": 9, "a": "x"}],
-        "treu": [],
-        "nous": [
-            {"q": "Per què 0,91?", "a": "Per la mostra.", "section": "resum", "extra": False},
-            {"q": "Per què en català?", "a": "Repetida.", "section": "resum"},
-            {"q": "Sense resposta"},
+    new = {"q": "Per què 0,91?", "a": "Per la mostra.", "section": "resum"}
+    result = review(
+        client, version, model, [DECISION, other], extend=True,
+        canvis=[
+            {"id": 1, "fals": "0,80", "nou": "0,91", "cita": QUOTE},
+            {"id": 2, "fals": "Perquè sí", "nou": "Per la llengua", "cita": "Això no surt enlloc de la memòria"},
+            {"id": 2, "fals": "no hi és", "nou": "x", "cita": QUOTE},
+            {"id": 9, "fals": "0,80", "nou": "x", "cita": QUOTE},
+            "res",
         ],
-    }
-    ask = {"part": "decisions/Dades", "items": [DECISION, other], "known": [DECISION["q"], other["q"]], "extend": True}
-    result = client.post(f"{URL}/{version}/review", json=ask).json()
-    assert result["items"] == [
-        {**DECISION, "a": "Perquè obté un F1 de 0,91."},
-        other,
-        {"q": "Per què 0,91?", "a": "Per la mostra.", "section": "resum"},
-    ]
+        nous=[
+            {**new, "extra": False, "cita": QUOTE},
+            {**new, "q": "Per què en Català", "cita": QUOTE},
+            {**new, "q": "Sense cita?"},
+            {"q": "Sense resposta", "cita": QUOTE},
+        ],
+    )  # fmt: skip
+    assert result["items"] == [{**DECISION, "a": "Perquè obté un F1 de 0,91."}, other, new]
     assert result["changes"] == {"changed": [DECISION["q"]], "added": ["Per què 0,91?"], "removed": []}
     document, prompt = model.reviewed[-1]
     assert "[5-resultats] 5. Resultats" in document and DECISION["q"] in prompt
+    assert "ARA HI SÓN I ABANS NO:\n- El sistema Zirconi obté un F1 de 0,91." in document
 
     saved = {"part": "decisions/Dades", "items": result["items"], "changes": result["changes"]}
     assert client.put(f"{URL}/{version}/parts", json=saved).status_code == 204
@@ -120,6 +133,30 @@ def test_review_changes_only_what_the_memory_contradicts(model, client):
     upload(client, text="Zirconi, 0,95.")
     [part] = client.get(URL).json()["derived"]
     assert part["items"] == result["items"] and not part["reviewed"]
+
+
+def test_review_needs_a_quote_that_really_changed(model, client):
+    upload(client)
+    version = upload(client, text="El sistema Zirconi obté un F1 de 0,91. Ara fem servir 304 bases netes.")
+    fix = {"id": 1, "fals": "0,80", "nou": "0,91"}
+    # La frase ja hi era a la versió d'on venen les fitxes: no és cap canvi.
+    assert review(client, version, model, [DECISION], canvis=[{**fix, "cita": QUOTE}])["items"] == [DECISION]
+    quote = "Ara fem servir 304 bases netes"
+    assert review(client, version, model, [DECISION], canvis=[{**fix, "cita": quote}])["items"] != [DECISION]
+    # Una xifra que no surt a la memòria, o un tros que només és part d'una altra xifra.
+    invented = [{**fix, "nou": "0,97", "cita": quote}, {**fix, "fals": "80", "nou": "304", "cita": quote}]
+    assert review(client, version, model, [DECISION], canvis=invented[:1])["items"] == [DECISION]
+    assert review(client, version, model, [DECISION], canvis=invented[1:])["items"] == [DECISION]
+
+
+def test_review_removes_only_what_the_memory_no_longer_says(model, client):
+    upload(client)
+    version = upload(client, text="Ara només hi ha regles escrites a mà.")
+    items = [DECISION, {**DECISION, "q": "Altra?"}]
+    kept = review(client, version, model, items, treu=[{"id": 1, "cita": "Ara només hi ha regles escrites"}, 1])
+    assert kept["items"] == items
+    result = review(client, version, model, items, treu=[{"id": 1, "cita": QUOTE}])
+    assert result["items"] == items[1:] and result["changes"]["removed"] == [DECISION["q"]]
 
 
 def test_a_decision_follows_its_section_when_the_number_changes(model, client):
@@ -133,7 +170,7 @@ def test_a_decision_follows_its_section_when_the_number_changes(model, client):
 def test_review_does_not_empty_a_group_nor_accept_nonsense(model, client):
     version = upload(client)
     ask = {"part": "decisions/Dades", "items": [DECISION], "known": []}
-    model.reply = {"canvis": [], "treu": [1], "nous": []}
+    model.reply = {"canvis": [], "treu": [{"id": 1, "cita": "x"}], "nous": []}
     assert client.post(f"{URL}/{version}/review", json=ask).json()["items"] == [DECISION]
     model.reply = "Ho sento, no puc."
     assert client.post(f"{URL}/{version}/review", json=ask).status_code == 503
