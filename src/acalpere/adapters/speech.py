@@ -14,9 +14,11 @@ log = logging.getLogger(__name__)
 
 
 class PollySpeaker:
-    def __init__(self, region: str, voice: str = "Arlet", client=None):
+    # Català per a les explicacions; anglès (britànic i americà) per als phrasal verbs.
+    VOICES = {"ca-ES": "Arlet", "en-GB": "Amy", "en-US": "Joanna"}
+
+    def __init__(self, region: str, client=None):
         self._region = region
-        self._voice = voice
         self._client = client
 
     def _polly(self):
@@ -26,12 +28,12 @@ class PollySpeaker:
             self._client = boto3.client("polly", region_name=self._region)
         return self._client
 
-    def synthesize(self, text: str) -> bytes:
+    def synthesize(self, text: str, language: str = "ca-ES") -> bytes:
         try:
             out = self._polly().synthesize_speech(
                 Text=text,
-                VoiceId=self._voice,
-                LanguageCode="ca-ES",
+                VoiceId=self.VOICES[language],
+                LanguageCode=language,
                 Engine="neural",
                 OutputFormat="mp3",
                 SampleRate="24000",

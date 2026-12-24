@@ -97,7 +97,7 @@ export function PageHighlighter({ children }: { children: ReactNode }) {
 }
 
 // Nom llegible de la pàgina on és el subratllat, a partir del camí (p. ex. /gci/temari/xarxes → «GSI · Temari · Xarxes»).
-const SECTIONS: Record<string, string> = { gci: "GSI", aws: "AWS", tfm: "TFM", cyrano: "Cyrano" };
+const SECTIONS: Record<string, string> = { gci: "GSI", aws: "AWS", tfm: "TFM", phrasal: "Phrasal verbs", cyrano: "Cyrano" };
 export function pageLabel(topic: string): string {
   const [path = "", hash] = topic.split("#");
   const parts = path.split("/").filter(Boolean).map((part) => decodeURIComponent(part));

@@ -394,6 +394,50 @@ class GciHighlightRow(Base):
     )
 
 
+class PhrasalCardRow(Base):
+    """Progrés d'un phrasal verb: la caixa del repàs espaiat i quan torna a tocar."""
+
+    __tablename__ = "phrasal_cards"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    box: Mapped[int] = mapped_column(Integer, nullable=False)
+    due: Mapped[date] = mapped_column(Date, nullable=False)
+    seen: Mapped[int] = mapped_column(Integer, nullable=False)
+    started: Mapped[date | None] = mapped_column(Date)
+
+
+class PhrasalVerbRow(Base):
+    """Phrasal verb que ha afegit l'usuari; `data` té la mateixa forma que phrasal/verbs.json."""
+
+    __tablename__ = "phrasal_verbs"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now, server_default=func.now()
+    )
+
+
+class PhrasalSavedRow(Base):
+    __tablename__ = "phrasal_saved"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    question: Mapped[str] = mapped_column(String(300), nullable=False)
+    answer: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now, server_default=func.now()
+    )
+
+
 class AwsExamMissRow(Base):
     __tablename__ = "aws_exam_misses"
 

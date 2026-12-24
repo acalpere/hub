@@ -15,6 +15,7 @@ from .glossary import GlossaryTerm
 from .hub import Access, Agent, Site
 from .identity import Content, Passkey, PasskeyCredential, Profile, User
 from .inheritance import Fill, Finca, Missatge, Parametres, Pis
+from .phrasal import PhrasalCard
 from .study import StudyDocument
 from .tfm import DerivedPart, MemoryVersion
 from .verses import Verse, VerseSettings
@@ -283,8 +284,8 @@ class Tutor(Protocol):
 
 
 class Speaker(Protocol):
-    def synthesize(self, text: str) -> bytes:
-        """Àudio (MP3) del text llegit en veu alta, en català central."""
+    def synthesize(self, text: str, language: str = "ca-ES") -> bytes:
+        """Àudio (MP3) del text llegit en veu alta, en català central si no es diu res més."""
         ...
 
 
@@ -345,6 +346,22 @@ class HighlightRepository(Protocol):
     def add(self, user_id: int, highlight) -> object: ...
 
     def delete(self, user_id: int, highlight_id: int) -> bool: ...
+
+
+class PhrasalRepository(Protocol):
+    def cards(self, user_id: int) -> dict[str, PhrasalCard]: ...
+
+    def put_card(self, user_id: int, card: PhrasalCard) -> PhrasalCard: ...
+
+    def own(self, user_id: int) -> list[dict]:
+        """Els verbs que ha afegit l'usuari, l'últim primer."""
+        ...
+
+    def add_own(self, user_id: int, key: str, data: dict) -> None: ...
+
+    def remove_own(self, user_id: int, key: str) -> bool:
+        """Treu el verb i el seu progrés."""
+        ...
 
 
 class GlossaryRepository(Protocol):

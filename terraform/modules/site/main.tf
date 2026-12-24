@@ -153,7 +153,7 @@ resource "aws_cloudfront_distribution" "this" {
   dynamic "ordered_cache_behavior" {
     for_each = [
       "/api/v1/*/tutor/stream", "/api/v1/*/explain", "/api/v1/*/quiz", "/api/v1/*/test",
-      "/api/v1/aws/exam", "/api/v1/aws/needs",
+      "/api/v1/aws/exam", "/api/v1/aws/needs", "/api/v1/phrasal/verbs",
     ]
     content {
       path_pattern               = ordered_cache_behavior.value

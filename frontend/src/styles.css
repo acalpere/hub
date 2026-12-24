@@ -2303,3 +2303,57 @@ html.review-lock .foot { display: none; }
   .model-row { flex-direction: column; gap: 0.5rem; }
   .model-cost { width: auto; text-align: left; }
 }
+
+/* Phrasal verbs */
+.pv-card { margin: 1.2rem 0; padding: clamp(1.1rem, 4vw, 2rem); border: 1px solid var(--rule); background: var(--card); }
+.pv-card > p:first-child { margin-top: 0; }
+.pv-ask { max-width: 28ch; margin: 0.6rem 0 1rem; font-size: clamp(1.4rem, 4.5vw, 1.9rem); line-height: 1.3; }
+.pv-mark { background: none; color: var(--g-accent); font-weight: 600; }
+.pv-gap { color: var(--g-accent); letter-spacing: 0.04em; }
+.pv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; margin: 1rem 0 0; }
+.pv-actions .btn { flex: none; }
+.pv-actions button, .pv-options button, .pv-filters button { min-height: 2.5rem; }
+.phrasal button.ghost { border: 1px solid var(--rule); background: transparent; color: var(--fg); }
+.phrasal button.ghost[aria-pressed="true"] { border-color: var(--g-accent); color: var(--g-accent); box-shadow: inset 0 -2px var(--g-accent); }
+.pv-answer, .pv-add { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; }
+.pv-answer input, .pv-add input { flex: 1 1 14rem; padding: 0.6rem 0.5rem; font-size: 1rem; }
+.pv-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem 1rem; margin: 0.8rem 0; }
+.pv-filters > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pv-accent { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--muted); font: 0.88rem var(--sans); }
+.pv-mic { display: flex; align-items: center; gap: 0.8rem; color: var(--muted); font: 0.92rem var(--sans); }
+.pv-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.6rem; margin-top: 1rem; }
+.pv-options button { padding: 0.7rem 0.9rem; text-align: left; line-height: 1.35; }
+.phrasal .pv-options button:disabled { cursor: default; opacity: 0.6; }
+.phrasal .pv-options button.right { border-color: #3f8f63; opacity: 1; }
+.phrasal .pv-options button.wrong { border-color: #c0544c; opacity: 1; }
+.pv-result { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+.pv-result p { margin: 0.4rem 0; }
+.pv-right { color: #2f7a50; font-weight: 600; }
+.pv-wrong { color: #a3313f; font-weight: 600; }
+:root[data-theme="dark"] .pv-right { color: #8fc9a3; }
+:root[data-theme="dark"] .pv-wrong { color: #e58c86; }
+.pv-example { margin: 0.7rem 0; padding-left: 0.9rem; border-left: 1px solid var(--g-accent); line-height: 1.5; }
+.pv-example > span { display: block; }
+.pv-example > span + span { color: var(--muted); }
+.pv-list { list-style: none; margin: 1rem 0; padding: 0; }
+.pv-row { border-top: 1px solid var(--rule); }
+.pv-row summary { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; align-items: baseline; gap: 0.2rem 1rem; padding: 0.7rem 0.2rem; cursor: pointer; list-style: none; }
+.pv-row summary::-webkit-details-marker, .pv-group > summary::-webkit-details-marker { display: none; }
+.pv-row summary strong { font-size: 1.1rem; }
+.pv-row summary > span { color: var(--muted); }
+.pv-state { color: var(--muted); font: 0.8rem var(--sans); }
+.pv-state.aprenent, .pv-state.sabut { color: var(--g-accent); }
+.pv-state.sabut { font-weight: 600; }
+.pv-detail { padding: 0 0.2rem 1.2rem; }
+.pv-group { border-top: 1px solid var(--rule); }
+.pv-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; cursor: pointer; list-style: none; }
+.pv-group > summary h2 { margin: 0; padding: 0; border: 0; border-image: none; }
+.pv-targets { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.8rem 0; padding: 0; list-style: none; }
+.pv-targets li { color: var(--muted); }
+.pv-targets li.used { color: var(--g-accent); font-weight: 600; }
+.pv-chat .concept-chat { max-height: none; }
+.pv-chat .concept-chat .me p { margin: 0; }
+@media (max-width: 40rem) {
+  .pv-row summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .pv-row summary > span { grid-row: 2; grid-column: 1 / -1; }
+}

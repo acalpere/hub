@@ -26,6 +26,11 @@ import { GciHighlights } from "./pages/GciHighlightsPage";
 import { AwsHighlights } from "./pages/AwsHighlightsPage";
 import { AwsExam } from "./pages/AwsExamPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
+import { PhrasalLayout } from "./components/PhrasalAskBar";
+import { PhrasalHome, PhrasalList, PhrasalParticles, PhrasalSort } from "./pages/PhrasalPage";
+import { PhrasalPractice } from "./pages/PhrasalPracticePage";
+import { PhrasalTalk } from "./pages/PhrasalTalkPage";
+import { PhrasalDrawer } from "./pages/PhrasalDrawerPage";
 import { CyranoPage } from "./pages/CyranoPage";
 import { GestioLayout } from "./pages/GestioPage";
 import { GeneralPage } from "./pages/GeneralPage";
@@ -101,6 +106,16 @@ export function App() {
             <Route path="calaix" element={<GciDrawer />} />
             <Route path="glossari" element={<GlossaryPage key="gci" section="gci" />} />
             <Route path="subratllats" element={<GciHighlights />} />
+          </Route>
+          <Route path="phrasal" element={<PhrasalLayout />}>
+            <Route index element={<PhrasalHome />} />
+            <Route path="tria" element={<PhrasalSort />} />
+            <Route path="practicar" element={<PhrasalPractice />} />
+            <Route path="llista" element={<PhrasalList />} />
+            <Route path="particules" element={<PhrasalParticles />} />
+            <Route path="conversa" element={<PhrasalTalk />} />
+            <Route path="calaix" element={<PhrasalDrawer />} />
+            <Route path="glossari" element={<GlossaryPage key="phrasal" section="phrasal" />} />
           </Route>
           <Route path="seguretat" element={<Navigate to="/gestio/seguretat" replace />} />
           <Route path="gestio" element={<GestioLayout />}>

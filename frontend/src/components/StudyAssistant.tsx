@@ -2,6 +2,7 @@ import { figureSrc } from "../tfm/Figures";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
+import type { StudyMode } from "../api";
 import { canSpeak, speak, unlockSpeech } from "./speech";
 import { Conversation, MicButton, VoiceMeter, useDictation, useTutor, type Turn } from "./TutorChat";
 import { AssistantHighlighter, HighlightsButton, useHighlightStore } from "../highlights";
@@ -30,7 +31,7 @@ function SaveButton({ done, onSave }: { done: boolean; onSave: () => void }) {
 const EXPLAIN = "Explica'm millor això que he seleccionat: què vol dir, per què és important i un exemple concret.";
 
 export interface StudyAssistantProps {
-  mode: "aws" | "tfm" | "gci";
+  mode: StudyMode;
   storageKey: string;
   label: string; // nom accessible del botó i del diàleg
   logo: ReactNode;

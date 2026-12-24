@@ -26,6 +26,13 @@ function voice(): SpeechSynthesisVoice | undefined {
 }
 if (synth) synth.addEventListener?.("voiceschanged", () => { picked = undefined; });
 
+/** Les explicacions són en català; els phrasal verbs, en anglès britànic o americà. */
+export type SpeechLanguage = "ca-ES" | "en-GB" | "en-US";
+function englishVoice(language: SpeechLanguage): SpeechSynthesisVoice | undefined {
+  const voices = (synth?.getVoices() ?? []).filter((v) => v.lang.toLowerCase().startsWith("en"));
+  return voices.find((v) => v.lang.replace("_", "-") === language) ?? voices[0];
+}
+
 /** Treu el format (markdown, enllaços, codi) perquè es llegeixi net. */
 export function plain(text: string): string {
   return text
@@ -57,12 +64,12 @@ function pieces(text: string, max = 1400): string[] {
   return out;
 }
 
-async function fetchAudio(text: string, signal: AbortSignal): Promise<string> {
+async function fetchAudio(text: string, signal: AbortSignal, language: SpeechLanguage): Promise<string> {
   const res = await fetch("/api/v1/speech", {
     method: "POST",
     credentials: "same-origin",
     headers: { "X-Requested-With": "acalpere", "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, language }),
     signal,
   });
   if (!res.ok) throw new Error(`veu ${res.status}`);
@@ -86,9 +93,9 @@ function silence(): string {
 }
 let cloudOff = 0; // si el servidor no té veu (en local, o falla), es fa servir la del navegador una estona
 
-/** Llegeix el text en veu alta: amb la veu catalana del servidor i, si no n'hi ha, amb la del navegador. */
-export function speak(text: string, onDone: () => void): () => void {
-  if (!player || Date.now() < cloudOff) return speakLocal(text, onDone);
+/** Llegeix el text en veu alta: amb la veu del servidor i, si no n'hi ha, amb la del navegador. */
+export function speak(text: string, onDone: () => void, language: SpeechLanguage = "ca-ES"): () => void {
+  if (!player || Date.now() < cloudOff) return speakLocal(text, onDone, language);
   const parts = pieces(text);
   const abort = new AbortController();
   let cancelled = false;
@@ -98,7 +105,7 @@ export function speak(text: string, onDone: () => void): () => void {
     if (cancelled) return;
     if (i >= parts.length) return onDone();
     // Mentre sona un tros, es demana el següent perquè no hi hagi silencis.
-    const following = i + 1 < parts.length ? fetchAudio(parts[i + 1]!, abort.signal) : null;
+    const following = i + 1 < parts.length ? fetchAudio(parts[i + 1]!, abort.signal, language) : null;
     following?.catch(() => undefined);
     ready.then((url) => {
       if (cancelled) return;
@@ -111,10 +118,10 @@ export function speak(text: string, onDone: () => void): () => void {
       if (cancelled) return;
       // Sense veu al servidor: la resta es llegeix amb la del navegador.
       cloudOff = Date.now() + 5 * 60_000;
-      local = speakLocal(parts.slice(i).join(" "), onDone);
+      local = speakLocal(parts.slice(i).join(" "), onDone, language);
     });
   };
-  if (parts.length) next(0, fetchAudio(parts[0]!, abort.signal));
+  if (parts.length) next(0, fetchAudio(parts[0]!, abort.signal, language));
   else onDone();
   return () => {
     cancelled = true;
@@ -128,7 +135,7 @@ export function speak(text: string, onDone: () => void): () => void {
 }
 
 /** Llegeix el text a trossos amb la veu del navegador (els navegadors tallen les frases molt llargues). */
-function speakLocal(text: string, onDone: () => void): () => void {
+function speakLocal(text: string, onDone: () => void, language: SpeechLanguage): () => void {
   if (!synth) { onDone(); return () => undefined; }
   synth.cancel();
   const chunks = plain(text).match(/[^.!?;:]+[.!?;:]*/g)?.map((c) => c.trim()).filter(Boolean) ?? [];
@@ -138,9 +145,9 @@ function speakLocal(text: string, onDone: () => void): () => void {
     if (cancelled) return;
     if (i >= chunks.length) return onDone();
     const u = new SpeechSynthesisUtterance(chunks[i++]);
-    const v = voice();
+    const v = language === "ca-ES" ? voice() : englishVoice(language);
     if (v) u.voice = v;
-    u.lang = v && !NOT_CENTRAL.test(v.lang) ? v.lang : "ca-ES";
+    u.lang = v && !NOT_CENTRAL.test(v.lang) ? v.lang : language;
     u.rate = 1.02;
     u.onend = next;
     u.onerror = next;
