@@ -36,7 +36,8 @@ FINISH = "Acabem la conversa"  # com comença la pregunta que demana la correcci
 RULES = (
     'Als exemples en anglès, posa entre claudàtors només les paraules del phrasal verb: "I [gave '
     'up] coffee last year." o, si l\'objecte va al mig, "Can you [pick] me [up]?". Frases curtes i '
-    "naturals, de nivell B1-B2, i la traducció en català central, tal com ho diria algú de debò."
+    "naturals, de nivell B1-B2, i la traducció en català central, tal com ho diria algú de debò. "
+    "Repassa l'ortografia i la gramàtica de cada traducció abans de respondre."
 )
 RETRY = "Ara no ho he pogut preparar. Torna-ho a provar."
 
@@ -250,7 +251,8 @@ class PhrasalService:
                 f"{question}\n\n(Ara respon en català. Repassa tot el que he dit jo a la conversa: "
                 "1) els errors, amb la meva frase, la frase corregida en anglès i el perquè; "
                 "2) quins dels phrasal verbs que aprenc he fet servir bé o malament; "
-                "3) dues o tres frases meves que haurien sonat més naturals amb un phrasal verb. "
+                "3) dues o tres frases meves, copiades tal com les he dit, que haurien sonat més "
+                "naturals amb un phrasal verb; si no n'hi ha, no te n'inventis. "
                 "Si alguna paraula rara sembla un error del dictat, no la comptis. Sigues breu.)"
             )
         return (
