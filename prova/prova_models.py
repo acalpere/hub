@@ -38,9 +38,9 @@ def run(model, name, ask):
     return r
 
 CHAT = [
-    ("tfm-significat", lambda t: TfmTutorService(t).ask_stream("", "", "Per què un mètode tan senzill com BM25 va guanyar els models de llenguatge moderns a l'hora de trobar concursos?", [])),
-    ("tfm-revisa", lambda t: TfmTutorService(t).ask_stream("", "", "Què és el F1 macro i com l'he fet servir? Hi ha res que un tribunal em podria criticar?", [])),
-    ("tfm-curta", lambda t: TfmTutorService(t).ask_stream("", "", "Quantes bases netes hi ha?", [])),
+    ("tfm-significat", lambda t: TfmTutorService(t, TfmKnowledge).ask_stream("", "", "Per què un mètode tan senzill com BM25 va guanyar els models de llenguatge moderns a l'hora de trobar concursos?", [])),
+    ("tfm-revisa", lambda t: TfmTutorService(t, TfmKnowledge).ask_stream("", "", "Què és el F1 macro i com l'he fet servir? Hi ha res que un tribunal em podria criticar?", [])),
+    ("tfm-curta", lambda t: TfmTutorService(t, TfmKnowledge).ask_stream("", "", "Quantes bases netes hi ha?", [])),
     ("aws", lambda t: TutorService(t).ask_stream("SQS", "", "Quina diferència hi ha entre SQS i SNS i quan faig servir cadascun?", [])),
     ("gsi", lambda t: GciTutorService(t).ask_stream("", "", "Explica'm què és el model OSI", [])),
 ]
