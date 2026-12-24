@@ -7,13 +7,14 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator
 
 from ..domain.errors import Unavailable
 from ..domain.ports import Library
-from ..domain.tutor_models import TutorModel
+from ..domain.tutor_models import TutorModel, stand_ins
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ SYSTEM = (
 
 THINKING_ROOM = 4000  # el que el model pensa també compta dins del límit de tokens
 MAX_ROUNDS = 3  # vegades que el model pot obrir apartats abans de respondre
+DENIED_FOR = 600  # segons abans de tornar a provar un model que el compte té tancat
 READ_TOOL = "obre_apartats"
 UNAVAILABLE = "El tutor no està disponible ara mateix."
 REFUSED = "El model ha preferit no respondre aquesta pregunta. Prova de dir-ho d'una altra manera."
@@ -81,12 +83,62 @@ def build_messages(
     return merged
 
 
+class ModelClosed(Exception):
+    """El proveïdor no deixa fer servir aquest model amb aquest compte."""
+
+
 class ClaudeTutor:
     """El que és comú a Bedrock i a l'API. `model` es consulta a cada pregunta: el canvi que es fa
     a Gestió val de seguida, també a les Lambdes que ja estan enceses."""
 
     def __init__(self, model: Callable[[], TutorModel]):
         self._model = model
+        self._closed: dict[str, float] = {}  # model -> quan es torna a provar
+
+    def is_open(self, model: TutorModel) -> bool:
+        """Ho prova amb una pregunta mínima i ho recorda una estona."""
+        if self._closed.get(model.key, 0) > time.monotonic():
+            return False
+        body = {"max_tokens": 1, "messages": [{"role": "user", "content": "Hola"}]}
+        try:
+            for _ in self._events(model, body):
+                break
+        except ModelClosed:
+            self._close(model)
+            return False
+        except Exception:  # un error passatger no vol dir que estigui tancat
+            log.warning("No s'ha pogut provar %s", model.name, exc_info=True)
+        return True
+
+    def _close(self, model: TutorModel) -> None:
+        self._closed[model.key] = time.monotonic() + DENIED_FOR
+
+    def _open_events(self, chosen: TutorModel, body: dict, effort: str) -> Iterator[dict]:
+        """Els esdeveniments del model triat o, si el compte el té tancat, del primer substitut."""
+        candidates = (chosen, *stand_ins(chosen))
+        for model in candidates:
+            last = model is candidates[-1]
+            if not last and self._closed.get(model.key, 0) > time.monotonic():
+                continue
+            try:
+                for event in self._events(model, self._sized(model, body, effort)):
+                    yield event
+                return
+            except ModelClosed:  # només pot passar abans del primer esdeveniment
+                self._close(model)
+                log.warning("AWS té tancat %s en aquest compte", model.name)
+                if last:
+                    raise
+
+    @staticmethod
+    def _sized(model: TutorModel, body: dict, effort: str) -> dict:
+        if not model.thinks:
+            return body
+        return {
+            **body,
+            "max_tokens": body["max_tokens"] + THINKING_ROOM,
+            "output_config": {"effort": effort},
+        }
 
     def warm(self) -> None:
         return None
@@ -180,18 +232,12 @@ class ClaudeTutor:
         """Els trossos de text. Si el model demana apartats, se li donen i segueix."""
         try:
             model = self._model()
-            if model.thinks:
-                body = {
-                    **body,
-                    "max_tokens": body["max_tokens"] + THINKING_ROOM,
-                    "output_config": {"effort": effort},
-                }
             wrote = False
             for turn in range(MAX_ROUNDS + 2):
                 blocks: list[dict] = []
                 stop = None
                 fresh = True  # el text d'abans i el de després d'obrir apartats van separats
-                for event in self._events(model, body):
+                for event in self._open_events(model, body, effort):
                     if event.get("type") == "error":
                         raise ValueError(event.get("error"))
                     text = _collect(event, blocks)
@@ -301,10 +347,17 @@ class BedrockTutor(ClaudeTutor):
         self._bedrock()
 
     def _events(self, model: TutorModel, body: dict) -> Iterator[dict]:
-        response = self._bedrock().invoke_model_with_response_stream(
-            modelId=model.bedrock_id,
-            body=json.dumps({**body, "anthropic_version": "bedrock-2023-05-31"}),
-        )
+        client = self._bedrock()
+        try:
+            response = client.invoke_model_with_response_stream(
+                modelId=model.bedrock_id,
+                body=json.dumps({**body, "anthropic_version": "bedrock-2023-05-31"}),
+            )
+        except Exception as exc:
+            code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+            if code == "AccessDeniedException":
+                raise ModelClosed(str(exc)) from exc
+            raise
         for event in response["body"]:
             if "chunk" not in event:  # un error a mitja resposta (límit, temps esgotat…)
                 raise ValueError(event)

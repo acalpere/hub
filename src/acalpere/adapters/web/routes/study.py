@@ -19,9 +19,13 @@ class ModelIn(BaseModel):
 
 @router.get("/models")
 def models(c: Container = Depends(container)):
+    open_now, answering = c.tutor_models.status()
     return {
         "current": c.tutor_models.current().key,
-        "models": [shapes.tutor_model(x) for x in c.tutor_models.all()],
+        "answering": answering.key,
+        "models": [
+            {**shapes.tutor_model(x), "open": x.key in open_now} for x in c.tutor_models.all()
+        ],
     }
 
 

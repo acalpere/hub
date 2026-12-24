@@ -124,6 +124,42 @@ def test_failures_and_refusals_are_unavailable():
         _tutor(broken).answer(*ARGS)
 
 
+class Denied(Exception):
+    response = {"Error": {"Code": "AccessDeniedException"}}
+
+
+class ClosedBedrock(FakeBedrock):
+    """AWS només deixa fer servir els models de la generació 4."""
+
+    def invoke_model_with_response_stream(self, modelId, body):
+        if "-4-" not in modelId:
+            self.requests.append((modelId, None))
+            raise Denied("not available for this account")
+        return super().invoke_model_with_response_stream(modelId, body)
+
+
+def test_a_closed_model_is_replaced_until_aws_opens_it():
+    fake = ClosedBedrock(OPEN, TEXT, TEXT)
+    tutor = _tutor(fake)
+    assert tutor.answer(*ARGS, library=Library("d", lambda _: "x")) == "Hola món"
+    ids = [model_id.split("claude-")[1] for model_id, _ in fake.requests]
+    assert ids == ["opus-5-6", "sonnet-4-6", "sonnet-4-6"]
+    assert "output_config" not in fake.requests[1][1]
+    assert tutor.answer(*ARGS) == "Hola món"  # no torna a preguntar per Opus de seguida
+    assert len(fake.requests) == 4
+    tutor._closed.clear()  # ha passat l'estona i AWS ja l'ha obert
+    tutor._client = opened = FakeBedrock(TEXT)
+    assert tutor.answer(*ARGS) == "Hola món"
+    assert opened.requests[0][0].endswith("opus-5-6")
+
+
+def test_settings_tell_which_model_really_answers(admin, client, container):
+    container.tutor_models.is_open = _tutor(ClosedBedrock(TEXT, TEXT)).is_open
+    r = client.get("/api/v1/study/models").json()
+    assert (r["current"], r["answering"]) == ("opus-5-6", "sonnet-4-6")
+    assert {x["key"] for x in r["models"] if x["open"]} == {"haiku-4-5", "sonnet-4-6"}
+
+
 def test_memory_sections_are_opened_by_number_or_title():
     knowledge = TfmKnowledge().library
     assert "5.6 Resultats a prova" in knowledge.index()
@@ -146,8 +182,9 @@ def test_sections_of_several_documents_do_not_mix():
 
 
 def test_the_model_is_chosen_in_settings_and_used_everywhere(admin, client, container):
+    container.tutor_models.is_open = lambda _: True
     r = client.get("/api/v1/study/models").json()
-    assert r["current"] == "opus-5-6"
+    assert r["current"] == r["answering"] == "opus-5-6"
     assert [x["key"] for x in r["models"]] == [x.key for x in MODELS]
     assert all(x["question_cost"] > 0 for x in r["models"])
     assert client.put("/api/v1/study/model", json={"model": "sonnet-5-6"}).status_code == 200

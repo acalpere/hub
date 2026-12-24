@@ -53,8 +53,8 @@ def review(t):
     memoria = "\n\n".join(f"{x['title']}\n{x['text']}" for x in TfmKnowledge().sections)
     return t.review(memoria, "Torna només un JSON amb la forma {\"conceptes\": [{\"nom\": \"\", \"definicio\": \"\"}]} amb els 5 conceptes més importants.")
 
-wanted = {"opus-5-6": CHAT + LONG, "sonnet-5-6": CHAT[:2] + LONG[:1], "haiku-4-5": CHAT[:2], "haiku-5-5": CHAT[:2] + [("review", review)], "opus-5-5": CHAT[:1], "fable-5-2": CHAT[:1]}
+wanted = {"sonnet-4-6": CHAT + LONG, "haiku-4-5": CHAT[:2] + [("review", review)]}
 with ThreadPoolExecutor(6) as pool:
-    jobs = [pool.submit(run, m, n, f) for m in MODELS for n, f in wanted[m.key]]
+    jobs = [pool.submit(run, m, n, f) for m in MODELS for n, f in wanted.get(m.key, [])]
 results = [j.result() for j in jobs]
 Path(sys.argv[2]).write_text(json.dumps(results, ensure_ascii=False, indent=1))
