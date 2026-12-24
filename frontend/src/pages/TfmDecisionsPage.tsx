@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { sectionBySlug } from "../tfm/content";
-import { DECISIONS, type Decision } from "../tfm/decisions";
+import { DECISIONS, sectionBySlug } from "../tfm/content";
+import type { Decision } from "../tfm/decisions";
 
 const norm = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 

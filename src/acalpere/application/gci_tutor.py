@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from importlib.resources import files
 
 from ..domain.errors import InvalidInput, Unavailable
@@ -27,7 +27,9 @@ def _norm(text: str) -> str:
 
 
 class GciKnowledge:
-    def __init__(self, data: dict | None = None):
+    def __init__(self, data: dict | None = None, off: Callable[[], set[str]] | None = None):
+        """`off`: identificadors de les fonts que l'usuari ha apagat."""
+        self._off = off or set
         if data is None:
             path = files("acalpere.gci").joinpath("knowledge.json")
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -73,8 +75,13 @@ class GciKnowledge:
         picked = [topic for _, topic in scored[:limit]] or self.topics[:limit]
         blocks: list[str] = []
         size = 0
+        off = self._off()
         for topic in picked:
-            source_lines = [f"- {source['title']}: {source['url']}" for source in topic["sources"]]
+            source_lines = [
+                f"- {source['title']}: {source['url']}"
+                for source in topic["sources"]
+                if source["id"] not in off
+            ]
             block = (
                 f"BLOC {topic['block_number']}: {topic['block_title']}\n"
                 f"TEMA {topic['number']}: {topic['title']}\n"

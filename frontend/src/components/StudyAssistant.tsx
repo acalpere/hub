@@ -1,3 +1,4 @@
+import { figureSrc } from "../tfm/Figures";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
@@ -454,7 +455,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
                 {clips.length > 0 && <div className="chat-clips">
                   {clips.map((clip, i) => (
                     <span key={i} className="chat-clip">
-                      {clip.kind === "figure" ? <><img src={`/tfm/figures/${clip.file}`} alt="" /><span>Figura {clip.id}</span></>
+                      {clip.kind === "figure" ? <><img src={figureSrc(clip.file)} alt="" /><span>Figura {clip.id}</span></>
                         : clip.kind === "crop" ? <>{clip.image && <img src={clip.image} alt="" />}<span>{clip.text ? `«${short(clip.text, 110)}»` : `Retall: ${clip.label}`}</span></>
                         : <span>«{short(clip.text, 110)}»</span>}
                       <button type="button" aria-label="Treu-lo" title="Treu-lo" onClick={() => setClips((c) => c.filter((_, j) => j !== i))}>×</button>

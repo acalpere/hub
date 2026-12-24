@@ -684,6 +684,28 @@ h2.opt-title { margin: 1.5rem 0 1rem; padding: 0; border: 0; border-image: none;
 .decision summary:hover { color: var(--wine); }
 .decision > p { max-width: 38rem; margin: 0 0 0.6rem 1.4rem; line-height: 1.65; }
 .decision > .decision-src { margin-bottom: 1rem; color: var(--muted); font-size: 0.86rem; }
+.study-area { margin: 0.8rem 0; border: 1px solid var(--rule); background: var(--card); }
+.study-area > summary { display: flex; align-items: baseline; gap: 0.7rem; padding: 0.9rem 1.1rem; font-family: var(--serif); font-size: 1.15rem; font-weight: 600; cursor: pointer; }
+.study-area > summary .muted { font: 400 0.88rem var(--sans); }
+.study-area > :not(summary) { margin-left: 1.1rem; margin-right: 1.1rem; }
+.study-list { padding: 0; list-style: none; }
+.study-list li { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 0; border-bottom: 1px solid var(--rule); }
+.study-list input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--wine); }
+.study-list .study-name { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.study-list .study-name .muted { font-size: 0.86rem; }
+.study-list li.off .study-name { opacity: 0.55; }
+.study-list button { flex: none; }
+.mem-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; margin: 1.2rem 0; padding: 1.4rem; border: 1px dashed var(--wine); background: var(--card); }
+.mem-drop .quiz-cta { margin: 0; }
+.mem-drop.over { background: color-mix(in srgb, var(--card) 85%, var(--wine)); }
+.mem-progress progress { width: 100%; accent-color: var(--wine); }
+.mem-changes { border-bottom: 1px solid var(--rule); }
+.mem-changes summary { padding: 0.7rem 0.1rem; font-weight: 600; cursor: pointer; }
+.mem-changes summary .muted { margin-left: 0.5rem; font-weight: 400; }
+.mem-versions { margin: 0; padding: 0; list-style: none; }
+.mem-versions li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+.mem-versions li > span:first-child { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.mem-versions button { flex: none; }
 .tfm-chapters .mini-card > span { max-height: 3.1em; overflow: hidden; }
 .tfm .tile-chapters .tile-icon, .tfm .tile-concepts .tile-icon { color: var(--wine); }
 .tfm .tile { min-width: 0; }

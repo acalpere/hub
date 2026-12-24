@@ -1,3 +1,5 @@
+import type { MemoryPart, UploadedMemory } from "./tfm/content";
+
 export type Role = "admin" | "germa" | "usuari";
 export interface Profile { first_name: string; last_name: string; email: string; phone: string }
 export interface User extends Profile {
@@ -49,6 +51,10 @@ export interface TutorModel {
   question_cost: number; // dòlars, aproximats, d'una pregunta normal
   in_eu: boolean;
 }
+export interface StudyDocument { id: number; filename: string; enabled: boolean; chars: number; created_at: string }
+export interface StudySource { key: string; title: string; detail: string; enabled: boolean; fixed: boolean; url: string }
+export interface StudyArea { area: string; sources: StudySource[]; documents: StudyDocument[] }
+export interface TfmMemoryVersion { id: number; filename: string; saved_at: string | null; created_at: string; active: boolean }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -181,6 +187,24 @@ export const api = {
     request<{ cards: { question: string; answer: string }[] }>("POST", "/tfm/quiz", { topic, level, count }),
   tfmMarks: () => request<Record<string, number>>("GET", "/tfm/marks"),
   setTfmMark: (key: string, level: number) => request<Record<string, number>>("PUT", "/tfm/marks", { key, level }),
+  studyDocuments: () => request<StudyArea[]>("GET", "/study/documents"),
+  addStudyDocument: (area: string, filename: string, sections: { title: string; text: string }[]) =>
+    request<StudyDocument>("POST", `/study/${area}/documents`, { filename, sections }),
+  setStudyDocument: (id: number, enabled: boolean) => request<void>("PUT", `/study/documents/${id}`, { enabled }),
+  removeStudyDocument: (id: number) => request<void>("DELETE", `/study/documents/${id}`),
+  setStudySource: (area: string, key: string, enabled: boolean) => request<void>("PUT", `/study/${area}/sources/${key}`, { enabled }),
+  tfmMemory: () => request<UploadedMemory | null>("GET", "/tfm/memory"),
+  tfmMemoryVersions: () => request<TfmMemoryVersion[]>("GET", "/tfm/memory/versions"),
+  tfmMemoryGlossary: () => request<GlossaryTerm[]>("GET", "/tfm/memory/glossary"),
+  uploadTfmMemory: (memory: { filename: string; saved_at: string; sections: unknown[]; figures: unknown[] }) =>
+    request<{ id: number }>("POST", "/tfm/memory", memory),
+  putTfmFigure: (id: number, file: string, png: string) => request<void>("PUT", `/tfm/memory/${id}/figures/${file}`, { png }),
+  activateTfmMemory: (id: number) => request<void>("POST", `/tfm/memory/${id}/activate`),
+  useOriginalTfmMemory: () => request<void>("DELETE", "/tfm/memory/active"),
+  reviewTfmPart: (id: number, body: { part: string; items: unknown[]; known: string[]; changed: string[]; extend: boolean }) =>
+    request<{ items: unknown[]; changes: Required<MemoryPart["changes"]> }>("POST", `/tfm/memory/${id}/review`, body),
+  saveTfmPart: (id: number, body: { part: string; items: unknown[]; changes: MemoryPart["changes"] }) =>
+    request<void>("PUT", `/tfm/memory/${id}/parts`, body),
   tfmSaved: () => request<SavedAnswer[]>("GET", "/tfm/saved"),
   saveTfmAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/tfm/saved", { question, answer }),
   deleteTfmSaved: (id: number) => request<void>("DELETE", `/tfm/saved/${id}`),

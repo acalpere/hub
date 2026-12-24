@@ -1,6 +1,8 @@
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api";
 import { architectureBySlug, conceptBySlug, sectionBySlug } from "../tfm/content";
+import { useMemory } from "../tfm/memory";
+import { LoadingSpinner } from "./LoadingSpinner";
 import { StudyAssistant } from "./StudyAssistant";
 import { TfmLogo } from "./TfmLogo";
 import { MentionedFigures } from "../tfm/Figures";
@@ -13,6 +15,7 @@ function titleFor(section: string, slug?: string) {
   if (section === "calaix") return "Calaix de sastre";
   if (section === "glossari") return "Glossari";
   if (section === "decisions") return "Decisions";
+  if (section === "memoria") return "Memòria";
   if (section === "repas") return "Repàs general";
   return undefined;
 }
@@ -47,11 +50,13 @@ export const TFM_EXPLAIN = "Explica'm millor això que he seleccionat de la mem�
 
 export function TfmLayout() {
   const { pathname } = useLocation();
+  const memory = useMemory(); // la memòria que val: la pujada, si n'hi ha
   const review = pathname.startsWith("/tfm/repas"); // el Repàs general ja té l'assistent al costat
+  if (!memory.ready) return <LoadingSpinner />;
   return (
     <div className={`aws-shell tfm-shell${review ? " tfm-shell-review" : ""}`}>
       <TfmCrumbs />
-      <Outlet />
+      <Outlet key={memory.version} />
       {!review && <StudyAssistant mode="tfm" explain={TFM_EXPLAIN} storageKey="tfm-session" label="Assistent del TFM" logo={<TfmLogo />} drawer="/tfm/calaix"
         save={(q, a) => api.saveTfmAnswer(q, a)} placeholder="Què vols entendre o assajar?" hint="Pregunta qualsevol detall de la memòria, de P1/P2 o de l'arquitectura AWS. Si vols que et comenti una gràfica, digues-ne el número (p. ex. «comenta'm la figura 5.3»)."
         extras={(answer) => <MentionedFigures text={answer} />} />}
