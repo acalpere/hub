@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 # Mida habitual d'una pregunta (tokens d'entrada i de sortida, amb el que el model pensa abans de
-# respondre), per dir quant costa. Haiku 4.5 compta menys tokens pel mateix text i no pensa.
+# respondre), per dir quant costa. Els de la generació 4 compten menys tokens i no pensen.
 QUESTION = (7000, 1800)
-QUESTION_HAIKU_4 = (5200, 1200)
+QUESTION_GEN_4 = (5200, 1200)
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,7 @@ class TutorModel:
     @property
     def question_cost(self) -> float:
         """Dòlars, aproximats, d'una pregunta normal."""
-        tokens_in, tokens_out = QUESTION if self.thinks else QUESTION_HAIKU_4
+        tokens_in, tokens_out = QUESTION if self.thinks else QUESTION_GEN_4
         return (tokens_in * self.price_in + tokens_out * self.price_out) / 1_000_000
 
 
@@ -49,6 +49,11 @@ MODELS = (
         2.0, 10.0, "El del mig: explica bé i costa la meitat que l'Opus.",
     ),
     TutorModel(
+        "sonnet-4-6", "Sonnet 4.6", "eu.anthropic.claude-sonnet-4-6", "claude-sonnet-4-6",
+        3.30, 16.50, "El Sonnet anterior. Explica bé i respon sense pensar-s'ho abans.",
+        thinks=False,
+    ),
+    TutorModel(
         "opus-5-6", "Opus 5.6", "global.anthropic.claude-opus-5-6", "claude-opus-5-6",
         4.0, 20.0, "Explica amb més profunditat. És el que respon al xat de Claude.",
     ),
@@ -64,3 +69,9 @@ MODELS = (
 BY_KEY = {model.key: model for model in MODELS}
 DEFAULT_MODEL = "opus-5-6"
 REVIEW_MODEL = "haiku-5-5"  # adapta «Decisions», glossari… quan es puja una memòria nova del TFM
+
+
+def stand_ins(model: TutorModel) -> tuple[TutorModel, ...]:
+    """Qui respon, per ordre, mentre AWS no deixa fer servir el model triat en aquest compte."""
+    keys = ("haiku-4-5",) if model.key.startswith("haiku") else ("sonnet-4-6", "haiku-4-5")
+    return tuple(BY_KEY[key] for key in keys if key != model.key)

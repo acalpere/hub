@@ -2288,6 +2288,7 @@ html.review-lock .foot { display: none; }
 /* Gestió › General: model dels assistents d'estudi */
 .tutor-models { margin-top: 2.4rem; }
 .tutor-models .small { word-break: normal; }
+.model-closed { max-width: 46rem; margin: 1rem 0 0; padding: 0.6rem 0.85rem; border: 1px solid var(--wine); font-family: var(--serif); }
 .model-list { display: flex; flex-direction: column; gap: 0.6rem; max-width: 46rem; margin: 1.2rem 0 1rem; }
 .model-row { display: flex; justify-content: space-between; gap: 1.2rem; width: 100%; padding: 0.9rem 1rem; border: 2px solid var(--rule); border-radius: 0; background: var(--card); color: var(--fg); font-family: var(--serif); text-align: left; }
 .model-row:hover { filter: none; border-color: var(--wine); }

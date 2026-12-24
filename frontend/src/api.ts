@@ -50,6 +50,7 @@ export interface TutorModel {
   key: string; name: string; summary: string; price_in: number; price_out: number; // dòlars per milió de tokens
   question_cost: number; // dòlars, aproximats, d'una pregunta normal
   in_eu: boolean;
+  open: boolean; // si AWS el deixa fer servir en aquest compte
 }
 export interface StudyDocument { id: number; filename: string; enabled: boolean; chars: number; created_at: string }
 export interface StudySource { key: string; title: string; detail: string; enabled: boolean; fixed: boolean; url: string }
@@ -248,7 +249,7 @@ export const api = {
   mfaKey: (code: string) => request<{ secret: string; uri: string }>("POST", "/auth/mfa/key", { code }),
   randomVerse: (exclude?: number) =>
     request<Verse | null>("GET", `/verses/random${exclude ? `?exclude=${exclude}` : ""}`),
-  tutorModels: () => request<{ current: string; models: TutorModel[] }>("GET", "/study/models"),
+  tutorModels: () => request<{ current: string; answering: string; models: TutorModel[] }>("GET", "/study/models"),
   setTutorModel: (model: string) => request<{ current: string }>("PUT", "/study/model", { model }),
   verseSettings: () => request<VerseSettings>("GET", "/verses/settings"),
   setVerseSettings: (s: VerseSettings) => request<VerseSettings>("PUT", "/verses/settings", s),

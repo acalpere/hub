@@ -188,6 +188,7 @@ def build_container(settings: Settings) -> Container:
     )
     tutor_models = TutorModelService(SqlTutorModelRepository(sf))
     tutor = make_tutor(settings, tutor_models.current)
+    tutor_models.is_open = tutor.is_open
     # Repassar el contingut amb una memòria nova és feina mecànica: la fa el model més barat.
     reviewer = make_tutor(settings, lambda: BY_KEY[REVIEW_MODEL])
     tfm_memory = TfmMemoryService(SqlMemoryRepository(sf), reviewer)
