@@ -69,7 +69,7 @@ MODELS = (
 )  # fmt: skip
 BY_KEY = {model.key: model for model in MODELS}
 DEFAULT_MODEL = "opus-5-6"
-REVIEW_MODEL = "haiku-5-5"  # adapta «Decisions», glossari… quan es puja una memòria nova del TFM
+REVIEW_MODEL = "sonnet-5-6"  # adapta «Decisions», glossari… quan es puja una memòria nova del TFM
 
 
 def stand_ins(model: TutorModel) -> tuple[TutorModel, ...]:
