@@ -121,11 +121,10 @@ export async function switchVersion(id: number | null) {
 // --- adaptar -------------------------------------------------------------------------------
 
 type Item = Record<string, unknown>;
-type Changes = Required<MemoryPart["changes"]>;
+type Reviewed = { items: unknown[]; changes: Required<MemoryPart["changes"]> };
 const CHUNK: Record<string, number> = { decisions: 12, concepts: 10, architectures: 5, glossary: 20 };
 const PARALLEL = 3;
 const kindOf = (part: string) => part.split("/")[0]!;
-const titleOf = (item: Item) => String(item.q ?? item.term ?? item.name ?? "");
 
 /** Els grups de contingut que encara no s'han repassat amb la memòria que val. */
 export function pendingParts(memory: UploadedMemory | null): string[] {
@@ -135,23 +134,22 @@ export function pendingParts(memory: UploadedMemory | null): string[] {
 }
 
 /** Repassa un tros; si és massa per a una sola crida, el parteix. */
-async function reviewChunk(id: number, part: string, items: Item[], known: string[], extend: boolean, tries = 0): Promise<{ items: unknown[]; changes: Changes }> {
+async function reviewChunk(id: number, part: string, items: Item[], tries = 0): Promise<Reviewed> {
   try {
-    return await api.reviewTfmPart(id, { part, items, known, extend });
+    return await api.reviewTfmPart(id, { part, items });
   } catch (reason) {
     const passing = reason instanceof ApiError && (reason.status === 0 || reason.status === 429 || reason.status >= 500);
     if (!passing || tries >= 3) throw reason;
     await new Promise((resolve) => setTimeout(resolve, 1500 * (tries + 1)));
-    if (items.length < 2) return reviewChunk(id, part, items, known, extend, tries + 1);
+    if (items.length < 2) return reviewChunk(id, part, items, tries + 1);
     const half = Math.ceil(items.length / 2);
-    const first = await reviewChunk(id, part, items.slice(0, half), known, false, tries + 1);
-    const second = await reviewChunk(id, part, items.slice(half), known, extend, tries + 1);
-    return { items: [...first.items, ...second.items], changes: merge([first.changes, second.changes]) };
+    const first = await reviewChunk(id, part, items.slice(0, half), tries + 1);
+    return merge([first, await reviewChunk(id, part, items.slice(half), tries + 1)]);
   }
 }
 
-const merge = (all: Changes[]): Changes => ({
-  changed: all.flatMap((c) => c.changed), added: all.flatMap((c) => c.added), removed: all.flatMap((c) => c.removed),
+const merge = (all: Reviewed[]): Reviewed => ({
+  items: all.flatMap((r) => r.items), changes: { changed: all.flatMap((r) => r.changes.changed) },
 });
 
 /** Adapta el contingut pendent. Cada grup es desa quan està sencer: si es talla, continua des d'allà. */
@@ -167,22 +165,14 @@ export async function adapt() {
         : DECISIONS.find((group) => `decisions/${group.title}` === part)?.items ?? []) as unknown as Item[];
     const nothing = changed !== null && changed.length === 0; // el text és el mateix: no cal preguntar res al model
 
-    const added = new Set<string>();
     const jobs = parts.map((part) => async () => {
       const items = itemsOf(part);
-      const decisions = part.startsWith("decisions/");
-      const known = decisions ? DECISIONS.flatMap((group) => group.items.map((item) => item.q)) : items.map(titleOf);
       const size = CHUNK[kindOf(part)]!;
-      const results: { items: unknown[]; changes: Changes }[] = [];
+      const results: Reviewed[] = [];
       for (let at = 0; !nothing && at < items.length; at += size) {
-        results.push(await reviewChunk(memory.id, part, items.slice(at, at + size), known, at + size >= items.length));
+        results.push(await reviewChunk(memory.id, part, items.slice(at, at + size)));
       }
-      const changes = merge(results.map((r) => r.changes));
-      // Dos grups es repassen alhora i poden proposar la mateixa pregunta: es queda la primera.
-      const repeated = new Set(changes.added.filter((title) => added.has(title.toLowerCase())));
-      changes.added = changes.added.filter((title) => !repeated.has(title));
-      if (decisions) changes.added.forEach((title) => added.add(title.toLowerCase()));
-      const reviewed = (results.flatMap((r) => r.items) as Item[]).filter((item) => !repeated.has(titleOf(item)));
+      const { items: reviewed, changes } = merge(results);
       await api.saveTfmPart(memory.id, { part, items: nothing ? items : reviewed, changes });
       set({ done: state.done + 1 });
     });

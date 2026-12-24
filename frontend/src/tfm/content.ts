@@ -32,7 +32,7 @@ export interface TfmKnowledge {
 }
 export interface MemoryPart {
   part: string; items: unknown[]; reviewed: boolean;
-  changes: { changed?: string[]; added?: string[]; removed?: string[] };
+  changes: { changed?: string[] };
 }
 /** Una memòria pujada des de la web, amb el contingut que s'hi ha adaptat. */
 export interface UploadedMemory { id: number; knowledge: TfmKnowledge; derived: MemoryPart[] }

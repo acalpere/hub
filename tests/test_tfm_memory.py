@@ -16,7 +16,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"figura nova"
 class FakeModel:
     """Fa de tutor i de repassador."""
 
-    reply: dict | str = {"canvis": [], "treu": [], "nous": []}
+    reply: dict | str = {"canvis": []}
 
     def __init__(self):
         self.asked, self.reviewed, self.images = [], [], None
@@ -91,35 +91,24 @@ def test_it_is_not_used_until_every_figure_is_there(model, client):
 QUOTE = "El sistema Zirconi obté un F1 de 0,91"
 
 
-def review(client, version, model, items, extend=False, **reply):
-    model.reply = {"canvis": [], "treu": [], "nous": [], **reply}
-    known = [item["q"] for item in items]
-    ask = {"part": "decisions/Dades", "items": items, "known": known, "extend": extend}
+def review(client, version, model, items, canvis):
+    model.reply = {"canvis": canvis}
+    ask = {"part": "decisions/Dades", "items": items}
     return client.post(f"{URL}/{version}/review", json=ask).json()
 
 
 def test_review_changes_only_what_the_memory_contradicts(model, client):
     version = upload(client)
     other = {"q": "Per què en català?", "a": "Perquè sí.", "section": "resum", "extra": True}
-    new = {"q": "Per què 0,91?", "a": "Per la mostra.", "section": "resum"}
-    result = review(
-        client, version, model, [DECISION, other], extend=True,
-        canvis=[
-            {"id": 1, "fals": "0,80", "nou": "0,91", "cita": QUOTE},
-            {"id": 2, "fals": "Perquè sí", "nou": "Per la llengua", "cita": "Això no surt enlloc de la memòria"},
-            {"id": 2, "fals": "no hi és", "nou": "x", "cita": QUOTE},
-            {"id": 9, "fals": "0,80", "nou": "x", "cita": QUOTE},
-            "res",
-        ],
-        nous=[
-            {**new, "extra": False, "cita": QUOTE},
-            {**new, "q": "Per què en Català", "cita": QUOTE},
-            {**new, "q": "Sense cita?"},
-            {"q": "Sense resposta", "cita": QUOTE},
-        ],
-    )  # fmt: skip
-    assert result["items"] == [{**DECISION, "a": "Perquè obté un F1 de 0,91."}, other, new]
-    assert result["changes"] == {"changed": [DECISION["q"]], "added": ["Per què 0,91?"], "removed": []}
+    result = review(client, version, model, [DECISION, other], [
+        {"id": 1, "fals": "0,80", "nou": "0,91", "cita": QUOTE},
+        {"id": 2, "fals": "Perquè sí", "nou": "Per la llengua", "cita": "Això no surt enlloc de la memòria"},
+        {"id": 2, "fals": "no hi és", "nou": "x", "cita": QUOTE},
+        {"id": 9, "fals": "0,80", "nou": "x", "cita": QUOTE},
+        "res",
+    ])  # fmt: skip
+    assert result["items"] == [{**DECISION, "a": "Perquè obté un F1 de 0,91."}, other]
+    assert result["changes"] == {"changed": [DECISION["q"]]}
     document, prompt = model.reviewed[-1]
     assert "[5-resultats] 5. Resultats" in document and DECISION["q"] in prompt
     assert "ARA HI SÓN I ABANS NO:\n- El sistema Zirconi obté un F1 de 0,91." in document
@@ -140,23 +129,40 @@ def test_review_needs_a_quote_that_really_changed(model, client):
     version = upload(client, text="El sistema Zirconi obté un F1 de 0,91. Ara fem servir 304 bases netes.")
     fix = {"id": 1, "fals": "0,80", "nou": "0,91"}
     # La frase ja hi era a la versió d'on venen les fitxes: no és cap canvi.
-    assert review(client, version, model, [DECISION], canvis=[{**fix, "cita": QUOTE}])["items"] == [DECISION]
+    assert review(client, version, model, [DECISION], [{**fix, "cita": QUOTE}])["items"] == [DECISION]
     quote = "Ara fem servir 304 bases netes"
-    assert review(client, version, model, [DECISION], canvis=[{**fix, "cita": quote}])["items"] != [DECISION]
+    assert review(client, version, model, [DECISION], [{**fix, "cita": quote}])["items"] != [DECISION]
     # Una xifra que no surt a la memòria, o un tros que només és part d'una altra xifra.
     invented = [{**fix, "nou": "0,97", "cita": quote}, {**fix, "fals": "80", "nou": "304", "cita": quote}]
-    assert review(client, version, model, [DECISION], canvis=invented[:1])["items"] == [DECISION]
-    assert review(client, version, model, [DECISION], canvis=invented[1:])["items"] == [DECISION]
+    assert review(client, version, model, [DECISION], invented[:1])["items"] == [DECISION]
+    assert review(client, version, model, [DECISION], invented[1:])["items"] == [DECISION]
 
 
-def test_review_removes_only_what_the_memory_no_longer_says(model, client):
-    upload(client)
-    version = upload(client, text="Ara només hi ha regles escrites a mà.")
-    items = [DECISION, {**DECISION, "q": "Altra?"}]
-    kept = review(client, version, model, items, treu=[{"id": 1, "cita": "Ara només hi ha regles escrites"}, 1])
-    assert kept["items"] == items
-    result = review(client, version, model, items, treu=[{"id": 1, "cita": QUOTE}])
-    assert result["items"] == items[1:] and result["changes"]["removed"] == [DECISION["q"]]
+@pytest.mark.parametrize(
+    ("answer", "wrong", "right"),
+    [  # casos reals: el tros nou repetia el que ja hi havia abans o després
+        (
+            "Gènere, idiomes i premi. L'esquema té onze camps, i aquests vuit són els que s'avaluen a H1.",
+            "aquests vuit són els que s'avaluen a H1",
+            "l'esquema té onze camps, vuit s'avaluen i H1 es calcula amb els sis de classificació.",
+        ),
+        (
+            "Amb filtres perfectes hi ha un 0 % d'incompatibles i sense filtres un 41 %.",
+            "Amb filtres perfectes hi ha un 0 % d'incompatibles",
+            "Amb filtres de referència hi ha un 0 % d'incompatibles i sense filtres un 41 %.",
+        ),
+        ("Guanyen les regles. És clar.", "les regles", "els models."),
+        ("Guanyen les regles escrites a mà.", "les regles", "les regles."),
+        ("Guanyen les regles escrites a mà.", "les regles", "les regles escrites"),
+    ],
+)
+def test_review_rejects_a_fix_that_does_not_read_well(model, client, answer, wrong, right):
+    version = upload(client, text=f"El sistema Zirconi obté un F1 de 0,91. {right} 0 41")
+    item = {**DECISION, "a": answer}
+    fix = {"id": 1, "fals": wrong, "nou": right, "cita": QUOTE}
+    assert review(client, version, model, [item], [fix]) == {"items": [item], "changes": {"changed": []}}
+    good = {**fix, "fals": answer, "nou": "Amb filtres hi ha un 0 % i sense, un 41 %."}
+    assert review(client, version, model, [item], [good])["changes"]["changed"] == [item["q"]]
 
 
 def test_a_decision_follows_its_section_when_the_number_changes(model, client):
@@ -167,11 +173,9 @@ def test_a_decision_follows_its_section_when_the_number_changes(model, client):
     assert [item["section"] for item in part["items"]] == ["5-resultats", ""]
 
 
-def test_review_does_not_empty_a_group_nor_accept_nonsense(model, client):
+def test_review_does_not_accept_nonsense(model, client):
     version = upload(client)
-    ask = {"part": "decisions/Dades", "items": [DECISION], "known": []}
-    model.reply = {"canvis": [], "treu": [{"id": 1, "cita": "x"}], "nous": []}
-    assert client.post(f"{URL}/{version}/review", json=ask).json()["items"] == [DECISION]
+    ask = {"part": "decisions/Dades", "items": [DECISION]}
     model.reply = "Ho sento, no puc."
     assert client.post(f"{URL}/{version}/review", json=ask).status_code == 503
     assert client.post(f"{URL}/{version}/review", json={**ask, "part": "altres"}).status_code == 400
