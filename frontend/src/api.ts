@@ -53,7 +53,7 @@ export interface CyranoOutline {
 }
 
 // Despesa dels assistents d'estudi en el període de facturació d'AWS (euros amb IVA; dates AAAA-MM-DD).
-export interface StudySpending { euros: number; since: string; until: string; complete: boolean; per_question: number | null }
+export interface StudySpending { euros: number; since: string; until: string; complete: boolean; questions: number; questions_since: string; per_question: number | null }
 export interface TutorModel {
   key: string; name: string; summary: string; price_in: number; price_out: number; // dòlars per milió de tokens
   question_cost: number; // dòlars, aproximats, d'una pregunta normal

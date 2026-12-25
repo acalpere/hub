@@ -43,4 +43,6 @@ class Spending:
     since: date  # des de quan està comptat: posterior a l'inici del període si en falta una part
     until: date  # últim dia del període de facturació
     complete: bool
+    questions: int  # consultes al xat dins del període
+    questions_since: date  # des de quan es compten
     per_question: float | None  # euros de mitjana, amb IVA; None si encara no se n'ha fet cap

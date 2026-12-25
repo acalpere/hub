@@ -59,6 +59,11 @@ def test_the_price_of_a_question_is_the_average_of_the_chat(container):
     list(tutor.stream(*ARGS))
     tutor.answer(*ARGS)  # un test o una fitxa no és una consulta
     assert service.current("opus-5-6").per_question == pytest.approx(0.2 * SONNET.price_in)
+    assert service.current().questions == 2
+    assert service.current().questions_since == CHRISTMAS
+    january = _service(container, today=date(2027, 1, 2)).current()
+    assert (january.questions, january.questions_since) == (0, date(2027, 1, 1))
+    assert january.per_question is not None  # la mitjana és dels últims 30 dies
     opus = BY_KEY["opus-5-6"]
     service.answered(opus, Usage(tokens_in=10_000), 0)  # AWS ja l'ha obert
     assert service.current("opus-5-6").per_question == pytest.approx(0.01 * opus.price_in)
@@ -151,4 +156,12 @@ def test_the_spending_reaches_the_assistant(admin, client, container):
     container.spending.read_aloud(125_000)
     r = client.get("/api/v1/study/spending").json()
     assert r["euros"] == pytest.approx(2)
-    assert set(r) == {"euros", "since", "until", "complete", "per_question"}
+    assert set(r) == {
+        "euros",
+        "since",
+        "until",
+        "complete",
+        "questions",
+        "questions_since",
+        "per_question",
+    }

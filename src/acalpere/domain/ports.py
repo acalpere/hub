@@ -274,6 +274,8 @@ class SpendingRepository(Protocol):
         """Concepte, dòlars i consultes; primer el que s'ha fet servir més recentment."""
         ...
 
+    def first_question_day(self) -> date | None: ...
+
 
 class Tutor(Protocol):
     def answer(

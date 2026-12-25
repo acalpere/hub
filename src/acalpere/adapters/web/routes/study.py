@@ -42,6 +42,8 @@ def spending(c: Container = Depends(container)):
         "since": s.since,
         "until": s.until,
         "complete": s.complete,
+        "questions": s.questions,
+        "questions_since": s.questions_since,
         "per_question": s.per_question,
     }
 

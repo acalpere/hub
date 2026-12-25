@@ -68,6 +68,8 @@ class SpendingService:
             since,
             end,
             complete,
+            sum(row[2] for row in self._repo.questions(start)),
+            max(self._repo.first_question_day() or self._today(), start),
             None if question is None else round(question * to_euros, 5),
         )
 

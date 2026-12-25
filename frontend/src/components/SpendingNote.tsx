@@ -16,5 +16,5 @@ export function SpendingNote({ active, settled }: { active: boolean; settled: bo
   }, [active, settled]);
   if (!spending) return null;
   const { spent, each, until, about } = spendingText(spending);
-  return <p className="assist-spend" title={about}><strong>{spent}</strong>{each && <span>{each}</span>}<span>{until}</span></p>;
+  return <p className="assist-spend" title={about}><strong>{spent}</strong><span>{each}</span><span>{until}</span></p>;
 }

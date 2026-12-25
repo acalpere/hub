@@ -1220,6 +1220,12 @@ class SqlSpendingRepository:
         with self._sf() as s:
             return [tuple(r) for r in s.execute(query)]
 
+    def first_question_day(self) -> date | None:
+        with self._sf() as s:
+            return s.scalar(
+                select(func.min(m.StudyCostRow.day)).where(m.StudyCostRow.questions > 0)
+            )
+
     def has(self, item: str) -> bool:
         with self._sf() as s:
             return bool(
