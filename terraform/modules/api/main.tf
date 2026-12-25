@@ -79,7 +79,7 @@ locals {
     ACALPERE_AUTO_MIGRATE = "false"
   }
 
-  # 1769 MB = una vCPU sencera. Amb 512 MB l'arrencada en fred durava uns 5 s (gairebé tot CPU).
+  # 1769 MB = una vCPU sencera per a les peticions. No escurça l'arrencada en fred: vegeu build_lambda.sh.
   lambda_memory = 1769
 }
 

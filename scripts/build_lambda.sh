@@ -10,5 +10,10 @@ python -m pip install --quiet --target build/lambda \
 rm -rf build/lambda/boto3 build/lambda/botocore build/lambda/s3transfer
 # Arrencada de la Lambda que respon a trossos (vegeu src/acalpere/lambda_stream.py).
 install -m 755 scripts/lambda_stream_bootstrap build/lambda/lambda_stream_bootstrap
-(cd build/lambda && zip -qr ../lambda.zip . -x '*/__pycache__/*')
+# El codi va ja compilat: /var/task és només de lectura i, sense els .pyc, cada arrencada en fred ho
+# recompila tot. Amb `unchecked-hash` valen encara que el zip canviï les dates dels fitxers.
+python -c 'import sys; assert sys.version_info[:2] == (3, 12), "cal Python 3.12, com a la Lambda"'
+find build/lambda -name __pycache__ -type d -prune -exec rm -rf {} +
+python -m compileall -q -j 0 --invalidation-mode unchecked-hash build/lambda
+(cd build/lambda && zip -qr ../lambda.zip .)
 echo "build/lambda.zip: $(du -h build/lambda.zip | cut -f1)"
