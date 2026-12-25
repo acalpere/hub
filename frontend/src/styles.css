@@ -2171,6 +2171,12 @@ button.listen-answer.on { color: #d93025; }
 .aws-ask .chat-box-tools .send-btn svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .aws-ask .chat-box-tools .send-btn:disabled { opacity: 0.35; }
 :root[data-theme="dark"] .aws-ask .chat-box-tools .send-btn { background: #d9a960; color: #131212; }
+/* Despesa del període, a dalt a l'esquerra de l'assistent (lloc triat per en Pere). */
+.concept-head .assist-spend { flex: 1 0 0; min-width: max-content; margin: 0; padding-right: 0.6rem; color: var(--muted); font: 0.74rem/1.3 var(--sans); text-align: left; }
+.concept-head:has(.assist-spend)::after { content: ""; flex: 1 0 0; min-width: 4.2rem; } /* el logo queda centrat mentre hi hagi lloc */
+.assist-spend > * { display: block; white-space: nowrap; }
+.assist-spend strong { color: var(--fg); font-weight: 600; font-size: 0.86rem; }
+@media (max-width: 40rem) { .concept-head .assist-spend { font-size: 0.72rem; } }
 .chat-box-fill { flex: 1 1 0; width: 0; min-width: 0; display: flex; justify-content: flex-end; overflow: hidden; }
 /* Barres de veu dins del quadre, com a Claude: punts quan calles, barres que pugen quan parles. */
 .voice-meter.inline { display: inline-flex; max-width: 100%; overflow: hidden; margin: 0; padding: 0 0.3rem; background: none; }
@@ -2271,6 +2277,11 @@ html.review-lock .foot { display: none; }
 @media (max-width: 900px) {
   .dlg.aws-assist.wide { --wide-w: calc(100vw - 1rem); }
   .dlg.aws-assist.inline .aws-tabs { padding-right: 3.8rem; }
+  /* Repàs general al mòbil: la despesa i els botons fan una sola línia, a sobre de les pestanyes. */
+  .dlg.aws-assist.inline .concept-head:has(.assist-spend) { position: relative; top: auto; right: auto; justify-content: flex-start; }
+  .dlg.aws-assist.inline .concept-head > .assist-spend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; min-width: 0; padding-right: 0.3rem; }
+  .dlg.aws-assist.inline .concept-head:has(.assist-spend)::after { display: none; }
+  .dlg.aws-assist.inline .concept-head:has(.assist-spend) + .aws-tabs { padding-right: 0; }
 }
 
 /* Requadres de les respostes del tutor: el que no surt del TFM (blau) i el que s'hi hauria de revisar (taronja) */

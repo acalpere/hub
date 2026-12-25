@@ -52,6 +52,8 @@ export interface CyranoOutline {
   unreviewed: number; // línies que encara no tenen el xec verd
 }
 
+// Despesa dels assistents d'estudi en el període de facturació d'AWS (euros amb IVA; dates AAAA-MM-DD).
+export interface StudySpending { euros: number; since: string; until: string; complete: boolean; per_question: number | null }
 export interface TutorModel {
   key: string; name: string; summary: string; price_in: number; price_out: number; // dòlars per milió de tokens
   question_cost: number; // dòlars, aproximats, d'una pregunta normal
@@ -267,6 +269,7 @@ export const api = {
   randomVerse: (exclude?: number) =>
     request<Verse | null>("GET", `/verses/random${exclude ? `?exclude=${exclude}` : ""}`),
   tutorModels: () => request<{ current: string; answering: string; models: TutorModel[] }>("GET", "/study/models"),
+  studySpending: () => request<StudySpending>("GET", "/study/spending"),
   setTutorModel: (model: string) => request<{ current: string }>("PUT", "/study/model", { model }),
   verseSettings: () => request<VerseSettings>("GET", "/verses/settings"),
   setVerseSettings: (s: VerseSettings) => request<VerseSettings>("PUT", "/verses/settings", s),

@@ -122,6 +122,13 @@ resource "aws_iam_role_policy" "app" {
         Resource = ["*"]
       },
       {
+        # Despesa dels assistents: l'ús de Bedrock i Polly d'abans de comptar-lo l'aplicació. CloudWatch no
+        # admet restringir la lectura de mètriques per recurs.
+        Effect   = "Allow"
+        Action   = ["cloudwatch:GetMetricData"]
+        Resource = ["*"]
+      },
+      {
         # Dictat de Poemes: la Lambda signa l'enllaç del WebSocket de Transcribe i el navegador hi parla.
         Effect   = "Allow"
         Action   = ["transcribe:StartStreamTranscriptionWebSocket"]

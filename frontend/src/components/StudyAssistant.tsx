@@ -7,6 +7,7 @@ import { canSpeak, speak, unlockSpeech } from "./speech";
 import { Conversation, MicButton, VoiceMeter, useDictation, useTutor, type Turn } from "./TutorChat";
 import { AssistantHighlighter, HighlightsButton, useHighlightStore } from "../highlights";
 import { CLIP_EVENT, FIGURE_MIME, MAX_CLIP, short, withClips, type Clip, type ClipThen, type Look } from "./clips";
+import { SpendingNote } from "./SpendingNote";
 import { selectionActions } from "./SelectionActions";
 import { lastPair, pairAt, selectedElement, selectionCard, type DrawerCard } from "./drawer";
 
@@ -402,6 +403,7 @@ export function StudyAssistant({ mode, storageKey, label, logo, drawer, save, pl
   const panel = (
             <div className={`dlg aws-assist${inline ? " inline" : ""}${wide ? " wide" : ""}`} style={wide && wideBox ? { top: wideBox.top - (inline ? 0 : vv?.top ?? 0), height: wideBox.height } : undefined} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-label={label}>
               <div className="concept-head">
+                <SpendingNote active={open} settled={!chat.busy && !speaking} />
                 {logo}
                 <button type="button" className="concept-x concept-wide" aria-pressed={wide} aria-label={wide ? "Torna a la mida normal" : "Amplia l'assistent"} title={wide ? "Torna a la mida normal" : "Amplia l'assistent"} onClick={() => setWide((w) => !w)}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={wide ? "M20 4l-6 6M14 5v5h5M4 20l6-6M5 14h5v5" : "M14 10l6-6M15 4h5v5M10 14l-6 6M4 15v5h5"} /></svg>

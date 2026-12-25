@@ -36,6 +36,7 @@ from .adapters.persistence.repos import (
     SqlPhrasalSavedRepository,
     SqlSavedRepository,
     SqlSiteRepository,
+    SqlSpendingRepository,
     SqlStudyDocumentRepository,
     SqlTfmMarkRepository,
     SqlTfmSavedRepository,
@@ -44,6 +45,7 @@ from .adapters.persistence.repos import (
     SqlVerseRepository,
 )
 from .adapters.speech import PollySpeaker
+from .adapters.spending import CloudWatchUsage, EcbRate
 from .adapters.transcribe import TranscribeStreaming
 from .adapters.tutor import AnthropicTutor, BedrockTutor
 from .application.auth import AuthService
@@ -60,6 +62,7 @@ from .application.menu import MenuService
 from .application.mfa import MfaService
 from .application.phrasal import PhrasalService, base_verbs
 from .application.speech import SpeechService
+from .application.spending import SpendingService
 from .application.study_library import DocumentedTutor, StudyLibrary
 from .application.tfm_memory import TfmMemoryService
 from .application.tfm_notes import TfmNotesService
@@ -87,6 +90,7 @@ class Container:
     verses: VerseService
     tutor: TutorService
     tutor_models: TutorModelService
+    spending: SpendingService
     aws_notes: AwsNotesService
     tfm_tutor: TfmTutorService
     tfm_notes: TfmNotesService
@@ -199,6 +203,17 @@ def build_container(settings: Settings) -> Container:
     tutor_models.is_open = tutor.is_open
     # Repassar el contingut amb una memòria nova és feina mecànica: la fa el model més barat.
     reviewer = make_tutor(settings, lambda: BY_KEY[REVIEW_MODEL])
+    spending = SpendingService(
+        SqlSpendingRepository(sf),
+        EcbRate(),
+        # El compte d'AWS és un de sol per a dev i prod: el que ja s'havia gastat va a prod.
+        **({"earlier": CloudWatchUsage(settings.tutor_region)} if settings.env == "prod" else {}),
+    )
+    tutor.on_usage = reviewer.on_usage = spending.answered
+    speech = SpeechService(
+        PollySpeaker(settings.aws_region), TranscribeStreaming(settings.aws_region)
+    )
+    speech.on_read = spending.read_aloud
     tfm_memory = TfmMemoryService(SqlMemoryRepository(sf), reviewer)
     documents = SqlStudyDocumentRepository(sf)
     gci_knowledge = GciKnowledge(off=lambda: documents.sources_off("gci"))
@@ -218,6 +233,7 @@ def build_container(settings: Settings) -> Container:
         hub=HubService(sites, SqlAgentRepository(sf), access, users, contents),
         verses=VerseService(SqlVerseRepository(sf)),
         tutor_models=tutor_models,
+        spending=spending,
         tutor=TutorService(aws_tutor),
         aws_notes=AwsNotesService(
             SqlNeedRepository(sf),
@@ -252,8 +268,6 @@ def build_container(settings: Settings) -> Container:
             },
             seeds={"tfm": tfm_memory.glossary},
         ),
-        speech=SpeechService(
-            PollySpeaker(settings.aws_region), TranscribeStreaming(settings.aws_region)
-        ),
+        speech=speech,
         session_factory=sf,
     )

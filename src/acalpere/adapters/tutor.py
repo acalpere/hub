@@ -14,6 +14,7 @@ from collections.abc import Callable, Iterator
 
 from ..domain.errors import Unavailable
 from ..domain.ports import Library
+from ..domain.spending import Usage
 from ..domain.tutor_models import TutorModel, stand_ins
 
 log = logging.getLogger(__name__)
@@ -95,6 +96,9 @@ class ClaudeTutor:
 
     def __init__(self, model: Callable[[], TutorModel]):
         self._model = model
+        # A qui s'avisa dels tokens de cada crida; es connecta a bootstrap.
+        # El número: quina crida és dins d'una consulta del xat (0, la primera), o None si no ho és.
+        self.on_usage: Callable[[TutorModel, Usage, int | None], None] = lambda *_: None
         self._closed: dict[str, float] = {}  # model -> quan es torna a provar
 
     def is_open(self, model: TutorModel) -> bool:
@@ -115,7 +119,9 @@ class ClaudeTutor:
     def _close(self, model: TutorModel) -> None:
         self._closed[model.key] = time.monotonic() + DENIED_FOR
 
-    def _open_events(self, chosen: TutorModel, body: dict, effort: str) -> Iterator[dict]:
+    def _open_events(
+        self, chosen: TutorModel, body: dict, effort: str, turn: int | None
+    ) -> Iterator[dict]:
         """Els esdeveniments del model triat o, si el compte el té tancat, del primer substitut."""
         candidates = (chosen, *stand_ins(chosen))
         for model in candidates:
@@ -123,13 +129,34 @@ class ClaudeTutor:
             if not last and self._closed.get(model.key, 0) > time.monotonic():
                 continue
             try:
-                yield from self._events(model, self._sized(model, body, effort))
+                yield from self._metered(model, self._sized(model, body, effort), turn)
                 return
             except ModelClosed:  # només pot passar abans del primer esdeveniment
                 self._close(model)
                 log.warning("AWS té tancat %s en aquest compte", model.name)
                 if last:
                     raise
+
+    def _metered(self, model: TutorModel, body: dict, turn: int | None) -> Iterator[dict]:
+        """Els mateixos esdeveniments. En acabar, també si es talla, avisa del que s'ha gastat."""
+        seen: dict[str, int] = {}
+        try:
+            for event in self._events(model, body):
+                usage = event.get("usage") or event.get("message", {}).get("usage") or {}
+                seen.update({k: v for k, v in usage.items() if isinstance(v, int)})
+                yield event
+        finally:
+            if seen:
+                self.on_usage(
+                    model,
+                    Usage(
+                        seen.get("input_tokens", 0),
+                        seen.get("output_tokens", 0),
+                        seen.get("cache_read_input_tokens", 0),
+                        seen.get("cache_creation_input_tokens", 0),
+                    ),
+                    turn,
+                )
 
     @staticmethod
     def _sized(model: TutorModel, body: dict, effort: str) -> dict:
@@ -184,7 +211,7 @@ class ClaudeTutor:
         library: Library | None = None,
     ) -> Iterator[str]:
         body = self._body(service, concept, question, history, max_tokens, images, library)
-        return self._run(body, "medium", library)
+        return self._run(body, "medium", library, chat=True)
 
     @staticmethod
     def _body(
@@ -220,16 +247,16 @@ class ClaudeTutor:
                     "description": library.description,
                     "input_schema": {
                         "type": "object",
-                        "properties": {
-                            "apartats": {"type": "array", "items": {"type": "string"}}
-                        },
+                        "properties": {"apartats": {"type": "array", "items": {"type": "string"}}},
                         "required": ["apartats"],
                     },
                 }
             ]
         return body
 
-    def _run(self, body: dict, effort: str, library: Library | None) -> Iterator[str]:
+    def _run(
+        self, body: dict, effort: str, library: Library | None, chat: bool = False
+    ) -> Iterator[str]:
         """Els trossos de text. Si el model demana apartats, se li donen i segueix."""
         try:
             model = self._model()
@@ -238,7 +265,7 @@ class ClaudeTutor:
                 blocks: list[dict] = []
                 stop = None
                 fresh = True  # el text d'abans i el de després d'obrir apartats van separats
-                for event in self._open_events(model, body, effort):
+                for event in self._open_events(model, body, effort, turn if chat else None):
                     if event.get("type") == "error":
                         raise ValueError(event.get("error"))
                     text = _collect(event, blocks)

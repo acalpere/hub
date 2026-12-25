@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ..domain.errors import InvalidInput, Unavailable
 from ..domain.ports import Speaker, Transcriber
 
@@ -15,6 +17,7 @@ class SpeechService:
     def __init__(self, speaker: Speaker, transcriber: Transcriber | None = None):
         self._speaker = speaker
         self._transcriber = transcriber
+        self.on_read: Callable[[int], None] = lambda chars: None  # caràcters llegits (es paguen)
 
     def read(self, text: str, language: str = DICTATION_LANGUAGE) -> bytes:
         text = " ".join(text.split())
@@ -24,7 +27,9 @@ class SpeechService:
             raise InvalidInput(f"El tros no pot passar dels {MAX_CHARS} caràcters")
         if language not in READING_LANGUAGES:
             raise InvalidInput("No hi ha veu en aquesta llengua")
-        return self._speaker.synthesize(text, language)
+        audio = self._speaker.synthesize(text, language)
+        self.on_read(len(text))
+        return audio
 
     def dictation(self, sample_rate: int) -> dict:
         """Enllaç per dictar en català amb Amazon Transcribe (el navegador hi parla directament)."""

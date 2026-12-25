@@ -294,6 +294,17 @@ class StudySettingsRow(Base):
     tutor_model: Mapped[str] = mapped_column(String(40), nullable=False)
 
 
+class StudyCostRow(Base):
+    """Dòlars gastats pels assistents d'estudi, per dia i concepte."""
+
+    __tablename__ = "study_costs"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    item: Mapped[str] = mapped_column(String(40), primary_key=True)
+    dollars: Mapped[float] = mapped_column(Float, nullable=False)
+    questions: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+
 class AwsNeedRow(Base):
     __tablename__ = "aws_needs"
 

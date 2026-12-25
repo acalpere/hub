@@ -34,6 +34,18 @@ def choose(body: ModelIn, c: Container = Depends(container)):
     return {"current": c.tutor_models.choose(body.model).key}
 
 
+@router.get("/spending")
+def spending(c: Container = Depends(container)):
+    s = c.spending.current(c.tutor_models.current().key)
+    return {
+        "euros": s.euros,
+        "since": s.since,
+        "until": s.until,
+        "complete": s.complete,
+        "per_question": s.per_question,
+    }
+
+
 class SectionIn(BaseModel):
     title: str = Field(max_length=400)
     text: str

@@ -253,6 +253,28 @@ class TutorModelRepository(Protocol):
     def set(self, key: str) -> None: ...
 
 
+class SpendingRepository(Protocol):
+    """Dòlars gastats per dia i concepte (un model, la veu…)."""
+
+    def add(self, day: date, item: str, dollars: float, questions: int = 0) -> None:
+        """Suma al que ja hi havia aquell dia."""
+        ...
+
+    def add_once(self, day: date, item: str, dollars: float) -> None:
+        """Ho apunta només si encara no hi és."""
+        ...
+
+    def total(self, since: date, until: date) -> float: ...
+
+    def first_day(self) -> date | None: ...
+
+    def has(self, item: str) -> bool: ...
+
+    def questions(self, since: date) -> list[tuple[str, float, int]]:
+        """Concepte, dòlars i consultes; primer el que s'ha fet servir més recentment."""
+        ...
+
+
 class Tutor(Protocol):
     def answer(
         self,

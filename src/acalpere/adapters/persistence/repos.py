@@ -7,6 +7,7 @@ from dataclasses import asdict, fields
 from datetime import UTC, date, datetime
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import defer, sessionmaker
 
 from ...domain.aws import CustomNeed, ExamMiss, Highlight, SavedAnswer
@@ -658,9 +659,7 @@ class SqlTfmSavedRepository:
 
     def add(self, user_id: int, saved: SavedAnswer) -> SavedAnswer:
         with self._sf.begin() as s:
-            row = m.TfmSavedRow(
-                user_id=user_id, question=saved.question, answer=saved.answer
-            )
+            row = m.TfmSavedRow(user_id=user_id, question=saved.question, answer=saved.answer)
             s.add(row)
             s.flush()
             return _to(SavedAnswer, row)
@@ -703,17 +702,13 @@ class SqlGciSavedRepository:
     def for_user(self, user_id: int) -> list[SavedAnswer]:
         with self._sf() as s:
             rows = s.scalars(
-                select(self._row)
-                .where(self._row.user_id == user_id)
-                .order_by(self._row.id.desc())
+                select(self._row).where(self._row.user_id == user_id).order_by(self._row.id.desc())
             )
             return [_to(SavedAnswer, row) for row in rows]
 
     def add(self, user_id: int, saved: SavedAnswer) -> SavedAnswer:
         with self._sf.begin() as s:
-            row = self._row(
-                user_id=user_id, question=saved.question, answer=saved.answer
-            )
+            row = self._row(user_id=user_id, question=saved.question, answer=saved.answer)
             s.add(row)
             s.flush()
             return _to(SavedAnswer, row)
@@ -1095,9 +1090,7 @@ class SqlGciHighlightRepository:
     def for_user(self, user_id: int) -> list[Highlight]:
         with self._sf() as s:
             rows = s.scalars(
-                select(self._row)
-                .where(self._row.user_id == user_id)
-                .order_by(self._row.id)
+                select(self._row).where(self._row.user_id == user_id).order_by(self._row.id)
             )
             return [_to(Highlight, row) for row in rows]
 
@@ -1173,6 +1166,69 @@ class SqlTutorModelRepository:
     def set(self, key: str) -> None:
         with self._sf.begin() as s:
             s.merge(m.StudySettingsRow(id=1, tutor_model=key))
+
+
+class SqlSpendingRepository:
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    def add(self, day: date, item: str, dollars: float, questions: int = 0) -> None:
+        row = m.StudyCostRow
+        more = (
+            update(row)
+            .where(row.day == day, row.item == item)
+            .values(dollars=row.dollars + dollars, questions=row.questions + questions)
+        )
+        with self._sf.begin() as s:
+            if s.execute(more).rowcount:
+                return
+        try:
+            with self._sf.begin() as s:
+                s.add(row(day=day, item=item, dollars=dollars, questions=questions))
+        except IntegrityError:  # una altra resposta l'acaba de crear
+            with self._sf.begin() as s:
+                s.execute(more)
+
+    def add_once(self, day: date, item: str, dollars: float) -> None:
+        try:
+            with self._sf.begin() as s:
+                s.add(m.StudyCostRow(day=day, item=item, dollars=dollars))
+        except IntegrityError:
+            pass
+
+    def total(self, since: date, until: date) -> float:
+        with self._sf() as s:
+            query = select(func.sum(m.StudyCostRow.dollars)).where(
+                m.StudyCostRow.day.between(since, until)
+            )
+            return s.scalar(query) or 0.0
+
+    def first_day(self) -> date | None:
+        with self._sf() as s:
+            return s.scalar(select(func.min(m.StudyCostRow.day)))
+
+    def questions(self, since: date) -> list[tuple[str, float, int]]:
+        row = m.StudyCostRow
+        asked = func.sum(row.questions)
+        query = (
+            select(row.item, func.sum(row.dollars), asked)
+            .where(row.day >= since)
+            .group_by(row.item)
+            .having(asked > 0)
+            .order_by(func.max(row.day).desc(), asked.desc())
+        )
+        with self._sf() as s:
+            return [tuple(r) for r in s.execute(query)]
+
+    def has(self, item: str) -> bool:
+        with self._sf() as s:
+            return bool(
+                s.scalar(
+                    select(func.count())
+                    .select_from(m.StudyCostRow)
+                    .where(m.StudyCostRow.item == item)
+                )
+            )
 
 
 class SqlMemoryRepository:
