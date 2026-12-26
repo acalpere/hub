@@ -21,7 +21,7 @@ function message(err: unknown): string {
 }
 
 export function LoginPage() {
-  const { user, login, completeLogin } = useAuth();
+  const { user, expired, login, completeLogin } = useAuth();
   const [params] = useSearchParams();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,11 +42,11 @@ export function LoginPage() {
 
   // Al mòbil es demana la petjada d'entrada, sense tocar res.
   useEffect(() => {
-    if (!user && step === null && mobile && passkeys) passkeyLogin(true);
+    if ((!user || expired) && step === null && mobile && passkeys) passkeyLogin(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (user) return <Navigate to={next} replace />;
+  if (user && !expired) return <Navigate to={next} replace />;
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -145,6 +145,8 @@ export function LoginPage() {
             </button>
           ) : logo}
         </div>
+
+        {expired && <p className="login-expired" role="status">La sessió ha caducat. Entra i continuaràs on eres.</p>}
 
         {step === null && (
           mobile && passkeys && !manual

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { api } from "../api";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { CenterSpinner } from "../components/LoadingSpinner";
+import { DocumentTopics, isDocumentTopic } from "../study/documents";
 import { QUIZ_TOPICS } from "../tfm/content";
 
 const LEVELS = [
@@ -14,7 +15,8 @@ const LEVELS = [
 
 export function TfmStudy() {
   const [params, setParams] = useSearchParams();
-  const initial = QUIZ_TOPICS.includes(params.get("tema") ?? "") ? params.get("tema")! : "Visió global del TFM";
+  const asked = params.get("tema") ?? "";
+  const initial = QUIZ_TOPICS.includes(asked) || isDocumentTopic(asked) ? params.get("tema")! : "Visió global del TFM";
   const [topic, setTopic] = useState(initial);
   const [level, setLevel] = useState(params.get("nivell") ?? "pro");
   const [count, setCount] = useState(5);
@@ -40,12 +42,13 @@ export function TfmStudy() {
   return (
     <section className="aws tfm study">
       <h1>Quiz de defensa</h1>
-      <p className="study-note">Les preguntes es generen a partir de la memòria actual. Inclouen decisions, alternatives, mètriques, resultats i limitacions; no només definicions.</p>
+      <p className="study-note">Les preguntes es generen a partir de la memòria actual i dels documents que hi has afegit. Inclouen decisions, alternatives, mètriques, resultats i limitacions; no només definicions.</p>
       <form className="study-form" onSubmit={(event) => void run(event)}>
         <label>Tema
           <select value={topic} onChange={(event) => { setTopic(event.target.value); setParams({ tema: event.target.value, nivell: level }, { replace: true }); }}>
             <option>Visió global del TFM</option>
             {QUIZ_TOPICS.map((item) => <option key={item}>{item}</option>)}
+            <DocumentTopics area="tfm" selected={topic} />
           </select>
         </label>
         <label>Profunditat

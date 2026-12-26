@@ -7,7 +7,7 @@ import { StudyAssistant } from "./StudyAssistant";
 
 const TITLES: Record<string, string> = {
   tria: "Quins em sé?", practicar: "Practicar", llista: "Llista", particules: "Partícules",
-  conversa: "Conversa", calaix: "Calaix de sastre", glossari: "Glossari",
+  conversa: "Conversa", calaix: "Calaix de sastre", glossari: "Glossari", documents: "Els meus documents",
 };
 
 function PhrasalCrumbs() {

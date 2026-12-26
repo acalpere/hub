@@ -141,3 +141,44 @@ def test_the_index_is_built_once(container, client):
     add(client)
     library: StudyLibrary = container.study_library
     assert library.index("aws") is library.index("aws")
+
+
+def test_a_quiz_about_one_document_uses_only_that_one(model, client):
+    path = "/api/v1/aws/quiz"
+    quiz = {"topic": "Document: Apunts.pdf", "level": "basic", "count": 3}
+    assert client.post(path, json=quiz).status_code == 400  # encara no hi és
+    add(client)
+    add(client, filename="Altres.pdf", text="El servei Bauxita fa còpies cada mes.")
+    client.post(path, json=quiz)
+    assert "cada nit" in model.question and "cada mes" not in model.question
+    client.post(path, json={**quiz, "topic": "Tots els meus documents"})
+    assert "cada nit" in model.question and "cada mes" in model.question
+    client.post(path, json={**quiz, "topic": "Bauxita"})
+    assert "cada mes" in model.question and "cada nit" not in model.question
+
+
+def test_a_quiz_searches_its_topic_and_not_its_instructions(model, client):
+    add(client, text="Un escenari breu i concret d'examen, amb els motius i les contrapartides.")
+    add(client, filename="S3.pdf", text="Els objectes de l'S3 Glacier triguen hores.")
+    client.post("/api/v1/aws/quiz", json={"topic": "Amazon S3", "level": "basic", "count": 3})
+    assert "Glacier" in model.question
+    assert "Un escenari breu i concret d'examen" not in model.question
+
+
+def test_a_sample_takes_from_every_document():
+    many = [
+        StudyDocument(n, "aws", f"{n}.pdf", sections=[{"title": f"T{i}", "text": f"text {i}"} for i in range(20)])
+        for n in range(4)
+    ]
+    index = DocumentIndex(many)
+    assert {name for name, _, _ in index.sample()} == {"0.pdf", "1.pdf", "2.pdf", "3.pdf"}
+    assert {name for name, _, _ in index.sample("2.pdf")} == {"2.pdf"}
+    assert index.sample("no-hi-es.pdf") == []
+
+
+def test_there_is_a_limit_but_a_new_version_always_fits(model, client, monkeypatch):
+    monkeypatch.setattr("acalpere.application.study_library.MAX_DOCUMENTS", 1)
+    add(client)
+    add(client, text="Una altra versió.")
+    body = {"filename": "Un altre.pdf", "sections": [{"title": "a", "text": "b"}]}
+    assert client.post(f"{URL}/aws/documents", json=body).status_code == 400

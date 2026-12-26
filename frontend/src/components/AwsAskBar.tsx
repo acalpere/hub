@@ -35,6 +35,9 @@ function crumbsFor(pathname: string, cat: string | null): Crumb[] {
     case "quiz":
       out.push({ label: "Quiz" });
       break;
+    case "documents":
+      out.push({ label: "Els meus documents" });
+      break;
     case "calaix":
       out.push({ label: "Calaix de sastre" });
       break;

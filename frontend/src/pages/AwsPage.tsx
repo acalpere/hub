@@ -11,6 +11,7 @@ import { NEEDS, needsForService } from "../aws/needs";
 import { serviceIcon } from "../aws/icons";
 import { usePageHighlights } from "../highlights";
 import { useGlossary } from "../glossary/store";
+import { useStudyDocuments } from "../study/documents";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -18,6 +19,7 @@ const ICONS: Record<string, string> = {
   serveis: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   arquitectura: "M12 3l9 5-9 5-9-5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
   necessitats: "M12 4a8 8 0 100 16 8 8 0 000-16zM12 9a3 3 0 100 6 3 3 0 000-6z",
+  documents: "M4 6h6l2 2h8v11H4zM12 10.5v6M9 13.5h6",
   calaix: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
   quiz: "M12 3a9 9 0 100 18 9 9 0 000-18zM9.6 9.6a2.4 2.4 0 114.2 1.6c-.8.8-1.8 1.2-1.8 2.4M12 17v.01",
   subratllats: "M4 20h6M14.5 4.5l5 5L10 19H5v-5z",
@@ -43,6 +45,7 @@ function HomeTile({ to, kind, title, text, count }: { to: string; kind: keyof ty
 // Portada d'AWS: títol amb el logo i, a sota, les seccions com a fitxes amb icona.
 export function AwsHome() {
   const glossary = useGlossary("aws");
+  const documents = useStudyDocuments("aws");
   return (
     <section className="aws aws-home">
       <nav className="aws-tiles" aria-label="Seccions d'AWS">
@@ -52,6 +55,7 @@ export function AwsHome() {
         <HomeTile to="/aws/subratllats" kind="subratllats" title="Subratllats" text="El que has marcat i un test nou de nivell Solutions Architect" />
         <HomeTile to="/aws/simulacre" kind="simulacre" title="Simulacre Professional" text="Examen SAP-C02 de 75 preguntes per dominis, i repàs de fallades" />
         <HomeTile to="/aws/quiz" kind="quiz" title="Quiz" text="Explicacions per nivell i preguntes" />
+        <HomeTile to="/aws/documents" kind="documents" title="Els meus documents" text="Mira els que hi ha, afegeix-ne o treu-ne" count={documents?.length} />
         <HomeTile to="/aws/calaix" kind="calaix" title="Calaix de sastre" text="Les respostes del model que has desat" />
         <HomeTile to="/aws/glossari" kind="glossari" title="Glossari" text="Serveis i sigles, amb una explicació breu" count={glossary?.length} />
       </nav>

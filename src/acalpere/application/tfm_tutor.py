@@ -285,7 +285,8 @@ class TfmTutorService:
         prompt = (
             f"Prepara {count} preguntes sobre «{topic}» a nivell {level_text}, com en una defensa "
             "de TFM. Avalua comprensió, decisions, alternatives, mètriques, limitacions i "
-            "interpretació de resultats. Les respostes han de cenyir-se a la memòria. Respon NOMÉS "
+            "interpretació de resultats. Les respostes han de cenyir-se a la memòria i als "
+            "documents que hi he afegit. Respon NOMÉS "
             'amb un array JSON: [{"pregunta": "...", "resposta": "..."}]'
         )
         context = self._current().context(topic)
@@ -295,6 +296,7 @@ class TfmTutorService:
             prompt,
             [],
             max_tokens=min(4000, 500 * count),
+            about=topic,
         )
         return self._cards(raw)[:count]
 

@@ -15,6 +15,7 @@ function titleFor(section: string, slug?: string) {
   if (section === "calaix") return "Calaix de sastre";
   if (section === "glossari") return "Glossari";
   if (section === "decisions") return "Decisions";
+  if (section === "documents") return "Els meus documents";
   if (section === "memoria") return "Memòria";
   if (section === "repas") return "Repàs general";
   return undefined;

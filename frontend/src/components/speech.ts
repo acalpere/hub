@@ -1,5 +1,6 @@
 // Lectura en veu alta de les respostes de l'assistent (mode «conversa»): veu catalana del servidor (Polly) o, si no
 // n'hi ha, la catalana del sistema.
+import { send } from "../api";
 
 const synth = typeof window === "undefined" ? undefined : window.speechSynthesis;
 export const canSpeak = Boolean(synth) || typeof Audio !== "undefined";
@@ -65,9 +66,8 @@ function pieces(text: string, max = 1400): string[] {
 }
 
 async function fetchAudio(text: string, signal: AbortSignal, language: SpeechLanguage): Promise<string> {
-  const res = await fetch("/api/v1/speech", {
+  const res = await send("/speech", {
     method: "POST",
-    credentials: "same-origin",
     headers: { "X-Requested-With": "acalpere", "Content-Type": "application/json" },
     body: JSON.stringify({ text, language }),
     signal,

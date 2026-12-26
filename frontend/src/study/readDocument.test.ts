@@ -48,7 +48,7 @@ describe("la memòria en .odt", () => {
 
   it("avisa si no hi ha títols o no és un .odt", async () => {
     await expect(readMemory(odt("<text:p>Hola</text:p>"))).rejects.toThrow("cap títol");
-    await expect(readMemory(new Uint8Array(50))).rejects.toThrow("no és un document .odt");
+    await expect(readMemory(new Uint8Array(50))).rejects.toThrow("està malmès");
     expect((await readMemory(odt("<text:p>Hola</text:p>"), "Apunts")).sections).toMatchObject([{ title: "Apunts", text: "Hola" }]);
   });
 });

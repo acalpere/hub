@@ -1,3 +1,5 @@
+import { StudyDocumentsPage } from "./pages/StudyDocumentsPage";
+import { useEffect, useRef } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { useAuth } from "./auth";
 import { Layout } from "./Layout";
@@ -51,86 +53,106 @@ function RequireAuth({ admin = false }: { admin?: boolean }) {
   return <Outlet />;
 }
 
-export function App() {
+/** L'entrada, al damunt de la pàgina oberta: el que s'hi estava fent continua on era. Amb Esc no se'n va. */
+function SignInAgain() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const open = () => dialog.current?.showModal();
+  useEffect(open, []);
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/mare/:token" element={<CalendarLinkPage />} />
-      <Route element={<Layout />}>
-        <Route element={<RequireAuth />}>
-          <Route index element={<HomePage />} />
-          <Route path="perfil" element={<ProfilePage />} />
-          <Route path="verificar" element={<VerifyPage />} />
-          <Route path="cyrano" element={<CyranoPage />} />
-          <Route path="app/:slug" element={<AppFramePage />} />
+    <dialog ref={dialog} className="sign-in-again" aria-label="Torna a entrar" onClose={open}>
+      <LoginPage />
+    </dialog>
+  );
+}
+
+export function App() {
+  const { expired } = useAuth();
+  return (
+    <>
+      {expired && <SignInAgain />}
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/mare/:token" element={<CalendarLinkPage />} />
+        <Route element={<Layout />}>
+          <Route element={<RequireAuth />}>
+            <Route index element={<HomePage />} />
+            <Route path="perfil" element={<ProfilePage />} />
+            <Route path="verificar" element={<VerifyPage />} />
+            <Route path="cyrano" element={<CyranoPage />} />
+            <Route path="app/:slug" element={<AppFramePage />} />
+          </Route>
+          <Route element={<RequireAuth admin />}>
+            <Route path="aws" element={<AwsLayout />}>
+              <Route index element={<AwsHome />} />
+              <Route path="necessitats" element={<AwsNeeds />} />
+              <Route path="necessitats/:slug" element={<AwsNeed />} />
+              <Route path="quiz" element={<AwsStudy />} />
+              <Route path="calaix" element={<AwsDrawer />} />
+              <Route path="documents" element={<StudyDocumentsPage key="aws" area="aws" />} />
+              <Route path="glossari" element={<GlossaryPage key="aws" section="aws" />} />
+              <Route path="subratllats" element={<AwsHighlights />} />
+              <Route path="simulacre" element={<AwsExam />} />
+              <Route path="serveis" element={<AwsServices />} />
+              <Route path="serveis/:slug" element={<AwsService />} />
+              <Route path="arquitectures" element={<AwsArchitectures />} />
+              <Route path="arquitectures/:slug" element={<AwsArchitecture />} />
+            </Route>
+            <Route path="tfm" element={<TfmLayout />}>
+              <Route index element={<TfmHome />} />
+              <Route path="capitols" element={<TfmChapters />} />
+              <Route path="capitols/:slug" element={<TfmChapter />} />
+              <Route path="conceptes" element={<TfmConcepts />} />
+              <Route path="conceptes/:slug" element={<TfmConcept />} />
+              <Route path="arquitectura" element={<TfmArchitectures />} />
+              <Route path="arquitectura/:slug" element={<TfmArchitecture />} />
+              <Route path="quiz" element={<TfmStudy />} />
+              <Route path="calaix" element={<TfmDrawer />} />
+              <Route path="documents" element={<StudyDocumentsPage key="tfm" area="tfm" />} />
+              <Route path="glossari" element={<GlossaryPage key="tfm" section="tfm" />} />
+              <Route path="decisions" element={<TfmDecisions />} />
+              <Route path="repas" element={<TfmReview />} />
+              <Route path="memoria" element={<TfmMemoryPage />} />
+            </Route>
+            <Route path="gci" element={<GciLayout />}>
+              <Route index element={<GciHome />} />
+              <Route path="temari" element={<GciTopics />} />
+              <Route path="temari/:slug" element={<GciTopic />} />
+              <Route path="fonts" element={<GciSources />} />
+              <Route path="examens" element={<GciExams />} />
+              <Route path="preguntes" element={<GciOfficialQuestions />} />
+              <Route path="documentacio" element={<GciDocuments />} />
+              <Route path="quiz" element={<GciStudy />} />
+              <Route path="calaix" element={<GciDrawer />} />
+              <Route path="documents" element={<StudyDocumentsPage key="gci" area="gci" />} />
+              <Route path="glossari" element={<GlossaryPage key="gci" section="gci" />} />
+              <Route path="subratllats" element={<GciHighlights />} />
+            </Route>
+            <Route path="phrasal" element={<PhrasalLayout />}>
+              <Route index element={<PhrasalHome />} />
+              <Route path="tria" element={<PhrasalSort />} />
+              <Route path="practicar" element={<PhrasalPractice />} />
+              <Route path="llista" element={<PhrasalList />} />
+              <Route path="particules" element={<PhrasalParticles />} />
+              <Route path="conversa" element={<PhrasalTalk />} />
+              <Route path="calaix" element={<PhrasalDrawer />} />
+              <Route path="documents" element={<StudyDocumentsPage key="phrasal" area="phrasal" />} />
+              <Route path="glossari" element={<GlossaryPage key="phrasal" section="phrasal" />} />
+            </Route>
+            <Route path="seguretat" element={<Navigate to="/gestio/seguretat" replace />} />
+            <Route path="gestio" element={<GestioLayout />}>
+              <Route index element={<Navigate to="hub" replace />} />
+              <Route path="hub" element={<HubPage />} />
+              <Route path="usuaris" element={<UsersPage />} />
+              <Route path="general" element={<GeneralPage />} />
+              <Route path="versos" element={<VersesPage />} />
+              <Route path="seguretat" element={<SecurityPage />} />
+            </Route>
+            <Route path="hub" element={<Navigate to="/gestio/hub" replace />} />
+            <Route path="usuaris" element={<Navigate to="/gestio/usuaris" replace />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
-        <Route element={<RequireAuth admin />}>
-          <Route path="aws" element={<AwsLayout />}>
-            <Route index element={<AwsHome />} />
-            <Route path="necessitats" element={<AwsNeeds />} />
-            <Route path="necessitats/:slug" element={<AwsNeed />} />
-            <Route path="quiz" element={<AwsStudy />} />
-            <Route path="calaix" element={<AwsDrawer />} />
-            <Route path="glossari" element={<GlossaryPage key="aws" section="aws" />} />
-            <Route path="subratllats" element={<AwsHighlights />} />
-            <Route path="simulacre" element={<AwsExam />} />
-            <Route path="serveis" element={<AwsServices />} />
-            <Route path="serveis/:slug" element={<AwsService />} />
-            <Route path="arquitectures" element={<AwsArchitectures />} />
-            <Route path="arquitectures/:slug" element={<AwsArchitecture />} />
-          </Route>
-          <Route path="tfm" element={<TfmLayout />}>
-            <Route index element={<TfmHome />} />
-            <Route path="capitols" element={<TfmChapters />} />
-            <Route path="capitols/:slug" element={<TfmChapter />} />
-            <Route path="conceptes" element={<TfmConcepts />} />
-            <Route path="conceptes/:slug" element={<TfmConcept />} />
-            <Route path="arquitectura" element={<TfmArchitectures />} />
-            <Route path="arquitectura/:slug" element={<TfmArchitecture />} />
-            <Route path="quiz" element={<TfmStudy />} />
-            <Route path="calaix" element={<TfmDrawer />} />
-            <Route path="glossari" element={<GlossaryPage key="tfm" section="tfm" />} />
-            <Route path="decisions" element={<TfmDecisions />} />
-            <Route path="repas" element={<TfmReview />} />
-            <Route path="memoria" element={<TfmMemoryPage />} />
-          </Route>
-          <Route path="gci" element={<GciLayout />}>
-            <Route index element={<GciHome />} />
-            <Route path="temari" element={<GciTopics />} />
-            <Route path="temari/:slug" element={<GciTopic />} />
-            <Route path="fonts" element={<GciSources />} />
-            <Route path="examens" element={<GciExams />} />
-            <Route path="preguntes" element={<GciOfficialQuestions />} />
-            <Route path="documentacio" element={<GciDocuments />} />
-            <Route path="quiz" element={<GciStudy />} />
-            <Route path="calaix" element={<GciDrawer />} />
-            <Route path="glossari" element={<GlossaryPage key="gci" section="gci" />} />
-            <Route path="subratllats" element={<GciHighlights />} />
-          </Route>
-          <Route path="phrasal" element={<PhrasalLayout />}>
-            <Route index element={<PhrasalHome />} />
-            <Route path="tria" element={<PhrasalSort />} />
-            <Route path="practicar" element={<PhrasalPractice />} />
-            <Route path="llista" element={<PhrasalList />} />
-            <Route path="particules" element={<PhrasalParticles />} />
-            <Route path="conversa" element={<PhrasalTalk />} />
-            <Route path="calaix" element={<PhrasalDrawer />} />
-            <Route path="glossari" element={<GlossaryPage key="phrasal" section="phrasal" />} />
-          </Route>
-          <Route path="seguretat" element={<Navigate to="/gestio/seguretat" replace />} />
-          <Route path="gestio" element={<GestioLayout />}>
-            <Route index element={<Navigate to="hub" replace />} />
-            <Route path="hub" element={<HubPage />} />
-            <Route path="usuaris" element={<UsersPage />} />
-            <Route path="general" element={<GeneralPage />} />
-            <Route path="versos" element={<VersesPage />} />
-            <Route path="seguretat" element={<SecurityPage />} />
-          </Route>
-          <Route path="hub" element={<Navigate to="/gestio/hub" replace />} />
-          <Route path="usuaris" element={<Navigate to="/gestio/usuaris" replace />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }

@@ -39,7 +39,7 @@ export interface UploadedMemory { id: number; knowledge: TfmKnowledge; derived: 
 
 // La memòria que val ara. Comença sent la que porta l'aplicació i `useMemory` la canvia per la que s'hagi pujat:
 // per això són `let`, i qui les importa sempre veu el valor actual.
-const BASE = knowledge as TfmKnowledge;
+export const BASE = knowledge as TfmKnowledge;
 export let META: TfmKnowledge = BASE;
 export let SECTIONS: TfmSection[] = META.sections;
 export let CHAPTERS = SECTIONS.filter((section) => section.level === 1);

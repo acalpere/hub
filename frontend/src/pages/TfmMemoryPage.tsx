@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type TfmMemoryVersion } from "../api";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { META } from "../tfm/content";
+import { BASE, META } from "../tfm/content";
 import { adapt, pendingParts, uploadMemory, useMemory, switchVersion } from "../tfm/memory";
 
 const when = (iso: string) => new Date(iso).toLocaleString("ca-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -70,7 +70,7 @@ export function TfmMemoryPage() {
             </li>
           ))}
           <li>
-            <span><strong>La que porta l'aplicació</strong></span>
+            <span><strong>{BASE.source}</strong><span className="muted">document inicial, desat el {when(BASE.source_updated_at)}</span></span>
             {memory === null ? <span className="tile-count">Val ara</span> : <button type="button" className="ghost" disabled={busy} onClick={() => void switchVersion(null)}>Torna a aquesta</button>}
           </li>
         </ul>

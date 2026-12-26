@@ -154,8 +154,12 @@ def study_sources(
     """Les fonts que cada app d'estudi ja porta, tal com es veuen a Gestió › General."""
 
     def tfm() -> list[StudySource]:
-        name = str(memory.knowledge().data.get("source", ""))
-        return [StudySource("memoria", name, "La memòria del TFM", fixed=True, url="/tfm/memoria")]
+        data = memory.knowledge().data
+        name, day = str(data.get("source", "")), str(data.get("imported_at", ""))[:10].split("-")
+        detail = "La memòria del TFM"
+        if len(day) == 3:
+            detail += " · afegida el " + "/".join(str(int(part)) for part in reversed(day))
+        return [StudySource("memoria", name, detail, fixed=True, url="/tfm/memoria")]
 
     def aws() -> list[StudySource]:
         detail = "Serveis, arquitectures i necessitats que ja hi ha a l'app"

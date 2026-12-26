@@ -599,7 +599,7 @@ class FakeTutor:
 
     reply = "Resposta"
 
-    def answer(self, service, concept, question, history, max_tokens=900, library=None):
+    def answer(self, service, concept, question, history, max_tokens=900, library=None, about=""):
         self.calls.append((service, concept, question, history))
         return self.reply
 

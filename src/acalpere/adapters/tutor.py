@@ -183,6 +183,7 @@ class ClaudeTutor:
         max_tokens: int = 3000,
         images: list[bytes] | None = None,
         library: Library | None = None,
+        about: str = "",
     ) -> str:
         # Les respostes senceres (tests, fitxes, glossari) tenen un temps màxim: esforç baix.
         body = self._body(service, concept, question, history, max_tokens, images, library)

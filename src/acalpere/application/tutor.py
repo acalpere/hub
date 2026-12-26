@@ -98,7 +98,9 @@ class TutorService:
             "Inconvenients han de ser senzills i breus (2 o 3 línies o punts cadascun). Sota cada "
             "títol, paràgrafs curts o punts amb guionet. Pots passar de les 350 paraules."
         )
-        return self._tutor.answer(topic, "visió general", question, [], max_tokens=1800)
+        return self._tutor.answer(
+            topic, "visió general", question, [], max_tokens=1800, about=topic
+        )
 
     def quiz(self, topic: str, level: str, count: int) -> list[tuple[str, str]]:
         """Preguntes i respostes (fitxes) d'arquitectura sobre el tema, de la dificultat triada."""
@@ -114,7 +116,7 @@ class TutorService:
             '[{"pregunta": "...", "resposta": "..."}]'
         )
         raw = self._tutor.answer(
-            topic, "preguntes", question, [], max_tokens=min(4000, 450 * count)
+            topic, "preguntes", question, [], max_tokens=min(4000, 450 * count), about=topic
         )
         return self._cards(raw)[:count]
 
@@ -147,7 +149,7 @@ class TutorService:
             + material[:MAX_TEST_MATERIAL]
         )
         raw = self._tutor.answer(
-            "AWS", context, prompt, [], max_tokens=min(4000, 700 * count)
+            "AWS", context, prompt, [], max_tokens=min(4000, 700 * count), about=material[:2000]
         )
         return parse_test_questions(raw)[:count]
 
@@ -188,7 +190,12 @@ class TutorService:
             prompt += "\n\nPREGUNTES JA FETES (no les repeteixis ni facis el mateix escenari):\n"
             prompt += avoid_text
         raw = self._tutor.answer(
-            "AWS", "simulacre SAP-C02", prompt, [], max_tokens=min(4000, 1800 * count)
+            "AWS",
+            "simulacre SAP-C02",
+            prompt,
+            [],
+            max_tokens=min(4000, 1800 * count),
+            about=f"{exam_domain.name}. {area}",
         )
         return [
             {**question, "domain": exam_domain.key} for question in parse_test_questions(raw)

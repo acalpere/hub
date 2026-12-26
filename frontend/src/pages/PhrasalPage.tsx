@@ -6,6 +6,7 @@ import { CenterSpinner } from "../components/LoadingSpinner";
 import { PhrasalLogo } from "../components/PhrasalLogo";
 import { useAssistContext } from "../gci/assistContext";
 import { useGlossary } from "../glossary/store";
+import { useStudyDocuments } from "../study/documents";
 import { AccentPicker, Example, Listen } from "../phrasal/Listen";
 import { GROUPS, STATE_NAMES, TYPE_NOTES, plainExample, sessionFor, stateOf, today, type VerbState } from "../phrasal/logic";
 import { addVerb, placeVerb, removeVerb, useAccent, usePhrasalVerbs, type Accent } from "../phrasal/store";
@@ -16,6 +17,7 @@ const ICONS = {
   topics: "M5 4h14v16H5zM9 4v16M12 8h4M12 12h4M12 16h3",
   particles: "M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5",
   talk: "M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5",
+  documents: "M4 6h6l2 2h8v11H4zM12 10.5v6M9 13.5h6",
   drawer: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
   glossary: "M5 4h14v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9.2 13L12 6.5l2.8 6.5M10.2 10.8h3.6",
 };
@@ -44,6 +46,7 @@ function Progress({ verbs }: { verbs: PhrasalVerb[] }) {
 export function PhrasalHome() {
   const { verbs, error } = usePhrasalVerbs();
   const glossary = useGlossary("phrasal");
+  const documents = useStudyDocuments("phrasal");
   const count = (n: number) => (verbs ? n : undefined);
   const all = verbs ?? [];
   return <section className="aws gci phrasal aws-home">
@@ -60,6 +63,7 @@ export function PhrasalHome() {
       <HomeTile to="/phrasal/llista" icon="topics" title="Llista" text="Tots, amb exemples i com els portes" count={count(all.length)} />
       <HomeTile to="/phrasal/particules" icon="particles" title="Partícules" text="Què hi aporten up, out, off, down…" />
       <HomeTile to="/phrasal/conversa" icon="talk" title="Conversa" text="Parla en anglès i, al final, et corregeixo" />
+      <HomeTile to="/phrasal/documents" icon="documents" title="Els meus documents" text="Mira els que hi ha, afegeix-ne o treu-ne" count={documents?.length} />
       <HomeTile to="/phrasal/calaix" icon="drawer" title="Calaix de sastre" text="Les respostes i correccions que has desat" />
       <HomeTile to="/phrasal/glossari" icon="glossary" title="Glossari" text="Separable, partícula, registre… en una frase" count={glossary?.length} />
     </nav>

@@ -71,11 +71,23 @@ export class ApiError extends Error {
   }
 }
 
+// Qui torna a fer entrar l'usuari quan la sessió caduca (dura unes hores) amb la pàgina oberta. Ho posa AuthProvider.
+let signInAgain: (() => Promise<void>) | null = null;
+export function onSessionExpired(handler: (() => Promise<void>) | null) { signInAgain = handler; }
+
+/** `fetch` a l'API. Si la sessió ha caducat, espera que l'usuari torni a entrar i repeteix la petició: no es perd res. */
+export async function send(path: string, init: RequestInit): Promise<Response> {
+  const go = () => fetch(`/api/v1${path}`, { credentials: "same-origin", ...init });
+  const res = await go();
+  if (res.status !== 401 || !signInAgain || path.startsWith("/auth/")) return res;
+  await signInAgain();
+  return go();
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const sent = body ? JSON.stringify(body) : undefined;
-  const res = await fetch(`/api/v1${path}`, {
+  const res = await send(path, {
     method,
-    credentials: "same-origin",
     // La capçalera personalitzada fa de protecció CSRF: el backend la exigeix a les escriptures.
     // El hash el demana CloudFront a les rutes lentes dels tutors (vegeu bodyHash).
     headers: { "X-Requested-With": "acalpere", ...(sent ? { "Content-Type": "application/json", ...(await bodyHash(sent)) } : {}) },
@@ -100,9 +112,8 @@ export type StudyMode = "aws" | "tfm" | "gci" | "phrasal";
  */
 export async function streamTutor(mode: StudyMode, question: unknown, onText: (soFar: string) => void, signal?: AbortSignal): Promise<string | null> {
   const body = JSON.stringify(question);
-  const res = await fetch(`/api/v1/${mode}/tutor/stream`, {
+  const res = await send(`/${mode}/tutor/stream`, {
     method: "POST",
-    credentials: "same-origin",
     headers: { "X-Requested-With": "acalpere", "Content-Type": "application/json", ...(await bodyHash(body)) },
     body,
     signal,

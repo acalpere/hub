@@ -214,6 +214,7 @@ class GciTutorService:
             prompt,
             [],
             max_tokens=min(4000, 500 * count),
+            about=topic,
         )
         return self._cards(raw)[:count]
 
@@ -248,7 +249,12 @@ class GciTutorService:
             + self._knowledge.context(material[:2000])
         )
         raw = self._tutor.answer(
-            "Oposicions GSI A2 2026", context, prompt, [], max_tokens=min(4000, 700 * count)
+            "Oposicions GSI A2 2026",
+            context,
+            prompt,
+            [],
+            max_tokens=min(4000, 700 * count),
+            about=material[:2000],
         )
         return parse_test_questions(raw)[:count]
 

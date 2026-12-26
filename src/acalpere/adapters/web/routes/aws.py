@@ -30,7 +30,7 @@ class AskIn(BaseModel):
 
 
 class ExplainIn(BaseModel):
-    topic: str = Field(max_length=100)
+    topic: str = Field(max_length=240)  # també «Document: …»
     level: str = Field(max_length=20)
 
 

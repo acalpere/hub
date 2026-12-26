@@ -287,6 +287,7 @@ class Tutor(Protocol):
         max_tokens: int = 3000,
         images: list[bytes] | None = None,  # PNG que el model ha de «veure» amb la pregunta
         library: Library | None = None,
+        about: str = "",  # de què va, si `question` són instruccions (vegeu DocumentedTutor)
     ) -> str: ...
 
     def stream(

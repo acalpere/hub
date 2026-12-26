@@ -121,7 +121,9 @@ class PhrasalService:
             "objecte. `meaning` és el significat en català, de 10 paraules com a màxim; si en té "
             "més d'un de freqüent, separa'ls amb punt i coma i posa un exemple de cada."
         )
-        raw = self._tutor.answer(SERVICE, "fitxa d'un verb nou", prompt, [], max_tokens=900)
+        raw = self._tutor.answer(
+            SERVICE, "fitxa d'un verb nou", prompt, [], max_tokens=900, about=text
+        )
         verb = self._own_verb(_json(raw, "{", "}"))
         self._is_new(verbs, verb.verb)
         self._repo.add_own(
@@ -193,7 +195,10 @@ class PhrasalService:
             'Respon NOMÉS amb un array JSON: [{"verb": "give up", "en": "...", "ca": "..."}]\n\n'
             + lines
         )
-        raw = self._tutor.answer(SERVICE, "frases noves", prompt, [], max_tokens=2000)
+        about = " ".join(form for v in wanted for form in (v.verb, *v.forms))
+        raw = self._tutor.answer(
+            SERVICE, "frases noves", prompt, [], max_tokens=2000, about=about
+        )
         items = _json(raw, "[", "]")
         by_key = {v.key: v for v in wanted}
         out: dict[str, dict] = {}

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { CenterSpinner } from "../components/LoadingSpinner";
 import { api } from "../api";
+import { DocumentTopics, isDocumentTopic } from "../study/documents";
 import { ARCHITECTURES, CATEGORIES, SERVICES } from "../aws/content";
 
 const LEVELS = [
@@ -20,7 +21,8 @@ interface Card { question: string; answer: string }
 export function AwsStudy() {
   const [params, setParams] = useSearchParams();
   const known = [...SERVICES.map((s) => s.name), ...ARCHITECTURES.map((a) => a.name)];
-  const initial = known.includes(params.get("tema") ?? "") ? params.get("tema")! : SERVICES[0]?.name ?? "";
+  const asked = params.get("tema") ?? "";
+  const initial = known.includes(asked) || isDocumentTopic(asked) ? params.get("tema")! : SERVICES[0]?.name ?? "";
   const [topic, setTopic] = useState(initial);
   const [level, setLevel] = useState(params.get("nivell") ?? "pro");
   const [count, setCount] = useState(5);
@@ -65,7 +67,7 @@ export function AwsStudy() {
         poden ser diferents (i amb «Altres preguntes» en surten de noves). Les respostes queden amagades fins que les mostres.
       </p>
       <form className="study-form" onSubmit={(e) => void run(e)}>
-        <label>Servei o arquitectura
+        <label>Servei, arquitectura o document
           <select value={topic} onChange={(e) => pick({ tema: e.target.value })}>
             {CATEGORIES.map((cat) => (
               <optgroup key={cat} label={cat}>
@@ -75,6 +77,7 @@ export function AwsStudy() {
             <optgroup label="Arquitectures">
               {ARCHITECTURES.map((a) => <option key={a.slug}>{a.name}</option>)}
             </optgroup>
+            <DocumentTopics area="aws" selected={topic} />
           </select>
         </label>
         <label>Profunditat

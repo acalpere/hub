@@ -20,7 +20,7 @@ export function openZip(bytes: Uint8Array): Map<string, () => Promise<Uint8Array
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let end = bytes.length - 22;
   while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
-  if (end < 0) throw new Error("Aquest fitxer no és un document .odt.");
+  if (end < 0) throw new Error("Aquest fitxer està malmès o no és el que diu el nom.");
   const files = new Map<string, () => Promise<Uint8Array>>();
   let at = view.getUint32(end + 16, true);
   for (let n = view.getUint16(end + 10, true); n > 0; n--) {

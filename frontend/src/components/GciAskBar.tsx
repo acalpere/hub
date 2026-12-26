@@ -18,6 +18,7 @@ function titleFor(section: string, slug?: string) {
   if (section === "preguntes") return "Test oficial";
   if (section === "documentacio") return "Documentació";
   if (section === "quiz") return "Quiz";
+  if (section === "documents") return "Els meus documents";
   if (section === "calaix") return "Calaix de sastre";
   if (section === "glossari") return "Glossari";
   if (section === "subratllats") return "Subratllats";

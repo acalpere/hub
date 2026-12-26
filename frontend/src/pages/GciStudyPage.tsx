@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { api } from "../api";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { CenterSpinner } from "../components/LoadingSpinner";
+import { DocumentTopics, isDocumentTopic } from "../study/documents";
 import { QUIZ_TOPICS } from "../gci/content";
 
 const LEVELS = [
@@ -15,7 +16,7 @@ const LEVELS = [
 export function GciStudy() {
   const [params, setParams] = useSearchParams();
   const requested = params.get("tema") ?? "";
-  const initial = QUIZ_TOPICS.includes(requested) ? requested : "Visió global del programa GSI A2 2026";
+  const initial = QUIZ_TOPICS.includes(requested) || isDocumentTopic(requested) ? requested : "Visió global del programa GSI A2 2026";
   const [topic, setTopic] = useState(initial);
   const [level, setLevel] = useState(params.get("nivell") ?? "intermedi");
   const [count, setCount] = useState(5);
@@ -40,11 +41,12 @@ export function GciStudy() {
 
   return <section className="aws gci study">
     <h1>Quiz GSI A2</h1>
-    <p className="study-note">Preguntes generades a partir del programa i el mapa d'estudi actuals: definicions, relacions, aplicació i casos pràctics.</p>
+    <p className="study-note">Preguntes generades a partir del programa, el mapa d'estudi i els documents que hi has afegit: definicions, relacions, aplicació i casos pràctics.</p>
     <form className="study-form" onSubmit={(event) => void run(event)}>
       <label>Tema
         <select value={topic} onChange={(event) => { setTopic(event.target.value); setParams({ tema: event.target.value, nivell: level }, { replace: true }); }}>
           {QUIZ_TOPICS.map((item) => <option key={item}>{item}</option>)}
+          <DocumentTopics area="gci" selected={topic} />
         </select>
       </label>
       <label>Profunditat

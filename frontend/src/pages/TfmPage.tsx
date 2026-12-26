@@ -5,6 +5,7 @@ import { RichText } from "../components/RichText";
 import { MentionedFigures, SectionFigures } from "../tfm/Figures";
 import { TfmLogo } from "../components/TfmLogo";
 import { useGlossary } from "../glossary/store";
+import { useStudyDocuments } from "../study/documents";
 import { TutorChat } from "../components/TutorChat";
 import {
   ARCHITECTURES,
@@ -27,6 +28,7 @@ const ICONS = {
   concepts: "M12 3a7 7 0 00-4 12.7V20h8v-4.3A7 7 0 0012 3zM9 17h6",
   architecture: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
   quiz: "M12 3a9 9 0 100 18 9 9 0 000-18zM9.6 9.6a2.4 2.4 0 114.2 1.6c-.8.8-1.8 1.2-1.8 2.4M12 17v.01",
+  documents: "M4 6h6l2 2h8v11H4zM12 10.5v6M9 13.5h6",
   drawer: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
   glossary: "M5 4h14v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9.2 13L12 6.5l2.8 6.5M10.2 10.8h3.6",
   decisions: "M12 21v-7M12 14L5 8M12 14l7-6M5 12V8h4M15 8h4v4",
@@ -72,6 +74,7 @@ function Knowledge({ value, onChange }: { value: number; onChange: (level: numbe
 
 export function TfmHome() {
   const glossary = useGlossary("tfm");
+  const documents = useStudyDocuments("tfm");
   const when = (iso: string) => new Date(iso).toLocaleString("ca-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
     <section className="aws tfm aws-home">
@@ -86,6 +89,7 @@ export function TfmHome() {
         <HomeTile to="/tfm/conceptes" icon="concepts" title="Conceptes" text="P1, P2, models, mètriques i resultats" count={CONCEPTS.length} />
         <HomeTile to="/tfm/arquitectura" icon="architecture" title="Arquitectura" text="Flux experimental i plataforma AWS" count={ARCHITECTURES.length} />
         <HomeTile to="/tfm/quiz" icon="quiz" title="Quiz" text="Preguntes noves per preparar la defensa" />
+        <HomeTile to="/tfm/documents" icon="documents" title="Els meus documents" text="Mira els que hi ha, afegeix-ne o treu-ne" count={documents?.length} />
         <HomeTile to="/tfm/calaix" icon="drawer" title="Calaix de sastre" text="Les respostes del tutor que has desat" />
         <HomeTile to="/tfm/glossari" icon="glossary" title="Glossari" text="Els termes del treball, amb una explicació breu" count={glossary?.length} />
         <HomeTile to="/tfm/decisions" icon="decisions" title="Decisions" text="El perquè de tot, en 3 o 4 línies" count={DECISIONS.reduce((sum, group) => sum + group.items.length, 0)} />

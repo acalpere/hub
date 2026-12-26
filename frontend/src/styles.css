@@ -277,6 +277,8 @@ mark { background: color-mix(in srgb, var(--btn) 70%, transparent); color: inher
   background: var(--bg);
 }
 .login .card { position: relative; z-index: 1; width: min(19rem, 100%); gap: 1.9rem; }
+.sign-in-again { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; }
+.login .login-expired { margin: 0; text-wrap: balance; text-align: center; font-size: 0.95rem; color: var(--fg); }
 .login-brand { display: flex; justify-content: center; }
 .login .card .logo-spin { align-self: center; width: clamp(10rem, 44vw, 12.5rem); height: clamp(10rem, 44vw, 12.5rem); margin-bottom: 0.4rem; }
 .login .card .logo-spin img { align-self: auto; box-shadow: 0 0 0 1px rgba(224, 170, 96, 0.22), 0 0 70px -6px rgba(224, 170, 96, 0.2), 0 24px 40px -18px rgba(0, 0, 0, 0.9); }
@@ -697,6 +699,11 @@ h2.opt-title { margin: 1.5rem 0 1rem; padding: 0; border: 0; border-image: none;
 .study-list button { flex: none; }
 .mem-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; margin: 1.2rem 0; padding: 1.4rem; border: 1px dashed var(--wine); background: var(--card); }
 .mem-drop .quiz-cta { margin: 0; }
+.mem-drop > .muted { flex: 1 1 16rem; }
+.study-report { margin: 0.4rem 0 1rem; }
+.study-report ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+.study-docs-page .study-list { margin-top: 0.4rem; }
+.study-docs-page .study-list a.link { white-space: nowrap; }
 .mem-drop.over { background: color-mix(in srgb, var(--card) 85%, var(--wine)); }
 .mem-progress progress { width: 100%; accent-color: var(--wine); }
 .mem-changes { border-bottom: 1px solid var(--rule); }
