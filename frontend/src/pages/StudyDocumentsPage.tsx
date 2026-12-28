@@ -9,7 +9,7 @@ const WHERE: Record<string, string> = {
   tfm: "L'assistent, el quiz i el glossari s'hi basen, a més de la memòria.",
   aws: "L'assistent, el quiz, el simulacre, els tests i el glossari s'hi basen.",
   gci: "L'assistent, el quiz, els tests i el glossari s'hi basen.",
-  phrasal: "L'assistent, la conversa, les frases noves i el glossari s'hi basen.",
+  phrasal: "Valen per a phrasal verbs i preposicions: l'assistent, la conversa, les frases noves i el glossari s'hi basen.",
 };
 
 /** «Els meus documents» de cada app d'estudi. */

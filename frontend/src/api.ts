@@ -28,6 +28,11 @@ export interface PhrasalVerb {
   key: string; verb: string; forms: string[]; group: string; type: "S" | "N" | "I"; meaning: string;
   examples: PhrasalExample[]; own: boolean; card: PhrasalCard | null;
 }
+export interface PrepositionQuestion { text: string; answer: "at" | "in" | "on" | "res"; why: string; section: number }
+export interface PrepositionsGuide {
+  title: string; sections: { number: number; title: string; text: string }[]; questions: PrepositionQuestion[];
+  translations: PhrasalExample[];
+}
 export interface GlossaryTerm { term: string; meaning: string; aliases: string[] }
 export interface SavedAnswer { id: number; question: string; answer: string; created_at: string | null }
 export interface Content { id: number; name: string; url: string; roles: string[] }
@@ -251,6 +256,7 @@ export const api = {
   deleteGciSaved: (id: number) => request<void>("DELETE", `/gci/saved/${id}`),
   phrasalTutor: (q: { topic?: string; concept?: string; question: string; history: { role: "user" | "assistant"; text: string }[]; level?: string }) =>
     request<{ answer: string }>("POST", "/phrasal/tutor", q),
+  prepositions: () => request<PrepositionsGuide>("GET", "/phrasal/prepositions"),
   phrasalVerbs: () => request<PhrasalVerb[]>("GET", "/phrasal/verbs"),
   addPhrasalVerb: (verb: string) => request<PhrasalVerb>("POST", "/phrasal/verbs", { verb }),
   removePhrasalVerb: (key: string) => request<void>("DELETE", `/phrasal/verbs/${key}`),

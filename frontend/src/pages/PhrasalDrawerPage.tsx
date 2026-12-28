@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, type SavedAnswer } from "../api";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { PhrasalLogo } from "../components/PhrasalLogo";
+import { EnglishLogo } from "../components/EnglishLogo";
 import { RichText } from "../components/RichText";
 
 function SavedDialog({ item, onClose, onDelete }: { item: SavedAnswer; onClose: () => void; onDelete: () => void }) {
@@ -14,8 +14,8 @@ function SavedDialog({ item, onClose, onDelete }: { item: SavedAnswer; onClose: 
   }, [onClose]);
   return createPortal(<PopupHighlighter><div className="dlg-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
     <div className="dlg concept" role="dialog" aria-modal="true" aria-label={item.question}>
-      <div className="concept-head"><PhrasalLogo /><button type="button" className="concept-x" aria-label="Tanca" onClick={onClose}>×</button></div>
-      <p className="concept-service">Calaix de phrasal verbs{item.created_at ? ` · ${item.created_at.slice(0, 10)}` : ""}</p>
+      <div className="concept-head"><EnglishLogo /><button type="button" className="concept-x" aria-label="Tanca" onClick={onClose}>×</button></div>
+      <p className="concept-service">Calaix d'anglès{item.created_at ? ` · ${item.created_at.slice(0, 10)}` : ""}</p>
       <p className="concept-topic">{item.question}</p>
       <div className="concept-chat"><div className="bot"><RichText text={item.answer} /></div></div>
       <p className="need-actions"><button type="button" className="link danger" onClick={onDelete}>Elimina la fitxa</button></p>

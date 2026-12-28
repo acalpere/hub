@@ -64,6 +64,7 @@ from .application.inheritance import InheritanceService
 from .application.menu import MenuService
 from .application.mfa import MfaService
 from .application.phrasal import PhrasalService, base_verbs
+from .application.prepositions import guide, guide_context
 from .application.speech import SpeechService
 from .application.spending import SpendingService
 from .application.study_library import DocumentedTutor, StudyLibrary
@@ -184,7 +185,13 @@ def study_sources(
 
     def phrasal() -> list[StudySource]:
         detail = f"{len(base_verbs())} verbs amb exemples, i els que hi afegeixes"
-        return [StudySource("verbs", "Llista de verbs", detail, fixed=True, url="/phrasal/llista")]
+        about = "Les preposicions: quan va cada una i quan no en cal cap"
+        return [
+            StudySource("verbs", "Llista de verbs", detail, fixed=True, url="/phrasal/llista"),
+            StudySource(
+                "at-in-on", guide().title, about, fixed=True, url="/angles/preposicions"
+            ),
+        ]
 
     return {"tfm": tfm, "aws": aws, "gci": gsi, "phrasal": phrasal}
 
@@ -274,7 +281,7 @@ def build_container(settings: Settings) -> Container:
                 "gci": lambda query: gci_knowledge.context(query, limit=3, max_chars=5000)
                 + library.context("gci", query),
                 "aws": lambda query: library.context("aws", query),
-                "phrasal": lambda query: library.context("phrasal", query),
+                "phrasal": lambda query: guide_context(query) + library.context("phrasal", query),
             },
             seeds={"tfm": tfm_memory.glossary},
         ),

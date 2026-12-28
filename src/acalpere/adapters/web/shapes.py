@@ -222,6 +222,20 @@ def agent(a: Agent) -> dict:
     }  # fmt: skip
 
 
+def prepositions(guide) -> dict:
+    return {
+        "title": guide.title,
+        "sections": [
+            {"number": s.number, "title": s.title, "text": s.text} for s in guide.sections
+        ],
+        "questions": [
+            {"text": q.text, "answer": q.answer, "why": q.why, "section": q.section}
+            for q in guide.questions
+        ],
+        "translations": [{"ca": t.ca, "en": t.en} for t in guide.translations],
+    }
+
+
 def phrasal_card(card) -> dict:
     return {
         "box": card.box,

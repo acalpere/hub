@@ -16,13 +16,14 @@ const ICONS = {
   sort: "M4 6h9M4 12h9M4 18h9M16 6l1.500 1.500L21 4M16 12l1.500 1.500L21 10M16 18l1.500 1.500L21 16",
   topics: "M5 4h14v16H5zM9 4v16M12 8h4M12 12h4M12 16h3",
   particles: "M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5",
+  place: "M12 21c4-4.500 6.500-7.700 6.500-11a6.500 6.500 0 10-13 0c0 3.300 2.500 6.500 6.500 11zM12 7.700a2.300 2.300 0 100 4.600 2.300 2.300 0 000-4.600z",
   talk: "M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5",
   documents: "M4 6h6l2 2h8v11H4zM12 10.5v6M9 13.5h6",
   drawer: "M4 5h16v14H4zM4 13h5l1 2h4l1-2h5",
   glossary: "M5 4h14v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9.2 13L12 6.5l2.8 6.5M10.2 10.8h3.6",
 };
 
-function HomeTile({ to, icon, title, text, count }: { to: string; icon: keyof typeof ICONS; title: string; text: string; count?: number }) {
+export function HomeTile({ to, icon, title, text, count }: { to: string; icon: keyof typeof ICONS; title: string; text: string; count?: number }) {
   return <Link to={to} className={`tile tile-${icon}`}>
     <span className="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICONS[icon]} /></svg></span>
     <span className="tile-text"><strong>{title}</strong><span>{text}</span></span>

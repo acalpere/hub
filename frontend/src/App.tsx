@@ -28,7 +28,9 @@ import { GciHighlights } from "./pages/GciHighlightsPage";
 import { AwsHighlights } from "./pages/AwsHighlightsPage";
 import { AwsExam } from "./pages/AwsExamPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
-import { PhrasalLayout } from "./components/PhrasalAskBar";
+import { EnglishLayout } from "./components/EnglishLayout";
+import { EnglishHome } from "./pages/EnglishPage";
+import { PrepositionsHome, PrepositionsSection, PrepositionsTest, PrepositionsTranslate } from "./pages/PrepositionsPage";
 import { PhrasalHome, PhrasalList, PhrasalParticles, PhrasalSort } from "./pages/PhrasalPage";
 import { PhrasalPractice } from "./pages/PhrasalPracticePage";
 import { PhrasalTalk } from "./pages/PhrasalTalkPage";
@@ -128,7 +130,14 @@ export function App() {
               <Route path="glossari" element={<GlossaryPage key="gci" section="gci" />} />
               <Route path="subratllats" element={<GciHighlights />} />
             </Route>
-            <Route path="phrasal" element={<PhrasalLayout />}>
+            <Route path="angles" element={<EnglishLayout />}>
+              <Route index element={<EnglishHome />} />
+              <Route path="preposicions" element={<PrepositionsHome />} />
+              <Route path="preposicions/prova" element={<PrepositionsTest />} />
+              <Route path="preposicions/tradueix" element={<PrepositionsTranslate />} />
+              <Route path="preposicions/:number" element={<PrepositionsSection key="apartat" />} />
+            </Route>
+            <Route path="phrasal" element={<EnglishLayout />}>
               <Route index element={<PhrasalHome />} />
               <Route path="tria" element={<PhrasalSort />} />
               <Route path="practicar" element={<PhrasalPractice />} />

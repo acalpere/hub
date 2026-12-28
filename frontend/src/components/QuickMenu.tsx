@@ -21,18 +21,21 @@ const ICONS = {
   aws: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
   gci: "M5 4h14v16H5zM9 4v16M12 8h4M12 12h4M12 16h3",
   tfm: "M5 4h14v16H5zM9 4v16M12 8h4M12 12h4M12 16h3",
-  phrasal: "M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5",
+  angles: "M4 5h16v11h-8l-4 4v-4H4zM9.500 13l2.500-6 2.500 6M10.300 11h3.400",
   aprendre: "M2.5 9.500L12 5l9.500 4.500L12 14zM6.500 11.700v4.300c3 2.600 8 2.600 11 0v-4.300M21.500 9.500v5.500",
   gestio: "M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1",
 };
 
 // Aplicacions d'estudi: van totes dins d'«Aprendre». Una de nova només s'ha d'afegir aquí.
-const LEARNING: { to: string; label: string; icon: keyof typeof ICONS }[] = [
+const LEARNING: { to: string; label: string; icon: keyof typeof ICONS; parts?: { to: string; label: string }[] }[] = [
   { to: "/aws", label: "AWS", icon: "aws" },
   { to: "/gci", label: "GCI", icon: "gci" },
   { to: "/tfm", label: "TFM", icon: "tfm" },
-  { to: "/phrasal", label: "Phrasal verbs", icon: "phrasal" },
+  { to: "/angles", label: "Anglès", icon: "angles", parts: [{ to: "/phrasal", label: "Phrasal verbs" }, { to: "/angles/preposicions", label: "Preposicions" }] },
 ];
+
+// Tot el que es veu al submenú, en ordre; les parts d'una app hi surten a sota, sagnades.
+const LEARN_LINKS: { to: string; label: string; icon?: keyof typeof ICONS }[] = LEARNING.flatMap(({ parts = [], ...app }) => [app, ...parts]);
 
 const LEARN = "#aprendre"; // no és cap pàgina: només obre el submenú
 
@@ -45,7 +48,7 @@ function LearnGroup({ menuOpen, order, onPick }: { menuOpen: boolean; order: num
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const closing = useRef<number>();
-  const here = LEARNING.some((l) => pathname === l.to || pathname.startsWith(`${l.to}/`));
+  const here = LEARN_LINKS.some((l) => pathname === l.to || pathname.startsWith(`${l.to}/`));
   const show = menuOpen && open;
   useEffect(() => {
     if (!menuOpen) setOpen(false);
@@ -96,9 +99,9 @@ function LearnGroup({ menuOpen, order, onPick }: { menuOpen: boolean; order: num
       </button>
       <div className="quick-sub" id="quick-sub" role="group" aria-label="Aprendre">
         <div className="quick-sub-in">
-          {LEARNING.map((l, k) => (
-            <NavLink key={l.to} to={l.to} className="quick-subitem" tabIndex={show ? 0 : -1} style={{ ["--k" as string]: k } as CSSProperties} onClick={onPick}>
-              <Icon name={l.icon} />
+          {LEARN_LINKS.map((l, k) => (
+            <NavLink key={l.to} to={l.to} end={l.to === "/angles"} className={`quick-subitem${l.icon ? "" : " part"}`} tabIndex={show ? 0 : -1} style={{ ["--k" as string]: k } as CSSProperties} onClick={onPick}>
+              {l.icon && <Icon name={l.icon} />}
               {l.label}
             </NavLink>
           ))}

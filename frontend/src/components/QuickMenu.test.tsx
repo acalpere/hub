@@ -26,7 +26,7 @@ it("les apps d'estudi són dins d'«Aprendre» i no al primer nivell", () => {
   const top = [...container.querySelectorAll(".quick-item")].map((e) => e.textContent).reverse();
   expect(top).toEqual(["Hub", "Cyrano", "Poemes", "Aprendre", "Gestió"]);
   const sub = within(screen.getByRole("group", { name: "Aprendre" })).getAllByRole("link").map((e) => e.getAttribute("href"));
-  expect(sub).toEqual(["/aws", "/gci", "/tfm", "/phrasal"]);
+  expect(sub).toEqual(["/aws", "/gci", "/tfm", "/angles", "/phrasal", "/angles/preposicions"]);
 });
 
 it("qui no és administrador no veu «Aprendre»", () => {
