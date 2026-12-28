@@ -449,11 +449,14 @@ class PhrasalVerbRow(Base):
 
 
 class PhrasalSavedRow(Base):
-    __tablename__ = "phrasal_saved"
+    __tablename__ = "phrasal_saved"  # el calaix de cada apartat d'anglès
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    section: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="phrasal", server_default="phrasal"
     )
     question: Mapped[str] = mapped_column(String(300), nullable=False)
     answer: Mapped[str] = mapped_column(Text, nullable=False)

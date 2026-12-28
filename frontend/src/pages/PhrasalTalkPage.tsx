@@ -103,7 +103,7 @@ export function PhrasalTalk() {
   async function keep(i: number) {
     try {
       const correction = chat.turns[i - 1]?.text === FINISH;
-      await api.savePhrasalAnswer(correction ? `Correcció de la conversa: ${setup.topic}` : (chat.turns[i - 1]?.shown ?? chat.turns[i - 1]?.text ?? "Conversa"), chat.turns[i]!.text);
+      await api.saveEnglish("phrasal", correction ? `Correcció de la conversa: ${setup.topic}` : (chat.turns[i - 1]?.shown ?? chat.turns[i - 1]?.text ?? "Conversa"), chat.turns[i]!.text);
       setSaved((all) => new Set(all).add(i));
     } catch { chat.setError("No s'ha pogut desar al calaix. Torna-ho a provar."); }
   }

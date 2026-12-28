@@ -1571,7 +1571,6 @@ body::before, body::after { inset: 0 0 auto 0; height: 100lvh; }
 .quick-subitem { display: flex; align-items: center; gap: 0.6rem; padding: clamp(0.1rem, 1.6vh - 0.4rem, 0.42rem) 0.8rem clamp(0.1rem, 1.6vh - 0.4rem, 0.42rem) 0.1rem; color: rgba(246, 228, 200, 0.72); font-family: var(--sans); font-size: clamp(0.76rem, 2vh, 0.88rem); letter-spacing: 0.05em; white-space: nowrap; text-decoration: none; opacity: 0; transform: translateX(-6px); transition: opacity 0.25s ease, transform 0.35s ease, color 0.2s; }
 .quick-group.show .quick-subitem { opacity: 1; transform: none; transition-delay: calc(60ms + var(--k) * 45ms), calc(60ms + var(--k) * 45ms), 0s; }
 .quick-subitem:hover, .quick-subitem:focus-visible, .quick-subitem.active { color: #f0c88c; }
-.quick-subitem.part { padding-left: 1.65rem; padding-top: 0; font-size: clamp(0.7rem, 1.8vh, 0.82rem); }
 .quick-sub .quick-ic, .quick-sub .quick-ic svg { width: 0.95rem; height: 0.95rem; }
 @media (min-width: 106rem) and (min-height: 32.01rem) {
   .quick-sub { position: absolute; left: 100%; top: 0; display: block; padding-left: 1.4rem; transition: visibility 0.25s; }
@@ -2402,6 +2401,15 @@ html.review-lock .foot { display: none; }
 .pv-group { border-top: 1px solid var(--rule); }
 .pv-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; cursor: pointer; list-style: none; }
 .pv-group > summary h2 { margin: 0; padding: 0; border: 0; border-image: none; }
+.phrasal-shell > .aws { max-width: 58rem; } /* totes les pàgines, a l'amplada del menú */
+.phrasal-shell > .english-head { margin-bottom: 1.6rem; }
+.english-name { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.5rem; font: 600 1.55rem/1.2 var(--serif); }
+.phrasal-shell .english-name a { color: var(--fg); text-decoration: none; }
+.phrasal-shell .english-name a:hover { color: var(--g-accent); }
+.english-head .tabs { margin: 0; }
+.phrasal-shell .english-head .tab { color: var(--muted); }
+.phrasal-shell .english-head .tab:hover, .phrasal-shell .english-head .tab.active { color: var(--fg); }
+.english-head .tab.active { border-bottom-color: var(--g-accent); }
 .prep-list { list-style: none; margin: 1.4rem 0; padding: 0; border-bottom: 1px solid var(--rule); }
 .prep-list a { display: flex; align-items: baseline; gap: 0.9rem; padding: 0.75rem 0.2rem; border-top: 1px solid var(--rule); color: var(--fg); font-size: 1.1rem; text-decoration: none; }
 .prep-list a:hover, .prep-list a:focus-visible { color: var(--g-accent); }

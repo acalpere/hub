@@ -1,8 +1,3 @@
-export function EnglishLogo({ compact = false }: { compact?: boolean }) {
-  return (
-    <span className={`gci-logo ${compact ? "compact" : ""}`.trim()} aria-label="Anglès">
-      <span>EN</span>
-      {!compact && <small>Anglès</small>}
-    </span>
-  );
+export function EnglishLogo({ name }: { name: string }) {
+  return <span className="gci-logo" aria-label={`Anglès: ${name}`}><span>EN</span><small>{name}</small></span>;
 }

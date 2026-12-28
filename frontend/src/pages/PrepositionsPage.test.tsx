@@ -43,6 +43,7 @@ it("el document es pinta amb taules, llistes i les preposicions marcades, també
   expect(container.textContent).not.toMatch(/[*|[\]]/);
 });
 
-it("tot l'anglès té el mateix glossari", () => {
-  expect(glossaryOf("/angles/preposicions/7")).toBe("phrasal");
+it("cada apartat d'anglès té el seu glossari", () => {
+  expect(glossaryOf("/angles/preposicions/7")).toBe("prepositions");
+  expect(glossaryOf("/phrasal/llista")).toBe("phrasal");
 });

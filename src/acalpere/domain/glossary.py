@@ -12,7 +12,8 @@ SECTIONS = {
     "tfm": "el TFM Arseligendi (ciència de dades, extracció d'informació i cerca)",
     "aws": "Amazon Web Services i l'examen de Solutions Architect",
     "gci": "les oposicions GSI A2 de l'Administració de l'Estat (dret i informàtica)",
-    "phrasal": "anglès: phrasal verbs, preposicions i la gramàtica per fer-los servir bé",
+    "phrasal": "phrasal verbs anglesos i la gramàtica per fer-los servir bé",
+    "prepositions": "les preposicions angleses i les expressions que en porten",
 }
 
 

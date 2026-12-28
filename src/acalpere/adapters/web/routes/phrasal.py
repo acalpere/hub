@@ -1,4 +1,4 @@
-"""API d'estudi de l'anglès: phrasal verbs i preposicions (només administradors)."""
+"""API d'estudi dels phrasal verbs (només administradors)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from ....application.prepositions import guide
 from ....bootstrap import Container
 from ....domain.identity import User
 from .. import shapes
@@ -50,11 +49,6 @@ def ask_stream(body: AskIn, user: User = Depends(admin_user), c: Container = Dep
 @router.get("/tutor/stream", status_code=204)
 def warm(c: Container = Depends(container)):
     c.phrasal.warm()
-
-
-@router.get("/prepositions")
-def prepositions():
-    return shapes.prepositions(guide())
 
 
 @router.get("/verbs")

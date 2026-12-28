@@ -63,7 +63,7 @@ export function useTutor({ mode = "aws", service = "", concept = "", level = "",
       if (round.current !== mine) return;
       if (answer === null) {
         // No ha pogut arribar a trossos: es demana sencera.
-        ({ answer } = mode === "tfm" ? await api.tfmTutor(tfm) : mode === "gci" ? await api.gciTutor(gci) : mode === "phrasal" ? await api.phrasalTutor(gci) : await api.awsTutor(aws));
+        ({ answer } = mode === "tfm" ? await api.tfmTutor(tfm) : mode === "gci" ? await api.gciTutor(gci) : mode === "phrasal" ? await api.phrasalTutor(gci) : mode === "prepositions" ? await api.prepositionsTutor(gci) : await api.awsTutor(aws));
       }
       if (round.current !== mine) return;
       const text = answer;

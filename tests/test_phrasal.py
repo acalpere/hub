@@ -171,9 +171,11 @@ def test_phrasal_is_closed_to_non_admins(client):
 
 # --- preposicions ---------------------------------------------------------------------------
 
+PREPOSITIONS = "/api/v1/prepositions"
+
 
 def test_the_prepositions_guide_has_every_section_and_a_test_that_can_be_marked(tutor, client):
-    guide = client.get(f"{URL}/prepositions").json()
+    guide = client.get(f"{PREPOSITIONS}/guide").json()
     numbers = {s["number"] for s in guide["sections"]}
     assert len(guide["sections"]) == 13 and len(guide["questions"]) == 52
     for question in guide["questions"]:
@@ -187,24 +189,39 @@ def test_the_prepositions_guide_has_every_section_and_a_test_that_can_be_marked(
     assert "**at**" not in "".join(s["text"] for s in guide["sections"])
 
 
-def test_the_assistant_follows_the_prepositions_guide_but_the_conversation_does_not(tutor, client):
+def test_both_english_assistants_follow_the_guide_but_the_conversation_does_not(tutor, client):
     extras = []
     answer = tutor.answer
     tutor.answer = lambda *args, **extra: extras.append(extra) or answer(*args, **extra)
     tutor.reply = "arrive in"
+    client.app.state.container.prepositions._tutor = tutor
     ask = {"question": "Per què no puc dir arrive to Barcelona?"}
-    assert client.post(f"{URL}/tutor", json=ask).status_code == 200
-    instruction = tutor.calls[-1][0]
-    assert "Deu frases" in instruction and "[11. Els errors típics" in instruction
-    assert "sense preposició" in instruction and "**" not in instruction
-    opened = extras[-1]["library"].read(["7. Quan l'anglès no hi posa res"])
-    assert "enter" in opened and "twice a week" in opened
+    for url in (URL, PREPOSITIONS):
+        assert client.post(f"{url}/tutor", json=ask).json() == {"answer": "arrive in"}
+        instruction = tutor.calls[-1][0]
+        assert "Deu frases" in instruction and "[11. Els errors" in instruction
+        assert "sense preposició" in instruction and "**" not in instruction
+        opened = extras[-1]["library"].read(["7. Quan l'anglès no hi posa res"])
+        assert "enter" in opened and "twice a week" in opened
+    assert client.post(f"{PREPOSITIONS}/tutor/stream", json=ask).status_code == 200
+    assert client.post(f"{PREPOSITIONS}/tutor", json={}).status_code == 400
     talk = {"question": "I arrived to Barcelona", "concept": "give up", "level": "conversa"}
     client.post(f"{URL}/tutor", json=talk)
     assert "Deu frases" not in tutor.calls[-1][0] and "library" not in extras[-1]
 
 
-def test_the_guide_is_listed_as_a_source_of_the_english_app(tutor, client):
-    areas = client.get("/api/v1/study/documents").json()
-    sources = next(a for a in areas if a["area"] == "phrasal")["sources"]
-    assert [s["title"] for s in sources] == ["Llista de verbs", "At, in i on sense dubtes"]
+def test_each_part_of_english_has_its_own_sources_documents_and_drawer(tutor, client):
+    def area(name):
+        areas = client.get("/api/v1/study/documents").json()
+        return next(a for a in areas if a["area"] == name)
+
+    guide = "At, in i on sense dubtes"
+    assert [s["title"] for s in area("phrasal")["sources"]] == ["Llista de verbs", guide]
+    assert [s["title"] for s in area("prepositions")["sources"]] == [guide]
+    body = {"question": "on o at?", "answer": "on"}
+    saved = client.post(f"{PREPOSITIONS}/saved", json=body)
+    assert saved.status_code == 201
+    assert client.get(f"{URL}/saved").json() == []
+    assert [s["question"] for s in client.get(f"{PREPOSITIONS}/saved").json()] == ["on o at?"]
+    gone = client.delete(f"{PREPOSITIONS}/saved/{saved.json()['id']}")
+    assert gone.status_code == 204 and client.get(f"{PREPOSITIONS}/saved").json() == []

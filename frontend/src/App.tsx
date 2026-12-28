@@ -29,12 +29,11 @@ import { AwsHighlights } from "./pages/AwsHighlightsPage";
 import { AwsExam } from "./pages/AwsExamPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
 import { EnglishLayout } from "./components/EnglishLayout";
-import { EnglishHome } from "./pages/EnglishPage";
 import { PrepositionsHome, PrepositionsSection, PrepositionsTest, PrepositionsTranslate } from "./pages/PrepositionsPage";
 import { PhrasalHome, PhrasalList, PhrasalParticles, PhrasalSort } from "./pages/PhrasalPage";
 import { PhrasalPractice } from "./pages/PhrasalPracticePage";
 import { PhrasalTalk } from "./pages/PhrasalTalkPage";
-import { PhrasalDrawer } from "./pages/PhrasalDrawerPage";
+import { EnglishDrawer } from "./pages/EnglishDrawerPage";
 import { CostsPage } from "./pages/CostsPage";
 import { CyranoPage } from "./pages/CyranoPage";
 import { GestioLayout } from "./pages/GestioPage";
@@ -131,10 +130,13 @@ export function App() {
               <Route path="subratllats" element={<GciHighlights />} />
             </Route>
             <Route path="angles" element={<EnglishLayout />}>
-              <Route index element={<EnglishHome />} />
+              <Route index element={<Navigate to="/phrasal" replace />} />
               <Route path="preposicions" element={<PrepositionsHome />} />
               <Route path="preposicions/prova" element={<PrepositionsTest />} />
               <Route path="preposicions/tradueix" element={<PrepositionsTranslate />} />
+              <Route path="preposicions/calaix" element={<EnglishDrawer key="prepositions" />} />
+              <Route path="preposicions/documents" element={<StudyDocumentsPage key="prepositions" area="prepositions" />} />
+              <Route path="preposicions/glossari" element={<GlossaryPage key="prepositions" section="prepositions" />} />
               <Route path="preposicions/:number" element={<PrepositionsSection key="apartat" />} />
             </Route>
             <Route path="phrasal" element={<EnglishLayout />}>
@@ -144,7 +146,7 @@ export function App() {
               <Route path="llista" element={<PhrasalList />} />
               <Route path="particules" element={<PhrasalParticles />} />
               <Route path="conversa" element={<PhrasalTalk />} />
-              <Route path="calaix" element={<PhrasalDrawer />} />
+              <Route path="calaix" element={<EnglishDrawer key="phrasal" />} />
               <Route path="documents" element={<StudyDocumentsPage key="phrasal" area="phrasal" />} />
               <Route path="glossari" element={<GlossaryPage key="phrasal" section="phrasal" />} />
             </Route>

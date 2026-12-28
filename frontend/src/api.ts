@@ -119,7 +119,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
-export type StudyMode = "aws" | "tfm" | "gci" | "phrasal";
+export type StudyMode = "aws" | "tfm" | "gci" | "phrasal" | "prepositions";
 
 /**
  * Resposta del tutor a mesura que s'escriu: `onText` rep tot el text que hi ha fins ara. Torna la resposta sencera, o
@@ -256,16 +256,18 @@ export const api = {
   deleteGciSaved: (id: number) => request<void>("DELETE", `/gci/saved/${id}`),
   phrasalTutor: (q: { topic?: string; concept?: string; question: string; history: { role: "user" | "assistant"; text: string }[]; level?: string }) =>
     request<{ answer: string }>("POST", "/phrasal/tutor", q),
-  prepositions: () => request<PrepositionsGuide>("GET", "/phrasal/prepositions"),
+  prepositions: () => request<PrepositionsGuide>("GET", "/prepositions/guide"),
   phrasalVerbs: () => request<PhrasalVerb[]>("GET", "/phrasal/verbs"),
   addPhrasalVerb: (verb: string) => request<PhrasalVerb>("POST", "/phrasal/verbs", { verb }),
   removePhrasalVerb: (key: string) => request<void>("DELETE", `/phrasal/verbs/${key}`),
   placePhrasalVerb: (key: string, answer: "no" | "sona" | "si", today: string) => request<PhrasalCard>("PUT", "/phrasal/cards", { key, answer, today }),
   reviewPhrasalVerb: (key: string, right: boolean, today: string) => request<PhrasalCard>("POST", "/phrasal/reviews", { key, right, today }),
   freshPhrasalExamples: (keys: string[]) => request<{ examples: Record<string, PhrasalExample> }>("POST", "/phrasal/quiz", { keys }),
-  phrasalSaved: () => request<SavedAnswer[]>("GET", "/phrasal/saved"),
-  savePhrasalAnswer: (question: string, answer: string) => request<SavedAnswer>("POST", "/phrasal/saved", { question, answer }),
-  deletePhrasalSaved: (id: number) => request<void>("DELETE", `/phrasal/saved/${id}`),
+  prepositionsTutor: (q: { topic?: string; concept?: string; question: string; history: { role: "user" | "assistant"; text: string }[] }) =>
+    request<{ answer: string }>("POST", "/prepositions/tutor", q),
+  englishSaved: (area: string) => request<SavedAnswer[]>("GET", `/${area}/saved`),
+  saveEnglish: (area: string, question: string, answer: string) => request<SavedAnswer>("POST", `/${area}/saved`, { question, answer }),
+  deleteEnglishSaved: (area: string, id: number) => request<void>("DELETE", `/${area}/saved/${id}`),
   glossary: (section: string) => request<GlossaryTerm[]>("GET", `/glossary/${section}`),
   addGlossaryTerm: (section: string, term: { term: string; meaning?: string; context?: string }) => request<GlossaryTerm>("POST", `/glossary/${section}`, term),
   updateGlossaryTerm: (section: string, term: string, meaning: string) => request<GlossaryTerm>("PUT", `/glossary/${section}`, { term, meaning }),

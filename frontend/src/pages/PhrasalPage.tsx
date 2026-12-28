@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import type { PhrasalVerb } from "../api";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { CenterSpinner } from "../components/LoadingSpinner";
-import { PhrasalLogo } from "../components/PhrasalLogo";
 import { useAssistContext } from "../gci/assistContext";
 import { useGlossary } from "../glossary/store";
 import { useStudyDocuments } from "../study/documents";
@@ -52,7 +51,6 @@ export function PhrasalHome() {
   const all = verbs ?? [];
   return <section className="aws gci phrasal aws-home">
     <div className="gci-hero">
-      <PhrasalLogo />
       <h1>Phrasal verbs</h1>
       <p>Deu minuts al dia: els que toca repassar i cinc de nous, amb veu o sense.</p>
       {verbs && <Progress verbs={verbs} />}

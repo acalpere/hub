@@ -724,8 +724,35 @@ class SqlGciSavedRepository:
 
 
 class SqlPhrasalSavedRepository(SqlGciSavedRepository):
-    def __init__(self, sf: sessionmaker):
+    """El calaix d'un apartat d'anglès."""
+
+    def __init__(self, sf: sessionmaker, section: str):
         super().__init__(sf, m.PhrasalSavedRow)
+        self._section = section
+
+    def for_user(self, user_id: int) -> list[SavedAnswer]:
+        with self._sf() as s:
+            rows = s.scalars(
+                select(m.PhrasalSavedRow)
+                .where(
+                    m.PhrasalSavedRow.user_id == user_id,
+                    m.PhrasalSavedRow.section == self._section,
+                )
+                .order_by(m.PhrasalSavedRow.id.desc())
+            )
+            return [_to(SavedAnswer, row) for row in rows]
+
+    def add(self, user_id: int, saved: SavedAnswer) -> SavedAnswer:
+        with self._sf.begin() as s:
+            row = m.PhrasalSavedRow(
+                user_id=user_id,
+                section=self._section,
+                question=saved.question,
+                answer=saved.answer,
+            )
+            s.add(row)
+            s.flush()
+            return _to(SavedAnswer, row)
 
 
 class SqlPhrasalRepository:

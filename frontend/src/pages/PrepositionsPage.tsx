@@ -5,6 +5,8 @@ import { ErrorMessage } from "../components/ErrorMessage";
 import { GuideText } from "../components/GuideText";
 import { CenterSpinner } from "../components/LoadingSpinner";
 import { useAssistContext } from "../gci/assistContext";
+import { useGlossary } from "../glossary/store";
+import { useStudyDocuments } from "../study/documents";
 import { English } from "../phrasal/Listen";
 import { shuffled, usePrepositions } from "../phrasal/prepositions";
 import { HomeTile } from "./PhrasalPage";
@@ -13,16 +15,24 @@ const BASE = "/angles/preposicions";
 
 export function PrepositionsHome() {
   const { guide, error } = usePrepositions();
-  return <section className="aws gci phrasal">
-    <h1>Preposicions</h1>
-    <p className="lead">Quan va at, quan in, quan on i quan no hi va res.</p>
+  const glossary = useGlossary("prepositions");
+  const documents = useStudyDocuments("prepositions");
+  return <section className="aws gci phrasal aws-home">
+    <div className="gci-hero">
+      <h1>Preposicions</h1>
+      <p>Quan va at, quan in, quan on i quan no hi va res.</p>
+    </div>
     <ErrorMessage message={error} />
+    <nav className="aws-tiles" aria-label="Seccions de preposicions">
+      <HomeTile to={`${BASE}/prova`} icon="practice" title="Posa't a prova" text="Tria at, in, on o res, i mira per què" count={guide?.questions.length} />
+      <HomeTile to={`${BASE}/tradueix`} icon="talk" title="Digues-ho en anglès" text="Frases curioses: hang up on me, pick me up…" count={guide?.translations.length} />
+      <HomeTile to={`${BASE}/documents`} icon="documents" title="Els meus documents" text="Mira els que hi ha, afegeix-ne o treu-ne" count={documents?.length} />
+      <HomeTile to={`${BASE}/calaix`} icon="drawer" title="Calaix de sastre" text="Les respostes que has desat" />
+      <HomeTile to={`${BASE}/glossari`} icon="glossary" title="Glossari" text="On time, in time, at last… en una frase" count={glossary?.length} />
+    </nav>
     {!guide && !error && <CenterSpinner />}
     {guide && <>
-      <nav className="aws-tiles" aria-label="Practicar">
-        <HomeTile to={`${BASE}/prova`} icon="practice" title="Posa't a prova" text="Tria at, in, on o res, i mira per què" count={guide.questions.length} />
-        <HomeTile to={`${BASE}/tradueix`} icon="talk" title="Digues-ho en anglès" text="Frases curioses: hang up on me, pick me up…" count={guide.translations.length} />
-      </nav>
+      <h2>Per estudiar</h2>
       <ol className="prep-list">{guide.sections.map((s) => <li key={s.number}><Link to={`${BASE}/${s.number}`}><span>{s.number}</span>{s.title}</Link></li>)}</ol>
       <p><a className="link" href="/at-in-on.pdf" target="_blank" rel="noreferrer">Obre el PDF sencer</a></p>
     </>}

@@ -27,15 +27,15 @@ const ICONS = {
 };
 
 // Aplicacions d'estudi: van totes dins d'«Aprendre». Una de nova només s'ha d'afegir aquí.
-const LEARNING: { to: string; label: string; icon: keyof typeof ICONS; parts?: { to: string; label: string }[] }[] = [
+const LEARNING: { to: string; label: string; icon: keyof typeof ICONS; also?: string }[] = [
   { to: "/aws", label: "AWS", icon: "aws" },
   { to: "/gci", label: "GCI", icon: "gci" },
   { to: "/tfm", label: "TFM", icon: "tfm" },
-  { to: "/angles", label: "Anglès", icon: "angles", parts: [{ to: "/phrasal", label: "Phrasal verbs" }, { to: "/angles/preposicions", label: "Preposicions" }] },
+  { to: "/angles", label: "Anglès", icon: "angles", also: "/phrasal" },
 ];
 
-// Tot el que es veu al submenú, en ordre; les parts d'una app hi surten a sota, sagnades.
-const LEARN_LINKS: { to: string; label: string; icon?: keyof typeof ICONS }[] = LEARNING.flatMap(({ parts = [], ...app }) => [app, ...parts]);
+// `also`: una altra adreça de la mateixa app (Anglès té apartats a /phrasal i a /angles).
+const isIn = (pathname: string, app: { to: string; also?: string }) => [app.to, app.also].some((base) => base && (pathname === base || pathname.startsWith(`${base}/`)));
 
 const LEARN = "#aprendre"; // no és cap pàgina: només obre el submenú
 
@@ -48,7 +48,7 @@ function LearnGroup({ menuOpen, order, onPick }: { menuOpen: boolean; order: num
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const closing = useRef<number>();
-  const here = LEARN_LINKS.some((l) => pathname === l.to || pathname.startsWith(`${l.to}/`));
+  const here = LEARNING.some((l) => isIn(pathname, l));
   const show = menuOpen && open;
   useEffect(() => {
     if (!menuOpen) setOpen(false);
@@ -99,9 +99,9 @@ function LearnGroup({ menuOpen, order, onPick }: { menuOpen: boolean; order: num
       </button>
       <div className="quick-sub" id="quick-sub" role="group" aria-label="Aprendre">
         <div className="quick-sub-in">
-          {LEARN_LINKS.map((l, k) => (
-            <NavLink key={l.to} to={l.to} end={l.to === "/angles"} className={`quick-subitem${l.icon ? "" : " part"}`} tabIndex={show ? 0 : -1} style={{ ["--k" as string]: k } as CSSProperties} onClick={onPick}>
-              {l.icon && <Icon name={l.icon} />}
+          {LEARNING.map((l, k) => (
+            <NavLink key={l.to} to={l.to} className={`quick-subitem${isIn(pathname, l) ? " active" : ""}`} tabIndex={show ? 0 : -1} style={{ ["--k" as string]: k } as CSSProperties} onClick={onPick}>
+              <Icon name={l.icon} />
               {l.label}
             </NavLink>
           ))}
