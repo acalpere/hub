@@ -18,7 +18,7 @@ from ...domain.calendar import (
     LastModification,
     Modalitat,
 )
-from ...domain.costs import AccountCosts, Charge, CostLine
+from ...domain.costs import RULES, AccountCosts, Charge, CostLine
 from ...domain.cyrano import Line, Revision
 from ...domain.glossary import GlossaryTerm
 from ...domain.hub import Access, Agent, Site
@@ -1176,7 +1176,7 @@ class SqlCostRepository:
     def load(self) -> AccountCosts | None:
         with self._sf() as s:
             row = s.get(m.AwsCostsRow, 1)
-            if row is None:
+            if row is None or row.data.get("rules") != RULES:
                 return None
             data, at = row.data, row.fetched_at
         return AccountCosts(
@@ -1191,6 +1191,7 @@ class SqlCostRepository:
             for name, rows in (("lines", costs.lines), ("charges", costs.charges))
         }
         with self._sf.begin() as s:
+            data = {**data, "rules": RULES}
             s.merge(m.AwsCostsRow(id=1, data=data, fetched_at=costs.fetched_at))
 
 

@@ -95,6 +95,9 @@ function Month({ costs, month, setMonth, project, setProject }: MonthProps) {
       </div>
       {project === NO_PROJECT && <p className="muted">AWS no diu de quin projecte és aquest consum: ve de recursos sense l'etiqueta «Project» o d'abans que AWS la tingués en compte.</p>}
 
+      {project !== NO_PROJECT && index === all.length - 1 && <p className="muted">AWS va amb un dia de retard, aproximadament: el consum d'avui encara no hi és.</p>}
+      {(project === ALL || project === "acalpere") && <p className="muted">L'assistent d'estudi ensenya un import més alt perquè compta al moment, en euros i amb l'IVA.</p>}
+
       <CostChart columns={columns} selected={month} onSelect={setMonth} />
 
       <h3>{title}: cada concepte</h3>
@@ -119,7 +122,7 @@ function Month({ costs, month, setMonth, project, setProject }: MonthProps) {
                   {s.projects.map((p) => <li key={p.key}><span><i className={`cost-dot p-${p.key || "cap"}`} aria-hidden="true" />{names.find((n) => n.key === p.key)?.name}</span><span>{dollars(p.dollars)}</span></li>)}
                 </ul>
               )}
-              {s.deduced && <p className="muted">El projecte és deduït: AWS no ho diu, però cap altre projecte no fa servir aquest servei d'aquesta manera.</p>}
+              {s.deduced && <p className="muted">AWS no diu de quin projecte és: està deduït de qui fa servir aquest servei.</p>}
             </details>
           );
         })}

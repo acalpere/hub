@@ -5,7 +5,7 @@ import pytest
 from acalpere.adapters.costs import CostExplorer
 from acalpere.adapters.persistence.repos import SqlCostRepository
 from acalpere.application.costs import CostService
-from acalpere.domain.costs import deduce, months_back, split
+from acalpere.domain.costs import PROJECTS, months_back, shares, split
 
 DEC = date(2026, 12, 1)
 NOW = datetime(2026, 12, 28, 11, tzinfo=UTC)
@@ -119,4 +119,28 @@ def test_the_costs_are_only_for_admins(germa, client):
     ],
 )
 def test_only_what_has_one_possible_owner_is_deduced(service, usage, project):
-    assert deduce(service, usage) == project
+    january = date(2027, 1, 1)
+    assert shares(january, service, usage) == ({project: 1.0} if project else {})
+
+
+HAIKU = "Claude Haiku 4.5 (Amazon Bedrock Edition)"
+
+
+def test_a_shared_month_is_split_as_measured_with_or_without_tags():
+    key = (date(2026, 11, 1), HAIKU, "EU-MP:EU_InputTokenCount-Units")
+
+    def totals(tagged):
+        lines = split({key: 10.0}, tagged)
+        return {p: round(sum(x.dollars for x in lines if x.project == p), 2) for p in PROJECTS}
+
+    expected = {"acalpere": 0.3, "lafidelfil": 0.0, "arseligendi": 9.7}
+    assert totals({}) == expected
+    assert totals({"acalpere": {key: 0.2}}) == expected  # AWS ja en separa una part
+
+
+def test_a_change_of_rules_reads_aws_again(container, aws, monkeypatch):
+    container.costs.current()
+    asked = len(aws.calls)
+    monkeypatch.setattr("acalpere.adapters.persistence.repos.RULES", 99)
+    container.costs.current()
+    assert len(aws.calls) == 2 * asked
