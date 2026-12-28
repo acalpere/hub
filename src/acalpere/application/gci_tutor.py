@@ -112,7 +112,7 @@ class GciTutorService:
         args, extra = self._prepare(
             topic, concept, question, history, level
         )
-        return self._tutor.answer(*args, **extra)
+        return self._tutor.answer(*args, **extra, chat=True)
 
     def ask_stream(
         self,
@@ -196,7 +196,8 @@ class GciTutorService:
             "amb el contingut tècnic o jurídic que cal memoritzar i acaba amb errors habituals, "
             "tres preguntes de test i una aplicació pràctica."
         )
-        return self.ask(topic, topic, question, [], level)
+        args, extra = self._prepare(topic, topic, question, [], level)
+        return self._tutor.answer(*args, **extra)
 
     def quiz(self, topic: str, level: str, count: int) -> list[tuple[str, str]]:
         topic, level_text = self._topic(topic, level)

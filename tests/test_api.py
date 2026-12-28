@@ -599,7 +599,7 @@ class FakeTutor:
 
     reply = "Resposta"
 
-    def answer(self, service, concept, question, history, max_tokens=900, library=None, about=""):
+    def answer(self, service, concept, question, history, max_tokens=900, library=None, about="", chat=False):
         self.calls.append((service, concept, question, history))
         return self.reply
 
@@ -1050,7 +1050,7 @@ def test_tfm_tutor_sees_the_figure_it_is_asked_about(admin, client, container):
             self.prompts: list[str] = []
             self.questions: list[str] = []
 
-        def answer(self, service, concept, question, history, images=None, library=None):
+        def answer(self, service, concept, question, history, images=None, library=None, **_):
             self.images = images or []
             self.questions.append(question)
             self.prompts.append(concept)
@@ -1143,7 +1143,7 @@ class StreamingTutor:
                 raise Unavailable("no")
             yield chunk
 
-    def answer(self, *args, **extra):
+    def answer(self, *args, chat=False, **extra):  # `chat` només serveix per comptar consultes
         self.calls.append((args, extra))
         return "Hola món"
 

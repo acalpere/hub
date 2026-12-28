@@ -32,7 +32,7 @@ def test_gci_tutor_tells_the_model_which_topic_is_open():
     seen = {}
 
     class FakeTutor:
-        def answer(self, title, instruction, question, turns, max_tokens=None):
+        def answer(self, title, instruction, question, turns, max_tokens=None, **_):
             seen.update(instruction=instruction, question=question)
             return "ok"
 

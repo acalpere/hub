@@ -211,7 +211,7 @@ class PhrasalService:
     # --- assistent i conversa en anglès -----------------------------------------------------
 
     def ask(self, user_id: int, *args) -> str:
-        return self._tutor.answer(*self._prepare(user_id, *args))
+        return self._tutor.answer(*self._prepare(user_id, *args), chat=True)
 
     def ask_stream(self, user_id: int, *args) -> Iterator[str]:
         return self._tutor.stream(*self._prepare(user_id, *args))

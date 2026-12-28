@@ -4,7 +4,8 @@ import { spendingText } from "./spending";
 
 /**
  * Racó de l'assistent amb els euros gastats i el final del període de facturació. Es posa al dia en obrir l'assistent
- * i quan s'acaba cada resposta, escrita o llegida en veu alta (`settled`). Si no se sap, no es veu res.
+ * i quan s'acaba cada resposta, escrita o llegida en veu alta (`settled`). Només es veu si s'activa a
+ * Gestió › General.
  */
 export function SpendingNote({ active, settled }: { active: boolean; settled: boolean }) {
   const [spending, setSpending] = useState<StudySpending | null>(null);
@@ -14,7 +15,7 @@ export function SpendingNote({ active, settled }: { active: boolean; settled: bo
     api.studySpending().then((s) => { if (current) setSpending(s); }).catch(() => undefined);
     return () => { current = false; };
   }, [active, settled]);
-  if (!spending) return null;
+  if (!spending?.shown) return null;
   const { spent, each, until, about } = spendingText(spending);
   return <p className="assist-spend" title={about}><strong>{spent}</strong><span>{each}</span><span>{until}</span></p>;
 }

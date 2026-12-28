@@ -6,6 +6,7 @@ from test_tutor_models import ARGS, OPEN, TEXT, ClosedBedrock, _tutor
 from acalpere.adapters.persistence.repos import SqlSpendingRepository
 from acalpere.adapters.spending import FALLBACK_RATE, CloudWatchUsage, EcbRate
 from acalpere.application.spending import SpendingService
+from acalpere.application.tutor import TutorService
 from acalpere.domain.ports import Library
 from acalpere.domain.spending import Usage, billing_period
 from acalpere.domain.tutor_models import BY_KEY
@@ -156,12 +157,29 @@ def test_the_spending_reaches_the_assistant(admin, client, container):
     container.spending.read_aloud(125_000)
     r = client.get("/api/v1/study/spending").json()
     assert r["euros"] == pytest.approx(2)
-    assert set(r) == {
-        "euros",
-        "since",
-        "until",
-        "complete",
-        "questions",
-        "questions_since",
-        "per_question",
-    }
+    assert r["parts"] == pytest.approx({"chat": 0, "generated": 0, "voice": 2, "before": 0})
+    assert {"since", "until", "complete", "questions", "questions_since", "per_question"} < set(r)
+
+
+def test_the_assistants_show_the_spending_only_if_it_is_switched_on(admin, client, container):
+    container.spending._rate = lambda: 1.21
+    url = "/api/v1/study/spending"
+    assert client.get(url).json()["shown"] is False
+    assert client.put(f"{url}/shown", json={"enabled": True}).status_code == 204
+    assert container.tutor_models.current().key == "opus-5-6"  # no tria cap model
+    client.put("/api/v1/study/model", json={"model": "sonnet-4-6"})
+    assert client.get(url).json()["shown"] is True  # canviar de model no l'apaga
+    client.put(f"{url}/shown", json={"enabled": False})
+    assert client.get(url).json()["shown"] is False
+    assert container.tutor_models.current().key == "sonnet-4-6"
+
+
+def test_a_question_answered_whole_is_a_question_too(container):
+    service = _service(container)
+    tutor = _tutor(ClosedBedrock(_billed(TEXT, 1000, 0), _billed(TEXT, 1000, 0)))
+    tutor.on_usage = service.answered
+    TutorService(tutor).ask("S3", "", "Què és?", [])  # quan la resposta no pot arribar a trossos
+    TutorService(tutor).explain("S3", "basic")
+    spent = service.current()
+    assert spent.questions == 1
+    assert spent.parts.chat == pytest.approx(spent.parts.generated)

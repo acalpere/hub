@@ -292,6 +292,9 @@ class StudySettingsRow(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     tutor_model: Mapped[str] = mapped_column(String(40), nullable=False)
+    show_spending: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
 
 class StudyCostRow(Base):

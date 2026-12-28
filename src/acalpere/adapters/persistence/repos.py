@@ -1234,6 +1234,29 @@ class SqlSpendingRepository:
         with self._sf() as s:
             return s.scalar(select(func.min(m.StudyCostRow.day)))
 
+    def by_item(self, since: date, until: date) -> dict[str, float]:
+        row = m.StudyCostRow
+        query = (
+            select(row.item, func.sum(row.dollars))
+            .where(row.day.between(since, until))
+            .group_by(row.item)
+        )
+        with self._sf() as s:
+            return {item: dollars for item, dollars in s.execute(query)}
+
+    def shown(self) -> bool:
+        with self._sf() as s:
+            row = s.get(m.StudySettingsRow, 1)
+            return bool(row and row.show_spending)
+
+    def set_shown(self, shown: bool) -> None:
+        with self._sf.begin() as s:
+            row = s.get(m.StudySettingsRow, 1)
+            if row is None:  # sense model triat: segueix valent el de per defecte
+                row = m.StudySettingsRow(id=1, tutor_model="")
+                s.add(row)
+            row.show_spending = shown
+
     def questions(self, since: date) -> list[tuple[str, float, int]]:
         row = m.StudyCostRow
         asked = func.sum(row.questions)

@@ -53,7 +53,7 @@ export interface CyranoOutline {
 }
 
 // Despesa dels assistents d'estudi en el període de facturació d'AWS (euros amb IVA; dates AAAA-MM-DD).
-export interface StudySpending { euros: number; since: string; until: string; complete: boolean; questions: number; questions_since: string; per_question: number | null }
+export interface StudySpending { shown: boolean; parts: { chat: number; generated: number; voice: number; before: number }; euros: number; since: string; until: string; complete: boolean; questions: number; questions_since: string; per_question: number | null }
 // Costos d'AWS (dòlars, com a la consola). `month` és el primer dia del mes; `project` buit, si no se sap de qui és.
 export interface CostLine { month: string; project: string; service: string; usage: string; dollars: number; deduced: boolean }
 export interface AwsCosts {
@@ -290,6 +290,7 @@ export const api = {
   randomVerse: (exclude?: number) =>
     request<Verse | null>("GET", `/verses/random${exclude ? `?exclude=${exclude}` : ""}`),
   tutorModels: () => request<{ current: string; answering: string; models: TutorModel[] }>("GET", "/study/models"),
+  showStudySpending: (enabled: boolean) => request<void>("PUT", "/study/spending/shown", { enabled }),
   studySpending: () => request<StudySpending>("GET", "/study/spending"),
   awsCosts: () => request<AwsCosts>("GET", "/costs"),
   refreshAwsCosts: () => request<AwsCosts>("POST", "/costs/refresh"),

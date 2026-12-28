@@ -44,7 +44,7 @@ class TutorService:
         args, extra = self._prepare(
             service, concept, question, history, level
         )
-        return self._tutor.answer(*args, **extra)
+        return self._tutor.answer(*args, **extra, chat=True)
 
     def ask_stream(
         self,

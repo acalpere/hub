@@ -184,10 +184,11 @@ class ClaudeTutor:
         images: list[bytes] | None = None,
         library: Library | None = None,
         about: str = "",
+        chat: bool = False,
     ) -> str:
         # Les respostes senceres (tests, fitxes, glossari) tenen un temps màxim: esforç baix.
         body = self._body(service, concept, question, history, max_tokens, images, library)
-        return "".join(self._run(body, "low", library)).strip()
+        return "".join(self._run(body, "low", library, chat)).strip()
 
     def review(self, document: str, prompt: str, max_tokens: int = 4000) -> str:
         """El document va amb memòria cau: les crides següents costen deu cops menys."""

@@ -7,7 +7,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 
 from ..domain.ports import SpendingRepository
-from ..domain.spending import VAT, Spending, Usage, billing_period, voice_dollars
+from ..domain.spending import VAT, Parts, Spending, Usage, billing_period, voice_dollars
 from ..domain.tutor_models import TutorModel
 
 log = logging.getLogger(__name__)
@@ -53,6 +53,13 @@ class SpendingService:
         except Exception:  # comptar no ha d'espatllar mai una resposta
             log.exception("No s'ha pogut apuntar el cost de %s", item)
 
+    def shown(self) -> bool:
+        """Si els assistents ensenyen la despesa. Es compta igualment."""
+        return self._repo.shown()
+
+    def show(self, shown: bool) -> None:
+        self._repo.set_shown(shown)
+
     def current(self, chosen: str = "") -> Spending:
         """`chosen`: la clau del model triat, per dir què costa una consulta amb aquell."""
         start, end = billing_period(self._today())
@@ -61,15 +68,19 @@ class SpendingService:
         complete = self._repo.has(BEFORE) or (counted_from is not None and counted_from < start)
         since = start if complete else max(counted_from or self._today(), start)
         to_euros = (1 + VAT) / self._rate()
-        euros = self._repo.total(start, end) * to_euros
+        items = {k: v * to_euros for k, v in self._repo.by_item(start, end).items()}
+        voice, before = items.pop(VOICE, 0.0), items.pop(BEFORE, 0.0)
+        chat = sum(euros for item, euros in items.items() if item.endswith(CHAT))
+        generated = sum(items.values()) - chat
         question = self._question(chosen)
         return Spending(
-            round(euros, 4),
+            round(chat + generated + voice + before, 4),
             since,
             end,
             complete,
             sum(row[2] for row in self._repo.questions(start)),
             max(self._repo.first_question_day() or self._today(), start),
+            Parts(round(chat, 4), round(generated, 4), round(voice, 4), round(before, 4)),
             None if question is None else round(question * to_euros, 5),
         )
 

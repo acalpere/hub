@@ -271,6 +271,14 @@ class SpendingRepository(Protocol):
 
     def has(self, item: str) -> bool: ...
 
+    def by_item(self, since: date, until: date) -> dict[str, float]: ...
+
+    def shown(self) -> bool:
+        """Si els assistents ensenyen la despesa."""
+        ...
+
+    def set_shown(self, shown: bool) -> None: ...
+
     def questions(self, since: date) -> list[tuple[str, float, int]]:
         """Concepte, dòlars i consultes; primer el que s'ha fet servir més recentment."""
         ...
@@ -303,6 +311,7 @@ class Tutor(Protocol):
         images: list[bytes] | None = None,  # PNG que el model ha de «veure» amb la pregunta
         library: Library | None = None,
         about: str = "",  # de què va, si `question` són instruccions (vegeu DocumentedTutor)
+        chat: bool = False,  # una consulta del xat: compta per al preu per consulta
     ) -> str: ...
 
     def stream(

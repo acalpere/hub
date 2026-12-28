@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
@@ -38,12 +40,14 @@ def choose(body: ModelIn, c: Container = Depends(container)):
 def spending(c: Container = Depends(container)):
     s = c.spending.current(c.tutor_models.current().key)
     return {
+        "shown": c.spending.shown(),
         "euros": s.euros,
         "since": s.since,
         "until": s.until,
         "complete": s.complete,
         "questions": s.questions,
         "questions_since": s.questions_since,
+        "parts": asdict(s.parts),
         "per_question": s.per_question,
     }
 
@@ -60,6 +64,11 @@ class DocumentIn(BaseModel):
 
 class EnabledIn(BaseModel):
     enabled: bool
+
+
+@router.put("/spending/shown", status_code=204)
+def show_spending(body: EnabledIn, c: Container = Depends(container)):
+    c.spending.show(body.enabled)
 
 
 def _document(d: StudyDocument) -> dict:

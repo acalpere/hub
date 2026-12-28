@@ -38,6 +38,16 @@ def billing_period(day: date) -> tuple[date, date]:
 
 
 @dataclass(frozen=True)
+class Parts:
+    """En què s'han gastat els euros del període."""
+
+    chat: float
+    generated: float  # tests, fitxes, explicacions, glossari i revisió de la memòria
+    voice: float
+    before: float  # d'abans que l'app ho comptés: no se'n sap el detall
+
+
+@dataclass(frozen=True)
 class Spending:
     euros: float  # amb IVA
     since: date  # des de quan està comptat: posterior a l'inici del període si en falta una part
@@ -45,4 +55,5 @@ class Spending:
     complete: bool
     questions: int  # consultes al xat dins del període
     questions_since: date  # des de quan es compten
+    parts: Parts
     per_question: float | None  # euros de mitjana, amb IVA; None si encara no se n'ha fet cap

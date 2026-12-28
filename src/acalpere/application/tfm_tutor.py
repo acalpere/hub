@@ -159,7 +159,7 @@ class TfmTutorService:
         args, extra = self._prepare(
             topic, concept, question, history, level, crops, crops_again
         )
-        return self._tutor.answer(*args, **extra)
+        return self._tutor.answer(*args, **extra, chat=True)
 
     def ask_stream(
         self,
@@ -276,7 +276,8 @@ class TfmTutorService:
             "i l'arquitectura només quan correspongui. Acaba amb tres preguntes que podrien fer "
             "a la defensa i la idea clau de cada resposta."
         )
-        return self.ask(topic, topic, question, [], level)
+        args, extra = self._prepare(topic, topic, question, [], level)
+        return self._tutor.answer(*args, **extra)
 
     def quiz(self, topic: str, level: str, count: int) -> list[tuple[str, str]]:
         topic, level_text = self._topic(topic, level)
