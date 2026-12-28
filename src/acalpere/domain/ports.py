@@ -10,6 +10,7 @@ from typing import Protocol
 
 from .aws import CustomNeed, SavedAnswer
 from .calendar import Assignacio, Germa, HistoryEntry, LastModification, Modalitat
+from .costs import AccountCosts
 from .cyrano import Line, Revision
 from .glossary import GlossaryTerm
 from .hub import Access, Agent, Site
@@ -275,6 +276,20 @@ class SpendingRepository(Protocol):
         ...
 
     def first_question_day(self) -> date | None: ...
+
+
+class CostSource(Protocol):
+    def fetch(self, since: date, now: datetime) -> AccountCosts:
+        """Tot el que ha cobrat AWS des d'un dia, per mes i projecte."""
+        ...
+
+
+class CostRepository(Protocol):
+    def load(self) -> AccountCosts | None: ...
+
+    def save(self, costs: AccountCosts) -> None:
+        """Substitueix la lectura anterior."""
+        ...
 
 
 class Tutor(Protocol):

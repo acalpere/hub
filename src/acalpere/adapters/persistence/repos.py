@@ -18,6 +18,7 @@ from ...domain.calendar import (
     LastModification,
     Modalitat,
 )
+from ...domain.costs import AccountCosts, Charge, CostLine
 from ...domain.cyrano import Line, Revision
 from ...domain.glossary import GlossaryTerm
 from ...domain.hub import Access, Agent, Site
@@ -1166,6 +1167,31 @@ class SqlTutorModelRepository:
     def set(self, key: str) -> None:
         with self._sf.begin() as s:
             s.merge(m.StudySettingsRow(id=1, tutor_model=key))
+
+
+class SqlCostRepository:
+    def __init__(self, sf: sessionmaker):
+        self._sf = sf
+
+    def load(self) -> AccountCosts | None:
+        with self._sf() as s:
+            row = s.get(m.AwsCostsRow, 1)
+            if row is None:
+                return None
+            data, at = row.data, row.fetched_at
+        return AccountCosts(
+            tuple(CostLine(date.fromisoformat(day), *rest) for day, *rest in data["lines"]),
+            tuple(Charge(date.fromisoformat(day), *rest) for day, *rest in data["charges"]),
+            at if at.tzinfo else at.replace(tzinfo=UTC),  # SQLite no desa la zona horària
+        )
+
+    def save(self, costs: AccountCosts) -> None:
+        data = {
+            name: [[x.month.isoformat(), *list(asdict(x).values())[1:]] for x in rows]
+            for name, rows in (("lines", costs.lines), ("charges", costs.charges))
+        }
+        with self._sf.begin() as s:
+            s.merge(m.AwsCostsRow(id=1, data=data, fetched_at=costs.fetched_at))
 
 
 class SqlSpendingRepository:

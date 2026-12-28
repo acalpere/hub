@@ -4,6 +4,7 @@ const OPTIONS = [
   { to: "/gestio/general", name: "General" },
   { to: "/gestio/hub", name: "Webs i agents" },
   { to: "/gestio/usuaris", name: "Usuaris" },
+  { to: "/gestio/costos", name: "Costos" },
   { to: "/gestio/versos", name: "Versos" },
   { to: "/gestio/seguretat", name: "Seguretat" },
 ];

@@ -129,6 +129,13 @@ resource "aws_iam_role_policy" "app" {
         Resource = ["*"]
       },
       {
+        # Gestió › Costos: el que cobra AWS (0,01 $ per consulta). Cost Explorer no admet restringir-ho
+        # per recurs.
+        Effect   = "Allow"
+        Action   = ["ce:GetCostAndUsage"]
+        Resource = ["*"]
+      },
+      {
         # Dictat de Poemes: la Lambda signa l'enllaç del WebSocket de Transcribe i el navegador hi parla.
         Effect   = "Allow"
         Action   = ["transcribe:StartStreamTranscriptionWebSocket"]

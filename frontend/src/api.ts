@@ -54,6 +54,16 @@ export interface CyranoOutline {
 
 // Despesa dels assistents d'estudi en el període de facturació d'AWS (euros amb IVA; dates AAAA-MM-DD).
 export interface StudySpending { euros: number; since: string; until: string; complete: boolean; questions: number; questions_since: string; per_question: number | null }
+// Costos d'AWS (dòlars, com a la consola). `month` és el primer dia del mes; `project` buit, si no se sap de qui és.
+export interface CostLine { month: string; project: string; service: string; usage: string; dollars: number; deduced: boolean }
+export interface AwsCosts {
+  projects: { key: string; name: string }[];
+  lines: CostLine[]; // consum, abans de crèdits i impostos
+  charges: { month: string; kind: string; dollars: number }[]; // tot, per tipus de càrrec
+  fetched_at: string; next_at: string;
+  fresh: boolean; // false: AWS no ha respost i són els últims que es van llegir
+  dollars_per_euro: number;
+}
 export interface TutorModel {
   key: string; name: string; summary: string; price_in: number; price_out: number; // dòlars per milió de tokens
   question_cost: number; // dòlars, aproximats, d'una pregunta normal
@@ -281,6 +291,8 @@ export const api = {
     request<Verse | null>("GET", `/verses/random${exclude ? `?exclude=${exclude}` : ""}`),
   tutorModels: () => request<{ current: string; answering: string; models: TutorModel[] }>("GET", "/study/models"),
   studySpending: () => request<StudySpending>("GET", "/study/spending"),
+  awsCosts: () => request<AwsCosts>("GET", "/costs"),
+  refreshAwsCosts: () => request<AwsCosts>("POST", "/costs/refresh"),
   setTutorModel: (model: string) => request<{ current: string }>("PUT", "/study/model", { model }),
   verseSettings: () => request<VerseSettings>("GET", "/verses/settings"),
   setVerseSettings: (s: VerseSettings) => request<VerseSettings>("PUT", "/verses/settings", s),

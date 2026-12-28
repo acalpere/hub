@@ -75,6 +75,7 @@ Per provar contra PostgreSQL: `ACALPERE_DATABASE_URL=postgresql://usuari:clau@ho
 | Usuaris (admin) | `GET/POST /users` |
 | Calendari | `GET /calendar`, `POST /calendar/assignment`, `GET /calendar/stats\|history\|export`, `POST /calendar/import` |
 | Herència | `/herencia/fills\|finques\|pisos\|repartiment\|parametres/{id}\|xat`, `POST /herencia/reassignar_pis\|guardar_proposta` |
+| Costos d'AWS (admin) | `GET /costs`, `POST /costs/refresh` (Cost Explorer, 0,05 $ per lectura; es desa 24 h) |
 | Hub (admin) | `/hub/sites`, `/hub/agents` (CRUD) |
 
 ## Desplegament

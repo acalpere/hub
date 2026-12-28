@@ -33,6 +33,7 @@ import { PhrasalHome, PhrasalList, PhrasalParticles, PhrasalSort } from "./pages
 import { PhrasalPractice } from "./pages/PhrasalPracticePage";
 import { PhrasalTalk } from "./pages/PhrasalTalkPage";
 import { PhrasalDrawer } from "./pages/PhrasalDrawerPage";
+import { CostsPage } from "./pages/CostsPage";
 import { CyranoPage } from "./pages/CyranoPage";
 import { GestioLayout } from "./pages/GestioPage";
 import { GeneralPage } from "./pages/GeneralPage";
@@ -144,6 +145,7 @@ export function App() {
               <Route path="hub" element={<HubPage />} />
               <Route path="usuaris" element={<UsersPage />} />
               <Route path="general" element={<GeneralPage />} />
+              <Route path="costos" element={<CostsPage />} />
               <Route path="versos" element={<VersesPage />} />
               <Route path="seguretat" element={<SecurityPage />} />
             </Route>

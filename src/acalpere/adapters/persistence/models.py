@@ -305,6 +305,16 @@ class StudyCostRow(Base):
     questions: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
 
+class AwsCostsRow(Base):
+    """L'última lectura de Cost Explorer (una sola fila): cada consulta es paga."""
+
+    __tablename__ = "aws_costs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    data: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class AwsNeedRow(Base):
     __tablename__ = "aws_needs"
 

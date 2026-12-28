@@ -9,6 +9,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import sessionmaker
 
+from .adapters.costs import CostExplorer
 from .adapters.crypto import AesGcmCipher, PlainCipher
 from .adapters.media import LocalMediaStore, S3MediaStore
 from .adapters.passkeys import WebAuthnVerifier
@@ -21,6 +22,7 @@ from .adapters.persistence.repos import (
     SqlAwsHighlightRepository,
     SqlCalendarRepository,
     SqlContentRepository,
+    SqlCostRepository,
     SqlCyranoRepository,
     SqlGciHighlightRepository,
     SqlGciMarkRepository,
@@ -51,6 +53,7 @@ from .adapters.tutor import AnthropicTutor, BedrockTutor
 from .application.auth import AuthService
 from .application.aws_notes import AwsNotesService
 from .application.calendar import CalendarService
+from .application.costs import CostService
 from .application.cyrano import CyranoService
 from .application.gci_notes import GciNotesService
 from .application.gci_tutor import GciKnowledge, GciTutorService
@@ -91,6 +94,7 @@ class Container:
     tutor: TutorService
     tutor_models: TutorModelService
     spending: SpendingService
+    costs: CostService
     aws_notes: AwsNotesService
     tfm_tutor: TfmTutorService
     tfm_notes: TfmNotesService
@@ -207,9 +211,10 @@ def build_container(settings: Settings) -> Container:
     tutor_models.is_open = tutor.is_open
     # Repassar el contingut amb una memòria nova és feina mecànica: la fa el model més barat.
     reviewer = make_tutor(settings, lambda: BY_KEY[REVIEW_MODEL])
+    dollars_per_euro = EcbRate()
     spending = SpendingService(
         SqlSpendingRepository(sf),
-        EcbRate(),
+        dollars_per_euro,
         # El compte d'AWS és un de sol per a dev i prod: el que ja s'havia gastat va a prod.
         **({"earlier": CloudWatchUsage(settings.tutor_region)} if settings.env == "prod" else {}),
     )
@@ -238,6 +243,7 @@ def build_container(settings: Settings) -> Container:
         verses=VerseService(SqlVerseRepository(sf)),
         tutor_models=tutor_models,
         spending=spending,
+        costs=CostService(SqlCostRepository(sf), CostExplorer(), dollars_per_euro),
         tutor=TutorService(aws_tutor),
         aws_notes=AwsNotesService(
             SqlNeedRepository(sf),
