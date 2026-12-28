@@ -1554,6 +1554,37 @@ body::before, body::after { inset: 0 0 auto 0; height: 100lvh; }
   .quick .quick-item, .quick.from-top .quick-item { transform-origin: left top; }
 }
 
+/* «Aprendre»: les apps d'estudi dins d'un submenú. Per defecte (mòbil i finestres estretes) es desplega a sota, sagnat;
+   a les pantalles amples, on hi cap sense tapar el balcó, surt al costat, penjat d'un fil d'or, i no mou res del menú. */
+.quick-group { position: relative; }
+.quick-stack > * { align-self: stretch; }
+.quick-learn:hover { filter: none; }
+.quick-learn { width: 100%; text-align: left; }
+.quick-chev { width: 0.75em; height: 0.75em; margin-left: auto; fill: none; stroke: rgba(240, 200, 140, 0.55); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.35s ease, stroke 0.25s; }
+.quick-group.show .quick-chev { transform: rotate(90deg); stroke: #f0c88c; }
+.quick-group.show .quick-learn { color: #f6e4c8; border-bottom-color: rgba(240, 200, 140, 0.45); }
+.quick-sub { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.35s ease, visibility 0.35s; }
+.quick-group.show .quick-sub { grid-template-rows: 1fr; visibility: visible; }
+.quick-sub-in { position: relative; min-height: 0; margin-left: 0.8rem; padding-left: 0.9rem; overflow: hidden; }
+.quick-sub-in::before { content: ""; position: absolute; left: 0; top: 0.35rem; bottom: 0.35rem; width: 1px; background: linear-gradient(180deg, transparent, rgba(240, 200, 140, 0.55) 18%, rgba(240, 200, 140, 0.55) 82%, transparent); transform: scaleY(0); transform-origin: top; transition: transform 0.45s ease; }
+.quick-group.show .quick-sub-in::before { transform: scaleY(1); }
+.quick-subitem { display: flex; align-items: center; gap: 0.6rem; padding: clamp(0.1rem, 1.6vh - 0.4rem, 0.42rem) 0.8rem clamp(0.1rem, 1.6vh - 0.4rem, 0.42rem) 0.1rem; color: rgba(246, 228, 200, 0.72); font-family: var(--sans); font-size: clamp(0.76rem, 2vh, 0.88rem); letter-spacing: 0.05em; white-space: nowrap; text-decoration: none; opacity: 0; transform: translateX(-6px); transition: opacity 0.25s ease, transform 0.35s ease, color 0.2s; }
+.quick-group.show .quick-subitem { opacity: 1; transform: none; transition-delay: calc(60ms + var(--k) * 45ms), calc(60ms + var(--k) * 45ms), 0s; }
+.quick-subitem:hover, .quick-subitem:focus-visible, .quick-subitem.active { color: #f0c88c; }
+.quick-sub .quick-ic, .quick-sub .quick-ic svg { width: 0.95rem; height: 0.95rem; }
+@media (min-width: 106rem) and (min-height: 32.01rem) {
+  .quick-sub { position: absolute; left: 100%; top: 0; display: block; padding-left: 1.4rem; transition: visibility 0.25s; }
+  .quick-sub-in { margin-left: 0; padding-left: 1.1rem; }
+  .quick-subitem { padding: 0.5rem 0.8rem 0.5rem 0.1rem; font-size: 0.95rem; }
+  .quick-chev { transition: transform 0.35s ease, stroke 0.25s; }
+  .quick-group.show .quick-chev { transform: translateX(3px); }
+}
+/* Mòbil apaïsat: amb el submenú obert, la llista fa servir tota l'alçada, sota els botons del tema */
+@media (max-height: 32rem) and (orientation: landscape) {
+  .quick .quick-stack:has(.quick-group.show), .quick.from-top .quick-stack:has(.quick-group.show) { top: 3.4rem; bottom: 0.4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .quick-sub, .quick-sub-in::before, .quick-subitem, .quick-chev { transition-duration: 0.01s; transition-delay: 0s !important; } }
+
 /* Mode captura de temps */
 .cy-line.is-target { background: color-mix(in srgb, var(--btn) 40%, transparent); box-shadow: inset 4px 0 0 #c0392b; }
 .cy-editing .cy-line.is-target { cursor: pointer; }

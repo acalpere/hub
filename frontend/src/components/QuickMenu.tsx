@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { NavLink, useLocation } from "react-router";
 import type { User } from "../api";
 import { getTheme, setTheme, type Theme } from "../theme";
@@ -22,8 +22,91 @@ const ICONS = {
   gci: "M5 4h14v16H5zM9 4v16M12 8h4M12 12h4M12 16h3",
   tfm: "M5 4h14v16H5zM9 4v16M12 8h4M12 12h4M12 16h3",
   phrasal: "M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5",
+  aprendre: "M2.5 9.500L12 5l9.500 4.500L12 14zM6.500 11.700v4.300c3 2.600 8 2.600 11 0v-4.300M21.500 9.500v5.500",
   gestio: "M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1",
 };
+
+// Aplicacions d'estudi: van totes dins d'«Aprendre». Una de nova només s'ha d'afegir aquí.
+const LEARNING: { to: string; label: string; icon: keyof typeof ICONS }[] = [
+  { to: "/aws", label: "AWS", icon: "aws" },
+  { to: "/gci", label: "GCI", icon: "gci" },
+  { to: "/tfm", label: "TFM", icon: "tfm" },
+  { to: "/phrasal", label: "Phrasal verbs", icon: "phrasal" },
+];
+
+const LEARN = "#aprendre"; // no és cap pàgina: només obre el submenú
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
+  return <span className="quick-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg></span>;
+}
+
+// «Aprendre»: amb el ratolí s'obre en passar-hi per sobre; amb el dit o el teclat, prement-lo (i tornant-hi es plega).
+function LearnGroup({ menuOpen, order, onPick }: { menuOpen: boolean; order: number; onPick: () => void }) {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const closing = useRef<number>();
+  const here = LEARNING.some((l) => pathname === l.to || pathname.startsWith(`${l.to}/`));
+  const show = menuOpen && open;
+  useEffect(() => {
+    if (!menuOpen) setOpen(false);
+    return () => window.clearTimeout(closing.current);
+  }, [menuOpen]);
+  // Esc plega primer el submenú; el següent Esc ja tanca el menú.
+  useEffect(() => {
+    if (!show) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [show]);
+  const byMouse = useRef(false); // el clic del ratolí arriba quan ja és obert: no l'ha de plegar
+  return (
+    <div
+      className={`quick-group${show ? " show" : ""}`}
+      style={{ ["--i" as string]: order } as CSSProperties}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "mouse") return;
+        window.clearTimeout(closing.current);
+        setOpen(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "mouse") return;
+        // Un petit marge perquè no es tanqui si el ratolí surt un instant de camí al submenú.
+        closing.current = window.setTimeout(() => setOpen(false), 260);
+      }}
+    >
+      <button
+        type="button"
+        className={`quick-item quick-learn${here ? " active" : ""}`}
+        tabIndex={menuOpen ? 0 : -1}
+        aria-expanded={show}
+        aria-controls="quick-sub"
+        onPointerDown={(e) => { byMouse.current = e.pointerType === "mouse"; }}
+        onClick={(e) => {
+          const mouse = byMouse.current && e.detail > 0;
+          setOpen((o) => mouse || !o);
+        }}
+      >
+        <Icon name="aprendre" />
+        Aprendre
+        <svg className="quick-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500" /></svg>
+      </button>
+      <div className="quick-sub" id="quick-sub" role="group" aria-label="Aprendre">
+        <div className="quick-sub-in">
+          {LEARNING.map((l, k) => (
+            <NavLink key={l.to} to={l.to} className="quick-subitem" tabIndex={show ? 0 : -1} style={{ ["--k" as string]: k } as CSSProperties} onClick={onPick}>
+              <Icon name={l.icon} />
+              {l.label}
+            </NavLink>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Menú del mòbil: es desplega cap amunt des del botó del logo (a baix a l'esquerra, només a la pàgina d'inici) o cap avall
 // des del logo de dalt a l'esquerra de la capçalera (a totes les pàgines). Sempre és fosc, sigui quin sigui el tema de la web.
@@ -89,14 +172,16 @@ export function QuickMenu({ user, hasCyrano, hasPoemes = false, verse, onLogout 
     ...(hasPoemes ? [{ to: "/app/poemes", label: "Poemes", icon: "poemes" as const }] : []),
     ...(user.role === "admin"
       ? [
-          { to: "/aws", label: "AWS", icon: "aws" as const },
-          { to: "/gci", label: "GCI", icon: "gci" as const },
-          { to: "/tfm", label: "TFM", icon: "tfm" as const },
-          { to: "/phrasal", label: "Phrasal verbs", icon: "phrasal" as const },
+          { to: LEARN, label: "Aprendre", icon: "aprendre" as const },
           { to: "/gestio", label: "Gestió", icon: "gestio" as const },
         ]
       : []),
   ];
+
+  const pickItem = () => {
+    setEntered(true);
+    setOpen(false);
+  };
 
   return (
     <div ref={root} className={`quick${open ? " open" : ""}${showFab ? " home" : ""} from-${from}`}>
@@ -171,12 +256,14 @@ export function QuickMenu({ user, hasCyrano, hasPoemes = false, verse, onLogout 
         ))}
       </div>
       <nav className="quick-stack" aria-label="Menú" aria-hidden={!open}>
-        {[...items].reverse().map((it, i) => (
-          <NavLink key={it.to} to={it.to} end={it.end} tabIndex={open ? 0 : -1} className={`quick-item q${items.length - 1 - i}`} onClick={() => { setEntered(true); setOpen(false); }} style={{ ["--i" as string]: items.length - 1 - i }}>
-            <span className="quick-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[it.icon]} /></svg></span>
+        {items.map((it, i) => it.to === LEARN ? (
+          <LearnGroup key={it.to} menuOpen={open} order={i} onPick={pickItem} />
+        ) : (
+          <NavLink key={it.to} to={it.to} end={it.end} tabIndex={open ? 0 : -1} className={`quick-item q${i}`} onClick={pickItem} style={{ ["--i" as string]: i }}>
+            <Icon name={it.icon} />
             {it.label}
           </NavLink>
-        ))}
+        )).reverse()}
       </nav>
       <div className="quick-user" style={{ ["--i" as string]: items.length }}>
         <NavLink to="/perfil" tabIndex={open ? 0 : -1}>{name}</NavLink>
