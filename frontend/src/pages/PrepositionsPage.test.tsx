@@ -11,6 +11,7 @@ afterEach(cleanup);
 
 const guide: PrepositionsGuide = {
   title: "Prova",
+  rules: [],
   sections: [{ number: 7, title: "Res", text: "" }],
   translations: [],
   questions: [

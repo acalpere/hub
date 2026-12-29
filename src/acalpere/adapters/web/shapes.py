@@ -225,6 +225,10 @@ def agent(a: Agent) -> dict:
 def prepositions(guide) -> dict:
     return {
         "title": guide.title,
+        "rules": [
+            {"word": r.word, "place": r.place, "time": r.time, "avoid": r.avoid}
+            for r in guide.rules
+        ],
         "sections": [
             {"number": s.number, "title": s.title, "text": s.text} for s in guide.sections
         ],

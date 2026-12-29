@@ -29,8 +29,9 @@ export interface PhrasalVerb {
   examples: PhrasalExample[]; own: boolean; card: PhrasalCard | null;
 }
 export interface PrepositionQuestion { text: string; answer: "at" | "in" | "on" | "res"; why: string; section: number }
+export interface PrepositionRule { word: string; place: string; time: string; avoid: string }
 export interface PrepositionsGuide {
-  title: string; sections: { number: number; title: string; text: string }[]; questions: PrepositionQuestion[];
+  title: string; rules: PrepositionRule[]; sections: { number: number; title: string; text: string }[]; questions: PrepositionQuestion[];
   translations: PhrasalExample[];
 }
 export interface GlossaryTerm { term: string; meaning: string; aliases: string[] }

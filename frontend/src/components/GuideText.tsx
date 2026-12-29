@@ -6,7 +6,7 @@ function inline(text: string): ReactNode[] {
   return text.split(/(\*\*.+?\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.length > 4 ? <strong key={i}>{marks(part.slice(2, -2))}</strong> : <Fragment key={i}>{marks(part)}</Fragment>);
 }
-const marks = (text: string) => text.split(/(\[[^\]]+\])/g).map((part, i) =>
+export const marks = (text: string) => text.split(/(\[[^\]]+\])/g).map((part, i) =>
   part.startsWith("[") ? <mark key={i} className="pv-mark">{part.slice(1, -1)}</mark> : part);
 
 const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());

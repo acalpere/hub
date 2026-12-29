@@ -2410,6 +2410,22 @@ html.review-lock .foot { display: none; }
 .phrasal-shell .english-head .tab { color: var(--muted); }
 .phrasal-shell .english-head .tab:hover, .phrasal-shell .english-head .tab.active { color: var(--fg); }
 .english-head .tab.active { border-bottom-color: var(--g-accent); }
+.prep-rules { margin: 1.2rem 0; padding: 1.2rem 1.4rem 0.4rem; border: 1px solid var(--g-accent); background: var(--card); }
+.phrasal .prep-rules h2 { margin: 0 0 1rem; padding: 0; border: 0; border-image: none; }
+.prep-rules > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem 2rem; }
+.phrasal .prep-rules h3 { margin: 0 0 0.5rem; color: var(--g-accent); font: 600 2rem/1 var(--serif); }
+.prep-rules dl { margin: 0; line-height: 1.45; }
+.prep-rules dt { color: var(--muted); font: 0.8rem var(--sans); }
+.prep-rules dt.no { color: #a3313f; }
+:root[data-theme="dark"] .prep-rules dt.no { color: #e58c86; }
+.prep-rules dd { margin: 0.1rem 0 0.6rem; }
+.prep-rules .pv-mark { padding: 0; }
+.prep-rules .muted { margin: 0.4rem 0 0.8rem; font-size: 0.92rem; }
+@media (max-width: 40rem) {
+  .prep-rules { padding: 1rem 1rem 0.2rem; }
+  .prep-rules > div { grid-template-columns: 1fr; gap: 0.6rem; }
+  .prep-rules article { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); padding-top: 0.7rem; border-top: 1px solid var(--rule); }
+}
 .prep-list { list-style: none; margin: 1.4rem 0; padding: 0; border-bottom: 1px solid var(--rule); }
 .prep-list a { display: flex; align-items: baseline; gap: 0.9rem; padding: 0.75rem 0.2rem; border-top: 1px solid var(--rule); color: var(--fg); font-size: 1.1rem; text-decoration: none; }
 .prep-list a:hover, .prep-list a:focus-visible { color: var(--g-accent); }

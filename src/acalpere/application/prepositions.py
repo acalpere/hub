@@ -62,8 +62,19 @@ class Section:
 
 
 @dataclass(frozen=True)
+class Rule:
+    """Una regla general: quan va una preposició i quan ja es pot descartar."""
+
+    word: str
+    place: str
+    time: str
+    avoid: str
+
+
+@dataclass(frozen=True)
 class Guide:
     title: str
+    rules: tuple[Rule, ...]
     sections: tuple[Section, ...]
     questions: tuple[Question, ...]
     translations: tuple[Translation, ...]
@@ -88,11 +99,20 @@ def parse_guide(raw: str) -> Guide:
         else:
             text = _marked(body.strip())
             sections.append(Section(int(number), title.strip(), text))
-    return Guide(head.strip().removeprefix("# "), tuple(sections), questions, translations)
+    title = head.strip().split("\n")[0].removeprefix("# ")
+    return Guide(title, _rules(head), tuple(sections), questions, translations)
 
 
 def _marked(text: str) -> str:
     return _PREPOSITION.sub(r"[\1]", text)
+
+
+def _rules(head: str) -> tuple[Rule, ...]:
+    rows = re.findall(r"^\| (\*\*(?:at|in|on)\*\*.+) \|$", head, flags=re.MULTILINE)
+    cells = [[_marked(cell.strip()) for cell in row.split("|")] for row in rows]
+    if len(cells) != 3 or any(len(row) != 4 for row in cells):
+        raise ValueError("Falten les regles generals del document")
+    return tuple(Rule(word.strip("[]"), *rest) for word, *rest in cells)
 
 
 def _numbered(text: str) -> dict[str, str]:
@@ -140,6 +160,14 @@ def guide_library() -> Library:
     return Library(OPEN, guide_index().library.read)
 
 
+def _general_rules() -> str:
+    lines = (
+        f"- {r.word}: lloc: {r.place}; temps: {r.time}. No hi va si {r.avoid}."
+        for r in guide().rules
+    )
+    return re.sub(r"[\[\]]", "", "\n".join(lines))
+
+
 def guide_instruction(query: str) -> str:
     """El document per a l'assistent: el resum sempre, i els trossos que hi tenen a veure."""
     found = guide_context(query)
@@ -149,7 +177,8 @@ def guide_instruction(query: str) -> str:
         "de la frase («hang up on me», «pick me up»), respon seguint-lo, "
         "amb les mateixes regles i els mateixos noms, i digues a quin "
         "apartat ho puc repassar. Si no va d'això, no en parlis.\n\nÍNDEX:\n"
-        f"{guide_index().library.index()}\n\nRESUM:\n{guide().section(SUMMARY).plain}"
+        f"{guide_index().library.index()}\n\nREGLES GENERALS (el primer filtre; les excepcions "
+        f"són als apartats):\n{_general_rules()}\n\nRESUM:\n{guide().section(SUMMARY).plain}"
         + (f"\n\nFRAGMENTS RELACIONATS:\n\n{found}" if found else "")
     )
 

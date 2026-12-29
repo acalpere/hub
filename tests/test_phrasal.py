@@ -181,6 +181,8 @@ def test_the_prepositions_guide_has_every_section_and_a_test_that_can_be_marked(
     for question in guide["questions"]:
         assert question["text"].count("___") == 1 and question["why"]
         assert question["answer"] in ("at", "in", "on", "res") and question["section"] in numbers
+    assert [r["word"] for r in guide["rules"]] == ["at", "in", "on"]
+    assert all(r["place"] and r["time"] and r["avoid"] for r in guide["rules"])
     assert len(guide["translations"]) == 24
     assert guide["translations"][0] == {
         "ca": "No em pengis el telèfon!",
@@ -199,6 +201,7 @@ def test_both_english_assistants_follow_the_guide_but_the_conversation_does_not(
     for url in (URL, PREPOSITIONS):
         assert client.post(f"{url}/tutor", json=ask).json() == {"answer": "arrive in"}
         instruction = tutor.calls[-1][0]
+        assert "- on: lloc: a sobre, tocant: on the table; temps: un dia" in instruction
         assert "Deu frases" in instruction and "[11. Els errors" in instruction
         assert "sense preposició" in instruction and "**" not in instruction
         opened = extras[-1]["library"].read(["7. Quan l'anglès no hi posa res"])

@@ -1,5 +1,15 @@
 # At, in i on sense dubtes
 
+### Regles generals
+
+| En general | Lloc | Temps | Aquí no va si… |
+|---|---|---|---|
+| **at** | un lloc, sense dir que hi ets a dins: **at** the door | una hora: **at** six | vols dir «a dins», o és un dia o un mes |
+| **in** | a dins, envoltat: **in** the box | un mes, un any, una època: **in** July | no t'envolta res, o és una hora o un dia |
+| **on** | a sobre, tocant: **on** the table | un dia: **on** Monday | no toca cap superfície, i no és cap dia |
+
+Les excepcions i els detalls venen després.
+
 ## 1. La idea que ho aguanta tot
 
 En català gairebé tot és «a» o «en»: a casa, al sostre, a la caixa, al juliol, a les tres. L'anglès, en canvi, et fa triar **com veus** el lloc o el moment. Hi ha tres mirades, i són les mateixes per a l'espai i per al temps.

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import type { PhrasalExample, PrepositionQuestion } from "../api";
+import type { PhrasalExample, PrepositionRule, PrepositionQuestion } from "../api";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { GuideText } from "../components/GuideText";
+import { GuideText, marks } from "../components/GuideText";
 import { CenterSpinner } from "../components/LoadingSpinner";
 import { useAssistContext } from "../gci/assistContext";
 import { useGlossary } from "../glossary/store";
@@ -12,6 +12,22 @@ import { shuffled, usePrepositions } from "../phrasal/prepositions";
 import { HomeTile } from "./PhrasalPage";
 
 const BASE = "/angles/preposicions";
+
+/** El primer filtre quan es dubta: quan va cada una i quan ja es pot descartar. */
+function Rules({ rules }: { rules: PrepositionRule[] }) {
+  return <section className="prep-rules" aria-labelledby="regles">
+    <h2 id="regles">Regles generals</h2>
+    <div>{rules.map((rule) => <article key={rule.word}>
+      <h3 lang="en">{rule.word}</h3>
+      <dl>
+        <dt>Lloc</dt><dd>{marks(rule.place)}</dd>
+        <dt>Temps</dt><dd>{marks(rule.time)}</dd>
+        <dt className="no">Aquí no va si…</dt><dd>{rule.avoid}</dd>
+      </dl>
+    </article>)}</div>
+    <p className="muted">Les excepcions i els detalls són més avall, a «Per estudiar».</p>
+  </section>;
+}
 
 export function PrepositionsHome() {
   const { guide, error } = usePrepositions();
@@ -23,6 +39,7 @@ export function PrepositionsHome() {
       <p>Quan va at, quan in, quan on i quan no hi va res.</p>
     </div>
     <ErrorMessage message={error} />
+    {guide && <Rules rules={guide.rules} />}
     <nav className="aws-tiles" aria-label="Seccions de preposicions">
       <HomeTile to={`${BASE}/prova`} icon="practice" title="Posa't a prova" text="Tria at, in, on o res, i mira per què" count={guide?.questions.length} />
       <HomeTile to={`${BASE}/tradueix`} icon="talk" title="Digues-ho en anglès" text="Frases curioses: hang up on me, pick me up…" count={guide?.translations.length} />
