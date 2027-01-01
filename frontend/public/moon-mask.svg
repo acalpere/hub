@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- El creixent de moon-bg.svg amb un marge de 2 unitats: retalla les estrelles que hi caurien a sobre -->
+  <mask id="m">
+    <g transform="rotate(-8 60 60)">
+      <circle cx="60" cy="60" r="54" fill="#fff"/>
+      <circle cx="80" cy="50" r="48" fill="#000"/>
+    </g>
+  </mask>
+  <rect width="120" height="120" mask="url(#m)"/>
+</svg>

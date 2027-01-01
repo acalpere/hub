@@ -1378,7 +1378,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
     radial-gradient(calc(4px * var(--sk)) calc(4px * var(--sk)) at 92% 70%, var(--star), transparent),
     radial-gradient(calc(3.5px * var(--sk)) calc(3.5px * var(--sk)) at 95% 9%, var(--star), transparent),
     radial-gradient(calc(3.5px * var(--sk)) calc(3.5px * var(--sk)) at 24% 60%, var(--star), transparent),
-    radial-gradient(calc(3.5px * var(--sk)) calc(3.5px * var(--sk)) at 68% 40%, var(--star), transparent); }
+    radial-gradient(calc(3.5px * var(--sk)) calc(3.5px * var(--sk)) at 68% 40%, var(--star), transparent), var(--hollow-stars); }
 :root { --star: #d79a12; }
 :root[data-theme="dark"] { --star: #ffd23f; }
 :root[data-theme="dark"] body::after { opacity: 0.85; background-image:
@@ -1397,17 +1397,29 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
     radial-gradient(calc(2.5px * var(--sk)) calc(2.5px * var(--sk)) at 92% 70%, var(--star), transparent),
     radial-gradient(calc(2px * var(--sk)) calc(2px * var(--sk)) at 95% 9%, var(--star), transparent),
     radial-gradient(calc(2px * var(--sk)) calc(2px * var(--sk)) at 24% 60%, var(--star), transparent),
-    radial-gradient(calc(2px * var(--sk)) calc(2px * var(--sk)) at 68% 40%, var(--star), transparent); }
+    radial-gradient(calc(2px * var(--sk)) calc(2px * var(--sk)) at 68% 40%, var(--star), transparent), var(--hollow-stars); }
 
 /* Estrelles: més subtils en pantalles petites i una mica més evidents en les grans */
 :root { --sk: 1; }
 @media (max-width: 48rem) { :root { --sk: 0.7; } body::after { opacity: 0.6; } :root[data-theme="dark"] body::after { opacity: 0.5; } }
 @media (min-width: 90rem) { :root { --sk: 1; } body::after { opacity: 0.6; } :root[data-theme="dark"] body::after { opacity: 0.55; } }
 
-/* Cap estrella sobre la lluna: un forat al voltant de la lluna a la capa d'estrelles (mateixa mida i posició que la lluna de fons) */
-:root { --moon-s: min(80vmin, 46rem); --moon-x: calc(42vw + 0.08 * var(--moon-s)); --moon-y: calc(42vh + 0.08 * var(--moon-s)); }
-@media (max-width: 48rem) { :root { --moon-s: 92vw; --moon-x: calc(43vw + 0.07 * var(--moon-s)); --moon-y: calc(40vh + 0.1 * var(--moon-s)); } }
-body::after { -webkit-mask-image: radial-gradient(circle at var(--moon-x) var(--moon-y), transparent calc(var(--moon-s) * 0.47), #000 calc(var(--moon-s) * 0.47 + 1px)); mask-image: radial-gradient(circle at var(--moon-x) var(--moon-y), transparent calc(var(--moon-s) * 0.47), #000 calc(var(--moon-s) * 0.47 + 1px)); }
+/* Estrelles dins del forat fosc del creixent: van lligades a la lluna, perquè hi siguin a qualsevol mida de pantalla (al mòbil ja n'hi cauen prou) */
+body::after { --hollow-stars: linear-gradient(transparent, transparent); }
+@media (min-width: 48.01rem) {
+  body::after { --moon-s: min(80vmin, 46rem); --hs: calc(3.5px * var(--sk)); --hollow-stars:
+    radial-gradient(var(--hs) var(--hs) at calc(42% + 0.133 * var(--moon-s)) calc(42% + -0.359 * var(--moon-s)), var(--star), transparent),
+    radial-gradient(var(--hs) var(--hs) at calc(42% + 0.383 * var(--moon-s)) calc(42% + 0.140 * var(--moon-s)), var(--star), transparent),
+    radial-gradient(var(--hs) var(--hs) at calc(42% + 0.341 * var(--moon-s)) calc(42% + 0.336 * var(--moon-s)), var(--star), transparent),
+    radial-gradient(var(--hs) var(--hs) at calc(42% + 0.440 * var(--moon-s)) calc(42% + -0.170 * var(--moon-s)), var(--star), transparent),
+    radial-gradient(var(--hs) var(--hs) at calc(42% + 0.030 * var(--moon-s)) calc(42% + -0.020 * var(--moon-s)), var(--star), transparent); }
+  :root[data-theme="dark"] body::after { --hs: calc(2.3px * var(--sk)); }
+}
+
+/* Cap estrella sobre la part il·luminada de la lluna, però sí a la resta del cel (també al forat fosc del creixent): es retalla només
+   el creixent, una mica engrandit (moon-mask.svg), amb la mateixa mida i posició que la lluna de fons */
+body::after { -webkit-mask: url("/moon-mask.svg") no-repeat 42% 42% / min(80vmin, 46rem), linear-gradient(#000, #000); -webkit-mask-composite: xor; mask: url("/moon-mask.svg") no-repeat 42% 42% / min(80vmin, 46rem), linear-gradient(#000, #000); mask-composite: exclude; }
+@media (max-width: 48rem) { body::after { -webkit-mask-position: 43% 40%, 0 0; mask-position: 43% 40%, 0 0; -webkit-mask-size: 92vw, auto; mask-size: 92vw, auto; } }
 
 /* Logo de la capçalera i del peu més grans */
 .brand img { width: 64px; height: 64px; }

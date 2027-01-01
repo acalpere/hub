@@ -144,6 +144,13 @@ html, body { background: transparent !important; }
 :root[data-theme="dark"] .poem-delete:hover { color: #ee9a86; background: rgba(238, 154, 134, .1); }
 :root[data-theme="dark"] .poem-confirm-yes { color: #fff; background: #b8432f; border: 0; box-shadow: none; }
 :root[data-theme="dark"] .poem-confirm-no { color: #a99a85; background: transparent; border: 1px solid #2c2a29; }
+/* Sinònims que es poden clicar: botó groc amb lletra negra (les locucions, que no es cliquen, queden fosques amb lletra daurada) */
+:root[data-theme="dark"] .synonym-list li:has(.synonym-link), :root[data-theme="dark"] .word-dialog-content ul li:has(.synonym-link) { color: #120d06; background: #d9a960; }
+:root[data-theme="dark"] .synonym-list li:has(.synonym-link):hover, :root[data-theme="dark"] .word-dialog-content ul li:has(.synonym-link):hover { background: #e6b874; }
+:root[data-theme="dark"] .synonym-link, :root[data-theme="dark"] .synonym-link:hover { color: #120d06; }
+/* «Desar» en el verd claret del hub (--btn) */
+:root[data-theme="dark"] :is(#save-poem, #reference-save, #ref-edit-save) { color: #153d27; background: #a6d8b8; border-color: #a6d8b8; }
+:root[data-theme="dark"] :is(#save-poem, #reference-save, #ref-edit-save):hover { background: #b9e3c8; border-color: #b9e3c8; }
 `,
 );
 writeFileSync(
