@@ -5,4 +5,5 @@ window.MOTFINAL = {
   auth: "password",      // "password": formulari propi · "host": la sessió la gestiona qui incrusta
   loginUrl: null,        // amb auth "host": pàgina d'inici de sessió
   homeUrl: null,         // qui l'incrusta pot mostrar un retorn persistent al seu inici
+  spell: null,           // script amb un corrector (window.PoemSpell); sense, no es verifica l'ortografia
 };

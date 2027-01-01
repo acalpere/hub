@@ -4,6 +4,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = process.env.POEMES_UI_DIR ?? resolve(root, "poemes/src/motfinal/adapters/web/ui");
@@ -148,9 +149,15 @@ html, body { background: transparent !important; }
 :root[data-theme="dark"] .synonym-list li:has(.synonym-link), :root[data-theme="dark"] .word-dialog-content ul li:has(.synonym-link) { color: #120d06; background: #d9a960; }
 :root[data-theme="dark"] .synonym-list li:has(.synonym-link):hover, :root[data-theme="dark"] .word-dialog-content ul li:has(.synonym-link):hover { background: #e6b874; }
 :root[data-theme="dark"] .synonym-link, :root[data-theme="dark"] .synonym-link:hover { color: #120d06; }
+/* Ortografia: la correcció triada, daurada; la resta, amb vora fina */
+:root[data-theme="dark"] .spell-option { color: #f3e6d0; background: transparent; border-color: rgba(224, 170, 96, .3); }
+:root[data-theme="dark"] .spell-option:hover { background: rgba(224, 170, 96, .08); }
+:root[data-theme="dark"] .spell-option[aria-pressed="true"] { color: #120d06; background: #d9a960; border-color: #d9a960; }
+:root[data-theme="dark"] :is(.spell-ignore, .spell-cancel) { color: #a99a85; background: transparent; border: 0; }
+:root[data-theme="dark"] :is(.spell-ignore, .spell-cancel):hover { color: #f3e6d0; }
 /* «Desar» en el verd claret del hub (--btn) */
-:root[data-theme="dark"] :is(#save-poem, #reference-save, #ref-edit-save) { color: #153d27; background: #a6d8b8; border-color: #a6d8b8; }
-:root[data-theme="dark"] :is(#save-poem, #reference-save, #ref-edit-save):hover { background: #b9e3c8; border-color: #b9e3c8; }
+:root[data-theme="dark"] :is(#save-poem, #reference-save, #ref-edit-save, #spell-fix) { color: #153d27; background: #a6d8b8; border-color: #a6d8b8; }
+:root[data-theme="dark"] :is(#save-poem, #reference-save, #ref-edit-save, #spell-fix):hover { background: #b9e3c8; border-color: #b9e3c8; }
 `,
 );
 writeFileSync(
@@ -162,8 +169,23 @@ window.MOTFINAL = {
   auth: "host",
   loginUrl: "/login",
   homeUrl: "/",
+  spell: "spell-engine.js", // corrector ortogràfic del hub (frontend/src/spell.ts)
   dictation: "/api/v1/speech/dictat", // dictat amb Amazon Transcribe (si no hi és, el del navegador)
 };
 `,
 );
+// Corrector ortogràfic: el mateix que fa servir Cyrano (Hunspell + diccionari de Softcatalà), empaquetat per a aquesta
+// pàgina sense React. esbuild ja ve amb Vite. Només es baixa quan es verifica un text.
+const { buildSync } = createRequire(resolve(root, "frontend/package.json"))("esbuild");
+buildSync({
+  entryPoints: [resolve(root, "frontend/src/spell.ts")],
+  outfile: resolve(target, "spell-engine.js"),
+  bundle: true,
+  minify: true,
+  format: "iife",
+  globalName: "PoemSpell",
+  platform: "browser",
+  mainFields: ["browser", "main"], // la versió ESM de hunspell-asm crida mòduls CommonJS com si fossin funcions i peta amb esbuild
+  logLevel: "error",
+});
 console.log(`sync-poemes-ui: ${target}`);

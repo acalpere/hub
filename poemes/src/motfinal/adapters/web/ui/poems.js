@@ -107,7 +107,29 @@ function esc(value) {
   return div.innerHTML;
 }
 
-// Alçada real de cada vers dins del quadre: al mòbil un vers llarg continua a sota (amb sagnat) i ocupa més d'una fila.
+// Amplada que demana el vers més llarg de cada quadre, perquè s'eixampli (i empenyi el cercador) en lloc de fer scroll.
+// El CSS hi posa els límits (--poem-need i --reference-need a main.workspace).
+const ruler = document.createElement("div");
+ruler.setAttribute("aria-hidden", "true");
+ruler.style.cssText = "position:fixed;left:0;top:0;width:max-content;visibility:hidden;pointer-events:none;white-space:pre;";
+document.body.append(ruler);
+function neededWidth(body) {
+  const card = body.closest(".poem-card");
+  if (!card.offsetWidth || !body.value) return 0;
+  const style = getComputedStyle(body);
+  for (const k of ["font", "letterSpacing", "wordSpacing", "tabSize"]) ruler.style[k] = style[k];
+  ruler.textContent = body.value;
+  const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  // Marge petit perquè el cursor i els números de tres xifres també hi càpiguen.
+  return Math.ceil(ruler.getBoundingClientRect().width + padding + card.offsetWidth - body.clientWidth) + 10;
+}
+function fitWidths() {
+  const needs = [neededWidth(poemBody), neededWidth(referenceBody)];
+  workspace.style.setProperty("--poem-need", `${needs[0]}px`);
+  workspace.style.setProperty("--reference-need", `${needs[1]}px`);
+}
+
+// Alçada real de cada vers dins del quadre: un vers que no cap continua a sota i ocupa més d'una fila.
 let mirror = null;
 function verseHeights(lines) {
   const style = getComputedStyle(poemBody);
@@ -134,6 +156,8 @@ function updateGutter() {
   // Numera els versos: línies no buides, i les estrofes (línies en blanc) no compten.
   // Un vers que no cap fa més alt el seu número, de manera que la continuació no en porta cap.
   const lines = poemBody.value.split("\n");
+  fitWidths();
+  growReference(); // la seva amplada depèn de la del poema
   poemBody.style.height = "auto";
   poemBody.style.height = `${Math.max(320, poemBody.scrollHeight)}px`;
   const heights = verseHeights(lines);
@@ -160,6 +184,7 @@ function updateGutter() {
 }
 let resizeTimer = 0;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(updateGutter, 120); });
+document.fonts?.addEventListener?.("loadingdone", () => updateGutter()); // amb la lletra definitiva els versos fan una altra amplada
 
 markButton.addEventListener("click", () => {
   const on = markButton.getAttribute("aria-pressed") !== "true";
@@ -278,10 +303,10 @@ poemBody.addEventListener("input", updateGutter);
 poemBody.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
     event.preventDefault();
-    savePoem();
+    checkAndSave(); // a spelling.js
   }
 });
-savePoemButton.addEventListener("click", savePoem);
+savePoemButton.addEventListener("click", () => checkAndSave());
 newPoemButton.addEventListener("click", () => {
   fill(null);
   loadList();
@@ -305,7 +330,6 @@ poemList.addEventListener("click", async (event) => {
   loadList();
 });
 
-updateGutter();
 checkSession();
 
 // Esborrar un poema des de la llista (amb el seu recitat). Es demana confirmació a la mateixa fila.
@@ -511,6 +535,7 @@ const referenceDelete = document.querySelector("#reference-delete");
 const referenceConfirm = document.querySelector("#reference-confirm");
 const workspace = document.querySelector("main.workspace");
 let referenceLoad = 0;
+updateGutter(); // primer dibuix, quan ja hi ha els dos quadres
 
 function referenceSays(text, error = false) {
   referenceMessage.hidden = !text;
@@ -529,7 +554,6 @@ function showReference(on) {
   referenceToggle.title = on ? "Amaga el poema de referència" : "Obre al costat un poema de referència per escriure'n un de nou";
   referenceConfirm.hidden = true;
   referenceDelete.hidden = false;
-  if (on) growReference();
   updateGutter(); // el quadre del poema pot haver canviat d'amplada
 }
 function fillReference(reference) {
@@ -609,7 +633,7 @@ referenceToggle.addEventListener("click", () => {
 });
 document.querySelector("#reference-close").addEventListener("click", () => showReference(false));
 referenceSave.addEventListener("click", saveReference);
-referenceBody.addEventListener("input", growReference);
+referenceBody.addEventListener("input", updateGutter); // si creix, també pot moure el poema
 for (const field of [referenceTitle, referenceAuthor, referenceBody]) {
   field.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
@@ -633,7 +657,7 @@ window.MotVoice?.attach({
   field: referenceBody,
   meterEl: document.querySelector("#reference-meter"),
   verses: true,
-  onChange: growReference,
+  onChange: updateGutter,
 });
 
 // ---- Repositori de poemes de referència (finestra): llista amb filtres, alta, canvis, baixa i triar ----

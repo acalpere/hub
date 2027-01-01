@@ -149,15 +149,16 @@ main.workspace { width: min(1480px, calc(100% - 32px)); display: grid; grid-temp
 .poem-editor { display: flex; align-items: flex-start; border: 1px solid var(--line); border-radius: 0; background: #fff; overflow: hidden; }
 .poem-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .poem-gutter { flex: none; min-width: 2.6em; margin: 0; padding: 11px 8px 11px 10px; list-style: none; text-align: right; color: #b0aa9f; background: #faf8f4; border-right: 1px solid var(--line); font: 400 1.05rem/1.7 "DM Sans", sans-serif; user-select: none; }
-.poem-body { min-height: 320px; padding: 11px 13px; border: 0; border-radius: 0; resize: vertical; font: 400 1.05rem/1.7 "Playfair Display", Georgia, serif; white-space: pre; overflow-x: auto; overflow-y: hidden; }
+.poem-body { min-height: 320px; padding: 11px 13px; border: 0; border-radius: 0; resize: vertical; font: 400 1.05rem/1.7 "Playfair Display", Georgia, serif; white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; }
 .poem-body:focus { box-shadow: none; }
-/* Al mòbil el vers que no cap continua a la línia de sota, sense número nou; una ratlla al marge el lliga */
+/* Mai scroll horitzontal: a l'ordinador el quadre s'eixampla amb el vers (fitWidths a poems.js). Quan ja no hi ha
+   més pantalla, i al mòbil, el vers continua a la línia de sota, sense número nou; una ratlla al marge el lliga */
+.poem-gutter li { position: relative; }
+/* Fil fi al costat del número, separat d'ell, que s'acaba amb el vers (i deixa aire abans del següent) */
+.poem-gutter li.long::after { content: ""; position: absolute; right: -7px; top: .5em; bottom: .5em; width: 1px; background: linear-gradient(rgba(201, 143, 78, .7), rgba(201, 143, 78, .25)); }
 @media (max-width: 680px) {
-  .poem-body { white-space: pre-wrap; overflow-x: hidden; overflow-wrap: anywhere; }
   .poem-gutter { padding-right: 14px; }
-  .poem-gutter li { position: relative; }
-  /* Fil fi al costat del número, separat d'ell, que s'acaba amb el vers (i deixa aire abans del següent) */
-  .poem-gutter li.long::after { content: ""; position: absolute; right: -7px; top: .5em; bottom: .5em; width: 1px; background: linear-gradient(rgba(201, 143, 78, .7), rgba(201, 143, 78, .25)); }
+  .poem-actions { flex-wrap: wrap; } /* en mòbils estrets els botons baixen en lloc d'eixamplar el quadre */
 }
 .poem-actions { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-top: 16px; }
 .status-field select { padding: 8px 10px; font: 500 .85rem "DM Sans", sans-serif; border: 1px solid var(--line); border-radius: 0; background: #fff; color: var(--ink); }
@@ -326,12 +327,14 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
 .poem-list li.is-reference { border-top: 0; }
 /* Pantalla gran: el poema i la referència de costat; el cercador, més estret i compacte */
 @media (min-width: 1200px) {
-  main.workspace.with-reference { grid-template-columns: minmax(660px, 920px) minmax(320px, 1fr); }
-  .with-reference .poem-area { grid-template-columns: 1fr 1fr; align-items: start; }
+  main.workspace.with-reference { grid-template-columns: min(max(920px, var(--poem-need, 0px) + var(--reference-need, 0px) + 18px), 100% - 348px) minmax(0, 1fr); }
+  /* Meitat i meitat mentre els versos hi càpiguen; si no, mana el poema i la referència es queda la resta (mínim 320px) */
+  .with-reference .poem-area { grid-template-columns: min(100% - 338px, max(320px, var(--poem-need, 0px), min(50% - 9px, 100% - 18px - var(--reference-need, 0px)))) minmax(0, 1fr); align-items: start; }
   .with-reference .poem-list-card { grid-column: 1 / -1; }
 }
 @media (min-width: 981px) {
-  main.workspace { grid-template-columns: minmax(340px, 440px) minmax(0, 720px); }
+  /* El poema creix amb el vers més llarg i empeny el cercador a la dreta, que no baixa mai de 320px */
+  main.workspace { width: min(max(1480px, var(--poem-need, 0px) + var(--reference-need, 0px) + 366px), 100% - 32px); grid-template-columns: min(max(440px, var(--poem-need, 0px), var(--reference-need, 0px)), 100% - 348px) minmax(0, 720px); }
   .search-card { padding: 22px 26px; }
   .form-actions { margin-top: 14px; }
 }
@@ -373,4 +376,37 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
   .references-filters input { grid-column: 1 / -1; }
   .top-tools { margin-bottom: -6px; }
   .references-edit-actions { flex-wrap: wrap; }
+}
+
+/* Ortografia: botó al costat de «Nou» i finestra amb les faltes */
+.spell-check { display: inline-flex; align-items: center; gap: 5px; }
+.spell-check span { margin: 0; font-size: inherit; }
+.spell-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100vh - 40px); }
+.spell-dialog[open] { display: flex; flex-direction: column; }
+.spell-dialog h2 { margin: 0 0 6px; }
+.spell-intro { margin: 0 0 12px; color: var(--muted); font-size: .82rem; }
+.spell-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.spell-list li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); }
+.spell-where { grid-column: 2; grid-row: 1; color: var(--muted); font-size: .74rem; }
+.spell-word { font: 600 1.1rem "Playfair Display", serif; text-decoration: underline wavy #d93025 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.spell-options { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.spell-option { padding: 5px 11px; color: var(--ink); background: transparent; border: 1px solid var(--line); font-size: .84rem; font-weight: 500; }
+.spell-option:hover { color: var(--ink); background: var(--accent-soft); transform: none; }
+.spell-option[aria-pressed="true"] { color: #fff; background: var(--action); border-color: var(--action); }
+.spell-option.keep { border-style: dashed; }
+.spell-none { color: var(--muted); font-style: italic; }
+.spell-ignore, .spell-cancel { padding: 5px 2px; color: var(--muted); background: transparent; border: 0; font-size: .76rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.spell-ignore { margin-left: auto; }
+.spell-ignore:hover, .spell-cancel:hover { color: var(--ink); background: transparent; transform: none; }
+.spell-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.spell-actions .secondary-small { padding: 10px 15px; font-size: .84rem; }
+.spell-cancel { margin-right: auto; font-size: .82rem; }
+@media (max-width: 480px) {
+  .poem-heading { gap: 8px; }
+  .poem-top-actions { gap: 4px; }
+  .spell-check { padding: 5px 6px; }
+  .spell-check span { display: none; }
+  .spell-dialog { padding: 20px 16px; }
+  .spell-actions button { flex: 1 1 auto; }
+  .spell-cancel { flex-basis: 100% !important; order: 3; }
 }

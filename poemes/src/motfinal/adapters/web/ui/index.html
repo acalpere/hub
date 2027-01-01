@@ -39,6 +39,10 @@
               <button id="mark-mode" class="mark-toggle" type="button" aria-pressed="false" aria-label="Marcador: clica el número d'un vers per marcar-lo o desmarcar-lo" title="Marcador: clica el número d'un vers per marcar-lo o desmarcar-lo">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h7M14.5 4.5l5 5L10 19l-5 .5.5-5z"/></svg>
               </button>
+              <button id="spell-check" class="secondary-small spell-check" type="button" aria-label="Verificar l'ortografia del poema" title="Verificar l'ortografia del poema" hidden>
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M3.5 14 7.5 4l4 10M5 10.5h5M10.5 17.5l3.5 3.5 7-8"/></svg>
+                <span>Ortografia</span>
+              </button>
               <button id="new-poem" class="secondary-small" type="button">Nou</button>
             </span>
           </div>
@@ -270,10 +274,23 @@
         </div>
       </form>
     </dialog>
+    <!-- Ortografia: faltes trobades en verificar o abans de desar -->
+    <dialog id="spell-dialog" class="spell-dialog" aria-labelledby="spell-title">
+      <p class="eyebrow">Ortografia</p>
+      <h2 id="spell-title"></h2>
+      <p id="spell-intro" class="spell-intro"></p>
+      <ul id="spell-list" class="spell-list"></ul>
+      <div class="spell-actions">
+        <button id="spell-cancel" class="spell-cancel" type="button">Cancel·lar</button>
+        <button id="spell-keep" class="secondary-small" type="button"></button>
+        <button id="spell-fix" type="button"></button>
+      </div>
+    </dialog>
     <datalist id="reference-authors"></datalist>
     <script src="config.js"></script>
     <script src="voice.js" defer></script>
     <script src="poems.js" defer></script>
+    <script src="spelling.js" defer></script>
     <script src="app.js" defer></script>
   </body>
 </html>
