@@ -139,9 +139,13 @@
         <form id="search-form" novalidate>
           <div class="primary-fields">
             <label class="reference-field">
-              <span>Paraula de referència</span>
-              <input id="word" name="word" placeholder="paraula" maxlength="160" required autofocus>
-              <small class="field-help">N'extraurem el final automàticament.</small>
+              <span class="context-label">Paraula o frase de referència
+                <button id="word-mic" class="mic-button" type="button" aria-pressed="false" title="Dictar per veu" aria-label="Dictar per veu" hidden>
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg>
+                </button>
+              </span>
+              <input id="word" name="word" placeholder="paraula o frase" maxlength="160" required autofocus>
+              <small class="field-help">Una paraula, una expressió o una frase. Per a les rimes compta l'última paraula.</small>
               <small id="word-error" class="form-error" role="alert" hidden></small>
             </label>
             <div class="mode-toggles reference-modes" role="group" aria-label="Què vols cercar">

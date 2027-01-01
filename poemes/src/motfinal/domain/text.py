@@ -67,5 +67,11 @@ def _rhyme_from_nucleus(syllable: str) -> str:
     return value
 
 
+def clean_phrase(value: str) -> str:
+    """Text sense espais de més ni puntuació als extrems; "" si no té cap lletra."""
+    cleaned = " ".join(value.split()).strip(" .,;:…!?¡¿\"«»()-")
+    return cleaned if any(letter.isalpha() for letter in cleaned) else ""
+
+
 def is_valid_catalan_word(value: str) -> bool:
     return bool(_VALID_WORD.fullmatch(normalize_text(value)))

@@ -33,10 +33,11 @@ from motfinal.application.poems import (
     ManagePoems,
     PoemNotFound,
 )
+from motfinal.application.poetic_synonyms import SynonymsUnavailable
 from motfinal.application.search_words import InvalidSearch, SearchWords
 from motfinal.bootstrap import Services
 from motfinal.domain.models import Poem, SearchQuery, StressFilter
-from motfinal.domain.text import is_valid_catalan_word
+from motfinal.domain.text import clean_phrase, is_valid_catalan_word
 
 Dependency = Callable[..., object]
 
@@ -50,7 +51,7 @@ def build_router(
     settings = services.settings
     semantic_ranker = services.semantic_ranker
     definition_provider = services.definition_provider
-    lookup_synonyms = services.lookup_synonyms
+    poetic_synonyms = services.poetic_synonyms
     describe_words = services.describe_words
     words_router = APIRouter(dependencies=[Depends(words_access)] if words_access else [])
     poems_router = APIRouter(dependencies=[Depends(poems_access)])
@@ -135,16 +136,21 @@ def build_router(
     @words_router.get("/words/synonyms", response_model=SynonymsResponse)
     def word_synonyms(
         word: Annotated[
-            str, Query(min_length=1, max_length=160, description="Paraula catalana")
+            str, Query(min_length=1, max_length=160, description="Paraula, expressió o frase")
         ],
     ) -> SynonymsResponse:
-        normalized = word.strip()
-        if not is_valid_catalan_word(normalized):
-            raise HTTPException(status_code=422, detail="Escriu una paraula catalana vàlida.")
-        return SynonymsResponse(
-            word=normalized,
-            synonyms=list(lookup_synonyms.execute(normalized)),
-        )
+        text = clean_phrase(word)
+        if not text:
+            raise HTTPException(status_code=422, detail="Escriu una paraula o una frase.")
+        try:
+            found = poetic_synonyms.execute(text)
+        except SynonymsUnavailable as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Ara mateix no puc buscar sinònims d'una expressió. "
+                "Torna-ho a provar d'aquí a una estona.",
+            ) from exc
+        return SynonymsResponse(word=text, synonyms=list(found.words), poetic=found.poetic)
 
 
     @words_router.get("/words/info", response_model=WordsInfoResponse)

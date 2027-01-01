@@ -35,10 +35,14 @@ let currentShowDefinitions = false;
 let viewMode = "list";
 const pageSize = 50;
 
+function lastWord(text) {
+  return text.match(/[a-zàáèéíïòóúüç·'’-]+/gi)?.filter((part) => /[a-zà-ü]/i.test(part)).at(-1) ?? "";
+}
+
 function params(offset = 0) {
   const data = new FormData(form);
   const query = new URLSearchParams({
-    word: data.get("word").trim(),
+    word: lastWord(data.get("word")), // d'una frase, rima el final
     syllable_count: data.get("syllable_count"),
     stress: data.get("stress"),
     include_definitions: data.has("include_definitions") ? "true" : "false",
@@ -161,11 +165,11 @@ function clearWordError() {
 function validateWord() {
   const word = wordInput.value.trim();
   if (!word) {
-    showWordError("Escriu una paraula de referència.");
+    showWordError("Escriu una paraula o una frase de referència.");
     return false;
   }
-  if (!/^[a-zàáèéíïòóúüç·'’-]+$/i.test(word)) {
-    showWordError("Escriu una sola paraula catalana, sense números ni signes.");
+  if (!lastWord(word)) {
+    showWordError("Escriu una paraula o una frase, amb lletres.");
     return false;
   }
   clearWordError();
@@ -199,19 +203,47 @@ function synonymItem(synonym) {
   return item;
 }
 
+const SPELL_WAIT = 5000; // si el diccionari tarda a baixar, es mostren tal com han arribat
+
+// El model de vegades s'inventa una paraula o l'escriu malament: es corregeix l'accent o la geminada, o es treu.
+async function keepRealWords(proposals) {
+  if (!window.MOTFINAL.spell) return proposals;
+  const bare = (w) => w.normalize("NFD").replace(/[\u0300-\u036f·]/g, "").replace(/ll/g, "l").toLowerCase();
+  const check = async () => {
+    const issues = await (await loadSpell()).findIssues(proposals.join("\n"));
+    const fixes = new Map(issues.map(({ word, suggestions }) => [word, suggestions.find((s) => bare(s) === bare(word))]));
+    const right = proposals.map((proposal) => {
+      const words = proposal.split(" ").map((word) => (fixes.has(word) ? fixes.get(word) : word));
+      return words.includes(undefined) ? null : words.join(" ");
+    });
+    return [...new Set(right.filter(Boolean))];
+  };
+  const late = new Promise((resolve) => { setTimeout(resolve, SPELL_WAIT, proposals); });
+  return Promise.race([check().catch(() => proposals), late]);
+}
+
+const synonymsCache = new Map(); // text -> resposta: repetir una cerca és instantani
+
+async function fetchSynonyms(text) {
+  if (synonymsCache.has(text)) return synonymsCache.get(text);
+  const failed = "No s'han pogut consultar els sinònims.";
+  if (window.MOTFINAL.spell) loadSpell().catch(() => {}); // es baixa mentre respon el model
+  const response = await fetch(`${window.MOTFINAL.api}/words/synonyms?${new URLSearchParams({ word: text })}`);
+  const data = await response.json().catch(() => { throw new Error(failed); });
+  if (!response.ok) throw new Error(readableError(data.detail, failed));
+  if (data.poetic) {
+    data.synonyms = await keepRealWords(data.synonyms);
+    synonymsCache.set(text, data);
+  }
+  return data;
+}
+
 async function showSynonyms(word) {
-  prepareWordDialog("Sinònims", word);
+  const current = prepareWordDialog("Sinònims", word);
 
   try {
-    const response = await fetch(`${window.MOTFINAL.api}/words/synonyms?${new URLSearchParams({ word })}`);
-    const body = await response.text();
-    let data;
-    try {
-      data = JSON.parse(body);
-    } catch {
-      throw new Error("No s'han pogut consultar els sinònims.");
-    }
-    if (!response.ok) throw new Error(data.detail || "No s'han pogut consultar els sinònims.");
+    const data = await fetchSynonyms(word);
+    if (!current()) return;
 
     wordDialogContent.className = "word-dialog-content";
     if (!data.synonyms.length) {
@@ -222,12 +254,12 @@ async function showSynonyms(word) {
     data.synonyms.forEach((synonym) => list.append(synonymItem(synonym)));
     wordDialogContent.replaceChildren(list);
   } catch (error) {
-    showDialogError(error);
+    if (current()) showDialogError(error);
   }
 }
 
 async function showDefinition(word) {
-  prepareWordDialog("Definició", word);
+  const current = prepareWordDialog("Definició", word);
   try {
     const response = await fetch(`${window.MOTFINAL.api}/words/definitions?${new URLSearchParams({ word })}`);
     const body = await response.text();
@@ -238,6 +270,7 @@ async function showDefinition(word) {
       throw new Error("No s'ha pogut consultar la definició.");
     }
     if (!response.ok) throw new Error(readableError(data.detail, "No s'ha pogut consultar la definició."));
+    if (!current()) return;
 
     wordDialogContent.className = "word-dialog-content";
     if (!data.definitions.length) {
@@ -253,16 +286,21 @@ async function showDefinition(word) {
     });
     wordDialogContent.replaceChildren(list);
   } catch (error) {
-    showDialogError(error);
+    if (current()) showDialogError(error);
   }
 }
 
+let dialogRequest = 0;
+
+// Torna una funció que diu si la finestra encara espera aquesta resposta (i no una de posterior).
 function prepareWordDialog(label, word) {
+  const request = ++dialogRequest;
   wordDialogLabel.textContent = label;
   wordDialogTitle.textContent = word;
   wordDialogContent.className = "word-dialog-content loading";
   wordDialogContent.textContent = "Buscant…";
   wordDialog.showModal();
+  return () => request === dialogRequest;
 }
 
 function showDialogError(error) {
@@ -286,15 +324,22 @@ function toggleMode(button, other) {
   if (searched && wordInput.value.trim()) search(false);
 }
 
+let synonymsRequest = 0;
+
 async function searchSynonyms() {
   const word = wordInput.value.trim();
+  const request = ++synonymsRequest;
+  synonymsTitle.textContent = `Sinònims de «${word}»`;
+  synonymsCount.textContent = "";
+  synonymsList.replaceChildren();
+  synonymsEmpty.textContent = "Buscant les paraules més poètiques…";
+  synonymsEmpty.hidden = false;
+  synonymsSection.hidden = false;
   try {
-    const response = await fetch(`${window.MOTFINAL.api}/words/synonyms?${new URLSearchParams({ word })}`);
-    const data = await response.json();
-    if (!response.ok) throw new Error(readableError(data.detail, "No s'han pogut consultar els sinònims."));
-    synonymsTitle.textContent = `Sinònims de «${word}»`;
+    const data = await fetchSynonyms(word);
+    if (request !== synonymsRequest) return;
     synonymsCount.textContent = data.synonyms.length
-      ? `${data.synonyms.length} ${data.synonyms.length === 1 ? "sinònim" : "sinònims"}`
+      ? `${data.synonyms.length} ${data.synonyms.length === 1 ? "sinònim" : "sinònims"}${data.poetic ? " · els més poètics, primer" : ""}`
       : "";
     synonymsList.replaceChildren(
       ...data.synonyms.map(synonymItem),
@@ -304,15 +349,13 @@ async function searchSynonyms() {
       : `No consten sinònims de «${word}» al diccionari de Softcatalà ni al Viccionari.`;
     synonymsEmpty.hidden = data.synonyms.length > 0;
   } catch (error) {
-    synonymsList.replaceChildren();
-    synonymsCount.textContent = "";
+    if (request !== synonymsRequest) return;
     synonymsEmpty.textContent = error.message;
-    synonymsEmpty.hidden = false;
   }
-  synonymsSection.hidden = false;
 }
 
 async function search(append = false) {
+  if (wordVoice?.listening) wordVoice.stop();
   if (!validateWord()) return;
   if (!append) {
     if (isOn(modeSynonyms)) searchSynonyms();
@@ -392,6 +435,11 @@ loadMore.addEventListener("click", () => searchRhymes(true));
 modeSynonyms.addEventListener("click", () => toggleMode(modeSynonyms, modeRhymes));
 modeRhymes.addEventListener("click", () => toggleMode(modeRhymes, modeSynonyms));
 form.classList.toggle("rhymes-off", !isOn(modeRhymes));
+const wordVoice = window.MotVoice?.attach({
+  button: document.querySelector("#word-mic"),
+  field: wordInput,
+  onChange: clearWordError,
+});
 wordInput.addEventListener("input", clearWordError);
 definitionToggle.addEventListener("change", () => {
   if (definitionToggle.checked && viewMode === "linked") {

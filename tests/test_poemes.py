@@ -1,6 +1,20 @@
 """Poemes (paquet motfinal) incrustat al hub: usa la sessió, els rols i la base de dades del hub."""
 
+import pytest
+
+from acalpere.domain.errors import Unavailable
+
 API = "/api/v1/poemes"
+
+
+@pytest.fixture(autouse=True)
+def poems_writer(container):
+    """Cap prova crida el model de debò: per defecte, no està disponible."""
+
+    def closed(system, prompt):
+        raise Unavailable("tancat")
+
+    container.poems_writer = closed
 
 
 def test_poemes_requires_login(client):
@@ -36,6 +50,19 @@ def test_poems_writes_need_the_hub_csrf_header(admin, client):
 def test_synonyms_come_from_the_packaged_dictionary(admin, client):
     data = client.get(f"{API}/words/synonyms?word=feina").json()
     assert "tasca" in data["synonyms"]
+
+
+def test_synonyms_of_a_phrase_come_from_the_model(admin, client, container):
+    container.poems_writer = lambda system, prompt: "tendresa\namorosiment\nbon tracte"
+    data = client.get(f"{API}/words/synonyms", params={"word": " atenció amable. "}).json()
+    assert data["word"] == "atenció amable" and data["poetic"] is True
+    assert data["synonyms"] == ["tendresa", "amorosiment", "bon tracte"]
+
+
+def test_synonyms_of_a_phrase_without_the_model(admin, client):
+    url = f"{API}/words/synonyms"
+    assert client.get(url, params={"word": "atenció amable"}).status_code == 503
+    assert client.get(url, params={"word": "?!"}).status_code == 422
 
 
 def test_admin_records_and_plays_the_latest_recitation(admin, client):

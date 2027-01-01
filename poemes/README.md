@@ -19,6 +19,8 @@ Exemples:
 - Les cerques contextuals prioritzen mots documentats i incorporen les accepcions
   del Viccionari al rànquing semàntic.
 - Definicions i sinònims del Viccionari, consultables individualment en un diàleg.
+- Sinònims d'expressions i frases, amb les paraules més poètiques primer, si qui incrusta el paquet hi dona un model de
+  llenguatge (`build_services(settings, writer)`); sense, només el diccionari.
 - Resultats responsius en tres, dues o una columna, amb modes «Llista» i «Lligat».
 - Canvi de visualització de totes les definicions sense haver de tornar a prémer cerca.
 - Importador de llistes simples i diccionaris Hunspell.

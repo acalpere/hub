@@ -39,6 +39,7 @@ class SearchResponse(BaseModel):
 class SynonymsResponse(BaseModel):
     word: str
     synonyms: list[str]
+    poetic: bool = False  # ordenats de més a menys poètics; si no, per ordre de diccionari
     source: str = "Softcatalà · Viccionari"
 
 

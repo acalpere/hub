@@ -9,7 +9,8 @@ from motfinal.adapters.persistence.config import Settings
 from motfinal.adapters.semantics.bedrock_embeddings import BedrockEmbeddingRanker
 from motfinal.adapters.semantics.local_embeddings import LocalEmbeddingRanker
 from motfinal.adapters.synonyms.softcatala import SoftcatalaSynonymProvider
-from motfinal.application.ports import SemanticRanker
+from motfinal.application.poetic_synonyms import PoeticSynonyms
+from motfinal.application.ports import SemanticRanker, TextWriter
 from motfinal.application.synonyms import DescribeWords, LookupSynonyms
 
 
@@ -18,11 +19,11 @@ class Services:
     settings: Settings
     semantic_ranker: SemanticRanker
     definition_provider: WiktionaryDefinitionProvider
-    lookup_synonyms: LookupSynonyms
+    poetic_synonyms: PoeticSynonyms
     describe_words: DescribeWords
 
 
-def build_services(settings: Settings) -> Services:
+def build_services(settings: Settings, writer: TextWriter | None = None) -> Services:
     ranker: SemanticRanker = (
         BedrockEmbeddingRanker(
             model_id=settings.bedrock_model_id,
@@ -40,6 +41,6 @@ def build_services(settings: Settings) -> Services:
         settings=settings,
         semantic_ranker=ranker,
         definition_provider=definitions,
-        lookup_synonyms=LookupSynonyms([synonyms, definitions]),
+        poetic_synonyms=PoeticSynonyms(LookupSynonyms([synonyms, definitions]), writer),
         describe_words=DescribeWords(definitions, synonyms),
     )

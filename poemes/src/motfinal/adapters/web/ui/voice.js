@@ -160,44 +160,27 @@ window.MotVoice = (() => {
   }
   class NoCloud extends Error {}
   // Obre el micròfon i la connexió; onText(text, definitiu) i onEnd(motiu) quan es tanca sense demanar-ho.
+  // Es grava des del primer moment: el que es diu mentre es connecta es guarda i s'envia tan bon punt es pot.
   async function cloudSession({ onText, onEnd }) {
-    let response;
-    try {
-      response = await fetch(DICTATION_URL, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "X-Requested-With": window.MOTFINAL?.csrf || "acalpere" },
-        body: JSON.stringify({ sample_rate: RATE }),
-      });
-    } catch {
-      throw new NoCloud("xarxa");
-    }
-    if (!response.ok) throw new NoCloud(String(response.status));
-    const { url } = await response.json();
+    // Sense filtres de soroll ni d'eco: retallen la veu i el servei l'entén pitjor.
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true },
     });
-    const socket = new WebSocket(url);
-    socket.binaryType = "arraybuffer";
-    let closing = false;
-    try {
-      await new Promise((resolve, reject) => {
-        socket.onopen = resolve;
-        socket.onerror = () => reject(new NoCloud("connexió"));
-        setTimeout(() => reject(new NoCloud("temps")), 5000);
-      });
-    } catch (error) {
-      stream.getTracks().forEach((t) => t.stop());
-      try { socket.close(); } catch { /* ja tancat */ }
-      throw error;
-    }
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC();
     const source = ctx.createMediaStreamSource(stream);
     const node = ctx.createScriptProcessor(4096, 1, 1);
     const ratio = ctx.sampleRate / RATE;
+    let socket = null;
+    let closing = false;
+    let waiting = [];
     node.onaudioprocess = (event) => {
-      if (socket.readyState === 1 && !closing) socket.send(audioEvent(toPcm(event.inputBuffer.getChannelData(0), ratio)));
+      if (closing) return;
+      const chunk = audioEvent(toPcm(event.inputBuffer.getChannelData(0), ratio));
+      if (socket?.readyState !== 1) { waiting.push(chunk); return; }
+      waiting.forEach((old) => socket.send(old));
+      waiting = [];
+      socket.send(chunk);
     };
     source.connect(node);
     node.connect(ctx.destination); // sense això alguns navegadors no criden onaudioprocess (la sortida és silenci)
@@ -206,6 +189,40 @@ window.MotVoice = (() => {
       try { source.disconnect(); node.disconnect(); } catch { /* ja desconnectat */ }
       ctx.close().catch(() => undefined);
       stream.getTracks().forEach((t) => t.stop());
+    }
+    try {
+      socket = await connect();
+    } catch (error) {
+      release();
+      throw error;
+    }
+    async function connect() {
+      let response;
+      try {
+        response = await fetch(DICTATION_URL, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-Requested-With": window.MOTFINAL?.csrf || "acalpere" },
+          body: JSON.stringify({ sample_rate: RATE }),
+        });
+      } catch {
+        throw new NoCloud("xarxa");
+      }
+      if (!response.ok) throw new NoCloud(String(response.status));
+      const { url } = await response.json();
+      const opening = new WebSocket(url);
+      opening.binaryType = "arraybuffer";
+      try {
+        await new Promise((resolve, reject) => {
+          opening.onopen = resolve;
+          opening.onerror = () => reject(new NoCloud("connexió"));
+          setTimeout(() => reject(new NoCloud("temps")), 5000);
+        });
+      } catch (error) {
+        try { opening.close(); } catch { /* ja tancat */ }
+        throw error;
+      }
+      return opening;
     }
     socket.onmessage = (message) => {
       const { headers, body } = readEvent(message.data);
@@ -233,6 +250,7 @@ window.MotVoice = (() => {
         if (closing) return;
         closing = true;
         release();
+        try { waiting.forEach((old) => socket.send(old)); } catch { /* ja tancat */ }
         try { socket.send(audioEvent(new Uint8Array(0))); } catch { /* ja tancat */ }
         setTimeout(() => { try { socket.close(); } catch { /* ja tancat */ } }, 2500);
       },
@@ -260,6 +278,7 @@ window.MotVoice = (() => {
     let hint = 0;
     let audioOn = false; // el navegador ha obert el micròfon
     let soundOn = false; // hi arriba so (no silenci)
+    let late = null; // en aturar el dictat: què hi havia abans de l'última frase
     let cloud = null; // connexió amb Transcribe
     let levels = null; // equalitzador amb el volum real (comparteix el canal del dictat)
     let useCloud = canCloud;
@@ -302,6 +321,7 @@ window.MotVoice = (() => {
       show();
     }
     function stop() {
+      const draft = cloud && interim ? said : null; // l'última frase encara és un esborrany
       wanted = false;
       cloud?.stop();
       cloud = null;
@@ -309,6 +329,7 @@ window.MotVoice = (() => {
       levels = null;
       setActive(false);
       finish();
+      late = draft === null ? null : { said: draft, shown: field.value };
       const r = recognizer;
       recognizer = null;
       try { r?.abort(); } catch { /* ja aturat */ }
@@ -367,7 +388,11 @@ window.MotVoice = (() => {
     }
     // Text de Transcribe: el parcial es va substituint; el definitiu queda escrit.
     function cloudText(text, final) {
-      if (!wanted) return;
+      if (!wanted) {
+        // En aturar-se arriba la versió bona de l'última frase: substitueix l'esborrany si ningú no ha tocat el camp.
+        if (final && late && field.value === late.shown) { said = words(late.said, text.trim()); show(); late = null; }
+        return;
+      }
       heardAny = true;
       soundOn = true;
       if (final) { said = words(said, text.trim()); interim = ""; } else interim = text.trim();
@@ -415,6 +440,7 @@ window.MotVoice = (() => {
       after = field.value.slice(caret);
       said = "";
       interim = "";
+      late = null;
       heardAny = false;
       audioOn = false;
       soundOn = false;

@@ -202,6 +202,15 @@ class ClaudeTutor:
         }
         return "".join(self._run(body, "low", None)).strip()
 
+    def write(self, system: str, prompt: str, max_tokens: int = 800) -> str:
+        """Un encàrrec curt amb les seves pròpies instruccions, sense res de professor."""
+        body = {
+            "max_tokens": max_tokens,
+            "system": system,
+            "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}]}],
+        }
+        return "".join(self._run(body, "low", None)).strip()
+
     def stream(
         self,
         service: str,

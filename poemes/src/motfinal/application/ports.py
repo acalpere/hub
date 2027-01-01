@@ -60,3 +60,9 @@ class PoemRepository(Protocol):
 
 class SynonymProvider(Protocol):
     def get_synonyms(self, word: str) -> tuple[str, ...]: ...
+
+
+class TextWriter(Protocol):
+    """Model de llenguatge que posa qui incrusta el paquet. Torna "" si ara no pot respondre."""
+
+    def __call__(self, system: str, prompt: str, /) -> str: ...

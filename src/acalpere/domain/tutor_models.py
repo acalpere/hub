@@ -71,6 +71,8 @@ BY_KEY = {model.key: model for model in MODELS}
 DEFAULT_MODEL = "opus-5-6"
 REVIEW_MODEL = "sonnet-5-6"  # adapta «Decisions», glossari… quan es puja una memòria nova del TFM
 
+POEMS_MODEL = "sonnet-5-6"  # sinònims de Poemes: respon en pocs segons i coneix bé el català
+
 
 def stand_ins(model: TutorModel) -> tuple[TutorModel, ...]:
     """Qui respon, per ordre, mentre AWS no deixa fer servir el model triat en aquest compte."""

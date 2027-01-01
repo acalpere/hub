@@ -77,7 +77,7 @@ from .application.verses import VerseService
 from .config import Settings
 from .domain.ports import Cipher
 from .domain.study import StudySource
-from .domain.tutor_models import BY_KEY, REVIEW_MODEL, TutorModel
+from .domain.tutor_models import BY_KEY, POEMS_MODEL, REVIEW_MODEL, TutorModel
 from .security import BcryptHasher, Totp
 
 
@@ -108,6 +108,7 @@ class Container:
     highlights: HighlightService
     glossary: GlossaryService
     speech: SpeechService
+    poems_writer: Callable[[str, str], str]
     session_factory: sessionmaker
 
 
@@ -295,5 +296,7 @@ def build_container(settings: Settings) -> Container:
             seeds={"tfm": tfm_memory.glossary},
         ),
         speech=speech,
+        # No compta a la despesa dels assistents d'estudi: surt a Gestió › Costos.
+        poems_writer=make_tutor(settings, lambda: BY_KEY[POEMS_MODEL]).write,
         session_factory=sf,
     )
