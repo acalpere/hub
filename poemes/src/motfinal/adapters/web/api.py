@@ -202,7 +202,11 @@ def build_router(
     @poems_router.post("/poems", response_model=PoemResponse, status_code=201)
     def create_poem(payload: PoemInput, poems: PoemsUseCase) -> PoemResponse:
         created = poems.create(
-            payload.title, payload.body, payload.status, tuple(payload.marks or ())
+            payload.title,
+            payload.body,
+            payload.status,
+            tuple(payload.marks or ()),
+            bool(payload.prose),
         )
         return _poem_response(created)
 
@@ -219,7 +223,9 @@ def build_router(
     def save_poem(poem_id: int, payload: PoemInput, poems: PoemsUseCase) -> PoemResponse:
         try:
             marks = None if payload.marks is None else tuple(payload.marks)
-            saved = poems.save(poem_id, payload.title, payload.body, payload.status, marks)
+            saved = poems.save(
+                poem_id, payload.title, payload.body, payload.status, marks, payload.prose
+            )
             return _poem_response(saved)
         except PoemNotFound as exc:
             raise HTTPException(status_code=404, detail="Poema no trobat.") from exc

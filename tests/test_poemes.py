@@ -42,6 +42,13 @@ def test_admin_writes_and_reads_poems(admin, client):
     assert client.delete(f"{API}/poems/{poem['id']}").status_code == 204
 
 
+def test_a_poem_can_be_prose(admin, client):
+    poem = client.post(f"{API}/poems", json={"body": "Un text lligat.", "prose": True}).json()
+    assert poem["prose"] is True
+    saved = client.put(f"{API}/poems/{poem['id']}", json={"body": "Ara, versos", "prose": False})
+    assert saved.json()["prose"] is False
+
+
 def test_poems_writes_need_the_hub_csrf_header(admin, client):
     r = client.post(f"{API}/poems", json={}, headers={"X-Requested-With": ""})
     assert r.status_code == 403

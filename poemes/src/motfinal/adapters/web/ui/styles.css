@@ -410,3 +410,70 @@ form.rhymes-off .primary-fields { grid-template-columns: 1fr; }
   .spell-actions button { flex: 1 1 auto; }
   .spell-cancel { flex-basis: 100% !important; order: 3; }
 }
+
+/* Com s'escriu: versos (per defecte) o text lligat */
+.poem-format { display: flex; width: max-content; margin: 0 0 12px; border: 1px solid var(--line); }
+.poem-format button { padding: 5px 13px; color: var(--muted); background: transparent; font-size: .75rem; font-weight: 500; }
+.poem-format button:hover { color: var(--ink); background: transparent; transform: none; }
+.poem-format button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+.poem-format button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.badge.prose { background: transparent; color: var(--muted); border: 1px solid var(--line); padding-block: 0; }
+.prose-hint { display: none; }
+
+/* Text lligat: el quadre del text, ample i sense números; el cercador, a sobre, en una franja que es queda a la vista
+   mentre es baixa pel text. Els resultats tenen una alçada fixa perquè el text no salti quan surten. */
+main.workspace.prose { width: min(1040px, 100% - 32px); grid-template-columns: minmax(0, 1fr); gap: 18px; }
+main.workspace.prose.with-reference { width: min(1480px, 100% - 32px); }
+.prose .top-tools { margin-bottom: -6px; }
+.prose .search-pane { order: 1; min-width: 0; }
+.prose .poem-pane { order: 2; position: static; min-width: 0; }
+.prose .poem-area { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.prose .poem-gutter { display: none; }
+.prose .poem-body { font-size: 1.15rem; line-height: 1.75; }
+.prose #poem-body { min-height: 420px; padding: 20px 58px 24px 28px; }
+.prose .prose-hint { display: block; margin: 0; color: var(--muted); font-size: .82rem; }
+.prose .prose-hint:has(~ section:not([hidden])) { display: none; }
+.prose .results, .prose #synonyms-section, .prose .empty { margin: 0; }
+.prose .empty { text-align: left; }
+.prose .results-heading { align-items: baseline; gap: 14px; margin-bottom: 8px; border-bottom: 0; }
+.prose .results-heading .eyebrow { display: none; }
+.prose .results-heading h2 { margin: 0; font-size: 1.1rem; }
+.prose .results-count, .prose .results-tools { margin: 0; }
+.prose #results-section:not([hidden]) { padding-top: 6px; }
+@media (min-width: 821px) {
+  .prose .search-pane { position: sticky; top: 0; z-index: 5; display: grid; grid-template-rows: auto 118px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 12px 34px rgba(46, 41, 34, .09); }
+  .prose .search-pane { grid-template-columns: minmax(0, 1fr); }
+  .prose .search-pane:has(form:not(.rhymes-off)) { top: -262px; } /* amb rimes el formulari és alt: en baixar només queden els resultats */
+  .prose .search-pane > * { grid-column: 1; padding-inline: 22px; }
+  .prose .search-pane > :not(.search-card) { padding-block: 10px; overflow-y: auto; }
+  .prose .search-pane:has(#synonyms-section:not([hidden]) ~ section:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } /* sinònims i rimes, de costat */
+  .prose .search-pane:has(#synonyms-section:not([hidden]) ~ section:not([hidden])) > .search-card { grid-column: 1 / -1; }
+  .prose #synonyms-section:not([hidden]) ~ section { grid-column: 2; }
+  .prose .search-card { padding-block: 14px 12px; border: 0; border-bottom: 1px solid var(--line); box-shadow: none; background: transparent; }
+  /* Tot el formulari en una línia; les opcions de les rimes, en una segona */
+  .prose #search-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; align-items: end; }
+  .prose .primary-fields, .prose form.rhymes-off .primary-fields { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; }
+  .prose .reference-field { grid-column: 1; }
+  .prose .reference-modes { grid-column: 2; margin: 0; }
+  .prose .field-help { display: none; }
+  .prose .reference-field input { font-size: 1.3rem; padding-bottom: 5px; }
+  .prose .form-actions { display: contents; }
+  .prose .form-buttons { grid-column: 2; grid-row: 1; }
+  .prose .context-field { grid-column: 1; margin: 0; }
+  .prose .context-field > small { display: none; }
+  .prose .context-field textarea { min-height: 0; height: 40px; padding-block: 8px; }
+  .prose .definition-option { grid-column: 2; padding-bottom: 10px; }
+}
+@media (max-width: 820px) {
+  /* Al mòbil només es queden a la vista els resultats: amb el teclat obert, el cercador sencer taparia el text */
+  .prose .search-pane { display: contents; }
+  .prose .search-card { order: 1; }
+  .prose .prose-hint { order: 1; }
+  .prose .search-pane > .results:not([hidden]), .prose .search-pane > .empty { order: 1; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); }
+  .prose .search-pane > .results { position: sticky; top: 0; z-index: 5; max-height: 128px; overflow-y: auto; }
+  .prose #poem-body { min-height: 360px; padding: 12px 46px 14px 14px; }
+}
+@media (min-width: 1200px) {
+  /* Amb poema o text de referència: tots dos de costat, mig i mig */
+  .prose.with-reference .poem-area { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

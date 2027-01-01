@@ -54,6 +54,7 @@ class PoemInput(BaseModel):
     body: str = Field(default="", max_length=50_000)
     status: PoemStatus = PoemStatus.IN_PROGRESS
     marks: list[int] | None = Field(default=None, max_length=5_000)  # None: no es toca
+    prose: bool | None = None  # text lligat; None: no es toca
 
 
 class PoemResponse(BaseModel):
@@ -67,6 +68,7 @@ class PoemResponse(BaseModel):
     finished_at: datetime | None
     published_at: datetime | None
     marks: list[int] = []
+    prose: bool = False
     recited_at: datetime | None = None
     reference_id: int | None = None
     author: str = ""

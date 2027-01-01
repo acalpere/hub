@@ -167,3 +167,20 @@ def test_reference_pool_offers_each_reference_only_once() -> None:
             raise AssertionError("un poema no és una referència")
         except PoemNotFound:
             pass
+
+
+def test_prose_format_is_saved_and_kept() -> None:
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        poems = ManagePoems(SqlAlchemyPoemRepository(session))
+        assert poems.create("", "vers", PoemStatus.IN_PROGRESS).prose is False
+        text = poems.create("", "Un paràgraf.", PoemStatus.IN_PROGRESS, (1,), prose=True)
+        session.expire_all()
+        assert (poems.get(text.id).prose, poems.get(text.id).marks) == (True, (1,))
+        # Qui no envia el format (una versió anterior de la pàgina) no el canvia.
+        assert poems.save(text.id, "", "Un altre.", PoemStatus.FINISHED).prose is True
+        back = poems.save(text.id, "", "Un altre.", PoemStatus.FINISHED, prose=False)
+        assert (back.prose, back.marks) == (False, (1,))

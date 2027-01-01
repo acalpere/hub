@@ -55,7 +55,12 @@ class ManagePoems:
         return poem
 
     def create(
-        self, title: str, body: str, status: PoemStatus, marks: tuple[int, ...] = ()
+        self,
+        title: str,
+        body: str,
+        status: PoemStatus,
+        marks: tuple[int, ...] = (),
+        prose: bool = False,
     ) -> Poem:
         if status is PoemStatus.REFERENCE:
             # Una referència sempre penja d'un poema: es crea amb add_reference.
@@ -71,6 +76,7 @@ class ManagePoems:
             finished_at=now if status is PoemStatus.FINISHED else None,
             published_at=now if status is PoemStatus.PUBLISHED else None,
             marks=tuple(sorted(set(marks))),
+            prose=prose,
         )
         return self._repository.add(poem)
 
@@ -81,6 +87,7 @@ class ManagePoems:
         body: str,
         status: PoemStatus,
         marks: tuple[int, ...] | None = None,
+        prose: bool | None = None,
     ) -> Poem:
         current = self.get(poem_id)
         now = self._clock()
@@ -91,6 +98,8 @@ class ManagePoems:
         }
         if marks is not None:
             changes["marks"] = tuple(sorted(set(marks)))
+        if prose is not None:
+            changes["prose"] = prose
         # Una referència no canvia d'estat, i un poema no es converteix en referència desant-lo.
         if PoemStatus.REFERENCE in (status, current.status):
             status = current.status

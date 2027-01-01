@@ -83,7 +83,8 @@ class Poem:
     finished_at: datetime | None = None
     published_at: datetime | None = None
     id: int | None = None
-    marks: tuple[int, ...] = ()  # números dels versos marcats (fluorescent)
+    marks: tuple[int, ...] = ()  # números dels versos (o paràgrafs) marcats (fluorescent)
+    prose: bool = False  # text lligat: paràgrafs seguits, sense números de vers
     recited_at: datetime | None = None  # darrer recitat gravat (només se'n guarda un)
     reference_id: int | None = None  # poema de referència enllaçat (només en un poema de veritat)
     # Només en les referències (el repositori): autor i si ja s'ha fet servir (i per a quin poema).

@@ -37,7 +37,7 @@ function proposal({ word, suggestions }) {
   return /^\p{Lu}/u.test(word) ? null : suggestions[0] ?? null;
 }
 
-// Faltes del títol i dels versos, amb el camp on són i el número de vers (com els del marge).
+// Faltes del títol i dels versos, amb el camp on són i el número de vers (com els del marge) o de paràgraf.
 async function spellIssues() {
   const work = (async () => {
     const engine = await loadSpell();
@@ -46,7 +46,7 @@ async function spellIssues() {
       const text = field.value;
       for (const issue of await engine.findIssues(text)) {
         const verse = text.slice(0, issue.index).split("\n").filter((line, i, all) => line.trim() || i === all.length - 1).length;
-        found.push({ ...issue, field, where: field === poemTitle ? "Títol" : `Vers ${verse}`, to: proposal(issue) });
+        found.push({ ...issue, field, where: field === poemTitle ? "Títol" : `${prose ? "Paràgraf" : "Vers"} ${verse}`, to: proposal(issue) });
       }
     }
     return found;

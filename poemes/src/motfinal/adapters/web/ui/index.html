@@ -47,6 +47,10 @@
             </span>
           </div>
           <input id="poem-title" class="poem-title" placeholder="Títol" maxlength="200" aria-label="Títol del poema">
+          <div id="poem-format" class="poem-format" role="group" aria-label="Com s'escriu">
+            <button type="button" data-format="verses" aria-pressed="true" title="Poema: un vers a cada línia, amb el número">Versos</button>
+            <button type="button" data-format="prose" aria-pressed="false" title="Text seguit: quadre ample i sense números de vers">Text lligat</button>
+          </div>
           <div class="poem-editor">
             <ol id="poem-gutter" class="poem-gutter" aria-hidden="true"><li>1</li></ol>
             <div class="poem-text">
@@ -192,6 +196,7 @@
         </form>
       </section>
 
+      <p id="prose-hint" class="prose-hint">Fes doble clic en una paraula del text i aquí en sortiran els sinònims.</p>
       <section id="synonyms-section" class="results" aria-live="polite" hidden>
         <div class="results-heading">
           <div>

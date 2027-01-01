@@ -66,7 +66,17 @@ window.MotVoice = (() => {
   // El reconeixedor sovint ho enganxa o ho deforma: «novestrofa», «nova astrofa», «no paràgraf»…
   const STANZA = new RegExp(`[\\s,.;:]*${W}(?:(?:nov[ae]?|nuev[ao])\\s*[ae]?s?tr[oò]f[ae]s?|[ae]strof[ae] nov[ae]|(?:nou|no|nov[ae]|nuevo)\\s*p[aà]r[aà]?gra[fp]h?e?|nuevo p[aá]rrafo)${E}[\\s,.;:]*`, "giu");
   const LINE = new RegExp(`[\\s,.;:]*${W}(?:(?:nov[ae]?|nuev[ao])\\s*l[ií]ni?[ae]a?|l[ií]ni?[ae]a? nova|salt de l[ií]ni?[ae]a?|punt i a part|nou? [bv]ers|now [bv]ers|nou [bv]es)${E}[\\s,.;:]*`, "giu");
-  function spoken(text) {
+  function spoken(text, prose) {
+    // En un text lligat la frase conserva la puntuació («punt i a part» la tanca amb un punt) i el paràgraf comença en majúscula.
+    if (prose) {
+      const close = (gap) => (command) => {
+        const [before] = command.match(/^[\s,.;:]*/);
+        const mark = /punt i a part/i.test(command) ? "." : before.replace(/[\s,]/g, "").slice(0, 1);
+        return mark + gap;
+      };
+      return text.replace(STANZA, close("\n\n")).replace(LINE, close("\n")).replace(/\n\n\n+/g, "\n\n")
+        .replace(/([?!…])\.\n/g, "$1\n").replace(/\n\p{Ll}/gu, (s) => s.toUpperCase());
+    }
     return text.replace(STANZA, "\n\n").replace(LINE, "\n").replace(/\n\n\n+/g, "\n\n");
   }
 
@@ -260,8 +270,9 @@ window.MotVoice = (() => {
   /**
    * button: el micròfon · field: input o textarea · meterEl: l'equalitzador (opcional)
    * verses: true per als poemes (s'insereix on hi ha el cursor i s'entenen «nou vers» i «nova estrofa»).
+   * isProse: diu si ara el camp és un text lligat (canvia la puntuació de les ordres i la pista, proseHint).
    */
-  function attach({ button, field, meterEl = null, verses = false, onChange = () => undefined }) {
+  function attach({ button, field, meterEl = null, verses = false, isProse = () => false, proseHint = "", onChange = () => undefined }) {
     if ((!Recognition && !canCloud) || !button || !field) return null; // sense suport: el botó queda amagat
     button.hidden = false;
     let recognizer = null;
@@ -274,7 +285,7 @@ window.MotVoice = (() => {
     // Les ordres («nova línia», «nova estrofa») s'apliquen a tot el dictat junt: així funcionen encara que el
     // reconeixedor les parteixi en dos trossos o les doni en un tros a part.
     const words = (a, b) => (!b ? a : !a ? b : /[\s\n]$/.test(a) || /^[\s\n]/.test(b) ? a + b : `${a} ${b}`);
-    const conv = (t) => (verses ? spoken(t) : t);
+    const conv = (t) => (verses ? spoken(t, isProse()) : t);
     let hint = 0;
     let audioOn = false; // el navegador ha obert el micròfon
     let soundOn = false; // hi arriba so (no silenci)
@@ -311,7 +322,7 @@ window.MotVoice = (() => {
       if (meterEl) {
         meterEl.hidden = !on;
         meterEl.classList.remove("live", "speaking");
-        if (on) say(meterText);
+        if (on) say((isProse() && proseHint) || meterText);
       }
       clearTimeout(hint);
     }

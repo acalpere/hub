@@ -12,7 +12,8 @@ const STATUS_LABELS = { in_progress: "En procés", finished: "Acabat", published
 let currentPoem = null;
 let currentReference = null; // poema de referència obert al costat (vegeu el final)
 let lastList = [];
-let marks = new Set(); // números dels versos marcats
+let marks = new Set(); // números dels versos (o paràgrafs, en un text lligat) marcats
+let prose = false; // text lligat: paràgrafs seguits, quadre ample i sense números de vers
 const markButton = document.querySelector("#mark-mode");
 const poemMarks = document.querySelector("#poem-marks");
 const poemEditor = document.querySelector(".poem-editor");
@@ -124,7 +125,7 @@ function neededWidth(body) {
   return Math.ceil(ruler.getBoundingClientRect().width + padding + card.offsetWidth - body.clientWidth) + 10;
 }
 function fitWidths() {
-  const needs = [neededWidth(poemBody), neededWidth(referenceBody)];
+  const needs = prose ? [0, 0] : [neededWidth(poemBody), neededWidth(referenceBody)]; // lligat: l'amplada és fixa
   workspace.style.setProperty("--poem-need", `${needs[0]}px`);
   workspace.style.setProperty("--reference-need", `${needs[1]}px`);
 }
@@ -186,6 +187,26 @@ let resizeTimer = 0;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(updateGutter, 120); });
 document.fonts?.addEventListener?.("loadingdone", () => updateGutter()); // amb la lletra definitiva els versos fan una altra amplada
 
+// Versos o text lligat. El text no es toca: només canvia com es presenta (i es desa amb el poema).
+const formatButtons = document.querySelectorAll("#poem-format button");
+function setFormat(on) {
+  prose = on;
+  workspace.classList.toggle("prose", on);
+  for (const button of formatButtons) button.setAttribute("aria-pressed", String((button.dataset.format === "prose") === on));
+  document.querySelector("#poem-heading").textContent = on ? "El text" : "El poema";
+  poemBody.placeholder = on ? "Escriu o dicta el text…" : "Escriu o dicta els versos…";
+  poemBody.setAttribute("aria-label", on ? "Text" : "Versos");
+  const hint = on ? "Marcador: clica un paràgraf per marcar-lo o desmarcar-lo" : "Marcador: clica el número d'un vers per marcar-lo o desmarcar-lo";
+  markButton.title = hint;
+  markButton.setAttribute("aria-label", hint);
+}
+for (const button of formatButtons) {
+  button.addEventListener("click", () => {
+    setFormat(button.dataset.format === "prose");
+    updateGutter();
+  });
+}
+
 markButton.addEventListener("click", () => {
   const on = markButton.getAttribute("aria-pressed") !== "true";
   markButton.setAttribute("aria-pressed", String(on));
@@ -195,9 +216,19 @@ poemGutter.addEventListener("click", (event) => {
   const item = event.target.closest("li[data-verse]");
   if (!item || markButton.getAttribute("aria-pressed") !== "true") return;
   const n = Number(item.dataset.verse);
+  toggleMark(n);
+});
+// En un text lligat no hi ha números: amb el marcador activat es clica el paràgraf mateix.
+poemBody.addEventListener("click", () => {
+  if (!prose || markButton.getAttribute("aria-pressed") !== "true" || poemBody.selectionStart !== poemBody.selectionEnd) return;
+  const lines = poemBody.value.split("\n");
+  const line = poemBody.value.slice(0, poemBody.selectionStart).split("\n").length;
+  if (lines[line - 1].trim()) toggleMark(lines.slice(0, line).filter((l) => l.trim()).length);
+});
+function toggleMark(n) {
   if (!marks.delete(n)) marks.add(n);
   updateGutter();
-});
+}
 
 function showMessage(text, error = false) {
   poemMessage.hidden = !text;
@@ -241,7 +272,7 @@ function renderList(poems) {
     .map(
       (p) => `<li class="poem-row${p.status === "reference" ? " is-reference" : ""}"><button type="button" class="poem-item ${currentPoem?.id === p.id || currentReference?.id === p.id ? "current" : ""}" data-id="${p.id}">
         <strong>${esc(p.title) || "<em>Sense títol</em>"}</strong>
-        <span class="badge ${p.status}">${STATUS_LABELS[p.status]}</span><small>${formatDate(p.updated_at)}</small>
+        <span class="badge ${p.status}">${STATUS_LABELS[p.status]}</span>${p.prose ? '<span class="badge prose">Text lligat</span>' : ""}<small>${formatDate(p.updated_at)}</small>
       </button>${p.recited_at
         ? `<button type="button" class="poem-play${playingId === p.id ? " playing" : ""}" data-play="${p.id}" aria-label="Escolta el recitat de «${esc(p.title)}»" title="Escolta el recitat (${formatDate(p.recited_at)})">${playingId === p.id ? PAUSE_ICON : PLAY_ICON}</button>`
         : ""}${confirmingId === p.id
@@ -257,6 +288,7 @@ function fill(poem) {
   poemBody.value = poem?.body ?? "";
   poemStatus.value = poem?.status ?? "in_progress";
   marks = new Set(poem?.marks ?? []);
+  setFormat(poem?.prose ?? false);
   updateGutter();
   renderDates();
   renderRecitation();
@@ -278,7 +310,7 @@ async function loadList() {
 async function savePoem() {
   savePoemButton.disabled = true;
   try {
-    const payload = { title: poemTitle.value, body: poemBody.value, status: poemStatus.value, marks: [...marks].sort((a, b) => a - b) };
+    const payload = { title: poemTitle.value, body: poemBody.value, status: poemStatus.value, marks: [...marks].sort((a, b) => a - b), prose };
     const response = await api(currentPoem ? `${window.MOTFINAL.api}/poems/${currentPoem.id}` : `${window.MOTFINAL.api}/poems`, {
       method: currentPoem ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
@@ -354,6 +386,8 @@ window.MotVoice?.attach({
   field: poemBody,
   meterEl: document.querySelector("#poem-meter"),
   verses: true,
+  isProse: () => prose,
+  proseHint: "T'escolto… digues «punt i a part» per canviar de línia i «nou paràgraf» per deixar una línia en blanc. Toca el micròfon per acabar.",
   onChange: updateGutter,
 });
 
@@ -507,7 +541,14 @@ const referenceInput = document.querySelector("#word");
 function sendSelectionToReference() {
   const selected = poemBody.value.slice(poemBody.selectionStart, poemBody.selectionEnd).trim();
   if (!selected || selected.length > 160) return;
-  if (!/^[\p{L}·'’-]+$/u.test(selected)) return; // una sola paraula
+  if (!/^[\p{L}·'’-]+$/u.test(selected)) {
+    // Una frase d'un text lligat passa al camp, però només es busca quan es demana.
+    if (prose && !/\n/.test(selected) && selected !== referenceInput.value) {
+      referenceInput.value = selected;
+      referenceInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    return;
+  }
   if (selected === referenceInput.value && selected === lastAutoSearched) return;
   referenceInput.value = selected;
   referenceInput.dispatchEvent(new Event("input", { bubbles: true }));

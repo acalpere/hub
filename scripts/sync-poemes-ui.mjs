@@ -155,6 +155,15 @@ html, body { background: transparent !important; }
 :root[data-theme="dark"] .spell-option[aria-pressed="true"] { color: #120d06; background: #d9a960; border-color: #d9a960; }
 :root[data-theme="dark"] :is(.spell-ignore, .spell-cancel) { color: #a99a85; background: transparent; border: 0; }
 :root[data-theme="dark"] :is(.spell-ignore, .spell-cancel):hover { color: #f3e6d0; }
+/* Versos / Text lligat */
+:root[data-theme="dark"] .poem-format { border-color: rgba(224, 170, 96, .28); }
+:root[data-theme="dark"] .poem-format button { color: #a99a85; background: transparent; border: 0; }
+:root[data-theme="dark"] .poem-format button:hover { color: #f3e6d0; }
+:root[data-theme="dark"] .poem-format button[aria-pressed="true"] { color: #120d06; background: #d9a960; }
+:root[data-theme="dark"] .badge.prose { color: #a99a85; background: transparent; border-color: rgba(224, 170, 96, .28); }
+:root[data-theme="dark"] .prose .search-pane { background: #121110; border-color: rgba(224, 170, 96, .22); }
+:root[data-theme="dark"] .prose .search-pane > .search-card { border-color: rgba(224, 170, 96, .16); }
+:root[data-theme="dark"] .prose .search-pane > .results { background: #121110; border-color: rgba(224, 170, 96, .22); }
 /* «Desar» en el verd claret del hub (--btn) */
 :root[data-theme="dark"] :is(#save-poem, #reference-save, #ref-edit-save, #spell-fix) { color: #153d27; background: #a6d8b8; border-color: #a6d8b8; }
 :root[data-theme="dark"] :is(#save-poem, #reference-save, #ref-edit-save, #spell-fix):hover { background: #b9e3c8; border-color: #b9e3c8; }

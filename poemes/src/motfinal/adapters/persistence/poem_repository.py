@@ -17,14 +17,26 @@ def _aware(value: datetime | None) -> datetime | None:
     return value
 
 
-def _load_marks(raw: str | None) -> tuple[int, ...]:
+# La columna `marks` és JSON: una llista de números (versos) o, si el text és lligat,
+# {"prose": true, "marks": [...]}. Així el format no demana cap canvi a la base de dades, i una
+# versió anterior del codi que ho llegeixi només perd les marques.
+def _load_marks(raw: str | None) -> tuple[tuple[int, ...], bool]:
     try:
-        return tuple(sorted({int(n) for n in json.loads(raw or "[]")}))
+        data = json.loads(raw or "[]")
+        prose = isinstance(data, dict) and data.get("prose") is True
+        numbers = data.get("marks", []) if isinstance(data, dict) else data
+        return tuple(sorted({int(n) for n in numbers})), prose
     except (ValueError, TypeError):
-        return ()
+        return (), False
+
+
+def _dump_marks(poem: Poem) -> str:
+    marks = list(poem.marks)
+    return json.dumps({"prose": True, "marks": marks} if poem.prose else marks)
 
 
 def _to_domain(record: PoemRecord, recited_at: datetime | None = None) -> Poem:
+    marks, prose = _load_marks(record.marks)
     return Poem(
         id=record.id,
         title=record.title,
@@ -35,7 +47,8 @@ def _to_domain(record: PoemRecord, recited_at: datetime | None = None) -> Poem:
         status_changed_at=_aware(record.status_changed_at),  # type: ignore[arg-type]
         finished_at=_aware(record.finished_at),
         published_at=_aware(record.published_at),
-        marks=_load_marks(record.marks),
+        marks=marks,
+        prose=prose,
         recited_at=_aware(recited_at),
         reference_id=record.reference_id,
         author=record.author or "",
@@ -53,7 +66,7 @@ def _fill(record: PoemRecord, poem: Poem) -> None:
     record.status_changed_at = poem.status_changed_at
     record.finished_at = poem.finished_at
     record.published_at = poem.published_at
-    record.marks = json.dumps(list(poem.marks))
+    record.marks = _dump_marks(poem)
     record.reference_id = poem.reference_id
     record.author = poem.author or None
     record.used_at = poem.used_at
